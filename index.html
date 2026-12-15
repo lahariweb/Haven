@@ -4727,13 +4727,48 @@ html body #app .dayPlanner .modeRow button{flex:1!important;min-height:44px}
 var OLD_URL = "https://adhd-planner-11eed-default-rtdb.firebaseio.com";
 var CHUNK = 60000; // characters per stored chunk (keeps each document well under the size cap)
 
+/* ---------- device-only fallback store ----------
+   Used when the page is opened as a plain index.html file (no claude.ai artifact storage).
+   Same small document API the adapter needs, kept in this browser's localStorage. */
+function makeLocalDb(){
+  var PFX = "sohamLocalDB:";
+  var listeners = {};
+  function key(p){ return PFX + p; }
+  function read(p){ try{ var s = localStorage.getItem(key(p)); return s == null ? null : JSON.parse(s); }catch(e){ return null; } }
+  function docSnap(p){ var v = read(p); return { exists: v !== null, data: function(){ return v; }, id: p.split("/").pop(), metadata: {fromCache:false} }; }
+  function notify(p){ (listeners[p] || []).slice().forEach(function(l){ try{ l(docSnap(p)); }catch(e){} }); }
+  window.addEventListener("storage", function(e){ if(e.key && e.key.indexOf(PFX) === 0) notify(e.key.slice(PFX.length)); });
+  function doc(p){
+    return {
+      get: function(){ return Promise.resolve(docSnap(p)); },
+      set: function(v){ try{ localStorage.setItem(key(p), JSON.stringify(v)); }catch(e){ return Promise.reject(Object.assign(new Error("Device storage is full"), {code:"unavailable"})); } notify(p); return Promise.resolve(); },
+      delete: function(){ localStorage.removeItem(key(p)); notify(p); return Promise.resolve(); },
+      onSnapshot: function(cb){ (listeners[p] = listeners[p] || []).push(cb); setTimeout(function(){ cb(docSnap(p)); }, 0); return function(){ listeners[p] = (listeners[p] || []).filter(function(x){ return x !== cb; }); }; }
+    };
+  }
+  function collection(c){
+    return { get: function(){
+      var docs = [], pre = key(c + "/");
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf(pre) === 0){ var rest = k.slice(pre.length); if(rest.indexOf("/") === -1) docs.push(docSnap(c + "/" + rest)); }
+      }
+      return Promise.resolve({ docs: docs });
+    } };
+  }
+  return { doc: doc, collection: collection, local: true };
+}
+window.sohamStorageMode = "cloud";
+
 /* ---------- database handle ---------- */
 var dbPromise = null;
 function getDb(){
   if(!dbPromise){
-    dbPromise = (window.claude && typeof claude.use === "function" ? claude.use("db") : Promise.resolve(null))
-      .then(function(d){ if(!d){ dbPromise = null; var e = new Error("Cloud storage is not available in this view"); e.code = "unavailable"; throw e; } return d; },
-            function(err){ dbPromise = null; throw err; });
+    var hasClaude = window.claude && typeof claude.use === "function";
+    if(!hasClaude){ window.sohamStorageMode = "device"; dbPromise = Promise.resolve(makeLocalDb()); return dbPromise; }
+    dbPromise = claude.use("db")
+      .then(function(d){ if(!d){ dbPromise = null; var e = new Error(window.claude ? "Cloud storage is not available in this view" : "Cloud storage isn't available outside claude.ai — open Soham from its artifact link"); e.code = "unavailable"; window.__sohamDbError = e.message; throw e; } window.__sohamDbError = null; return d; },
+            function(err){ dbPromise = null; window.__sohamDbError = "Cloud storage error: " + ((err && err.message) || err); throw err; });
   }
   return dbPromise;
 }
@@ -5621,11 +5656,13 @@ clearTimeout(timer);
 connection.off("value",onConnection);
 if(error) reject(error); else resolve(value);
 };
-const timer = setTimeout(()=>finish(new Error("Firebase connection timed out")),10000);
+const timer = setTimeout(()=>finish(new Error("cloud storage didn't respond in 10s — tap reopen to retry")),10000);
 const onConnection = snapshot=>{
 if(settled) return;
 if(snapshot.val()!==true){
-if(started) finish(new Error("Firebase disconnected while loading profiles"));
+// The artifact adapter only reports "not connected" when its storage handle failed outright,
+// so say so right away instead of waiting out the 10s timer with a misleading "timed out".
+finish(new Error(started?"Cloud storage disconnected while loading profiles":(window.__sohamDbError||"Cloud storage isn't available in this view — open Soham from its claude.ai artifact link")));
 return;
 }
 if(started) return;
@@ -5822,7 +5859,7 @@ listEl.appendChild(err);
 if(profilesLoadedAtDC && !profilesLoadErrorDC){
 const source = document.createElement('div');
 source.className = 'pp-cloud-source-dc';
-source.textContent = allProfiles.length ? 'Profiles from cloud storage · checked '+profilesLoadedAtDC : 'No saved profiles · start with Guest or create a profile';
+source.textContent = allProfiles.length ? (window.sohamStorageMode==='device'?'Profiles saved on this device (file mode) · checked ':'Profiles from cloud storage · checked ')+profilesLoadedAtDC : 'No saved profiles · start with Guest or create a profile';
 listEl.appendChild(source);
 }
 shown.forEach(id=>listEl.appendChild(buildRow(id,id===GUEST_ID)));
@@ -7214,6 +7251,23 @@ function layaAccuracy(L,metric){
  const last=a.slice(-30),prev=a.slice(-60,-30),A=acc(last),B=acc(prev)
  return {acc:A,n:last.length,trend:A==null||B==null?null:A-B>=3?'improving':B-A>=3?'worse':'steady'}
 }
+/* Predicted (dashed) vs actual (solid) daily line for the last N days, on the 1–5 scale. */
+function layaLine(days,metric,L,S){
+ const W=320,H=96,px=8,py=10,n=days.length
+ const x=i=>px+(n<2?0:i*(W-2*px)/(n-1)),y=v=>py+(5-v)/4*(H-2*py)
+ const pts=days.map(d=>{
+  const ci=L.checkins.filter(c=>c.date===d)
+  const act=lAvg(ci.filter(c=>c.actual?.[metric]!=null).map(c=>+c.actual[metric]))
+  let pre=lAvg(ci.filter(c=>c.predicted?.[metric]!=null).map(c=>+c.predicted[metric]))
+  if(pre==null){try{pre=layaPredict(L,S,d,'13:00',metric).v}catch(e){pre=null}}
+  return {act,pre}
+ })
+ const path=k=>{let s='',on=false;pts.forEach((p,i)=>{if(p[k]==null){on=false;return}s+=(on?'L':'M')+x(i).toFixed(1)+' '+y(p[k]).toFixed(1)+' ';on=true});return s.trim()}
+ const dots=pts.map((p,i)=>p.act==null?'':`<circle cx="${x(i).toFixed(1)}" cy="${y(p.act).toFixed(1)}" r="2.6" fill="#f3b46a" vector-effect="non-scaling-stroke"><title>${days[i]} · actual ${(+p.act).toFixed(1)}${p.pre!=null?' · predicted '+(+p.pre).toFixed(1):''}</title></circle>`).join('')
+ const grid=[1,3,5].map(v=>`<line x1="${px}" x2="${W-px}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(201,173,142,.18)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')
+ const hasAct=pts.some(p=>p.act!=null)
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" role="img" aria-label="${metric} predicted vs actual, last ${n} days" style="display:block;max-width:100%">${grid}<path d="${path('pre')}" fill="none" stroke="#c9ad8e" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><path d="${path('act')}" fill="none" stroke="#f3b46a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${hasAct?'':'<p class="rMuted">No check-ins in the last 14 days yet.</p>'}`
+}
 function layaStreak(L){let n=0;for(let i=0;i<400;i++){const d=addDaysISO(plannerNow().iso,-i),c=L.checkins.filter(x=>x.date===d).length;if(c>=2)n++;else if(i===0)continue;else break}return n}
 function layaPlannerLogs(){
  const L=layaRaw();if(!L||!Array.isArray(L.checkins))return []
@@ -7359,7 +7413,7 @@ function layaTick(){
   const due=!!nx.due
   document.querySelectorAll('#nestNav .nestbtn').forEach(b=>{if((b.getAttribute('onclick')||'').includes("'arogya'"))b.classList.toggle('layaDue',due)})
   document.querySelectorAll('#app .todaytabs button').forEach(b=>{if(b.textContent.trim()==='Laya')b.classList.toggle('layaDue',due)})
-  if(!layaHashDone&&/laya/i.test(location.hash)&&document.getElementById('app')?.children.length&&!document.getElementById('profileOverlay')){layaHashDone=true;if(!(currentNest==='arogya'&&sectionIndex.arogya===2)){goNest('arogya');sectionIndex.arogya=2;render()}}
+  if(!layaHashDone&&/laya/i.test(location.hash)&&document.getElementById('app')?.children.length&&!document.getElementById('profileOverlay')){layaHashDone=true;if(!(currentNest==='arogya'&&sectionIndex.arogya===1)){goNest('arogya');sectionIndex.arogya=1;render()}}
  }catch(e){}
 }
 setInterval(layaTick,30000)
@@ -11430,7 +11484,7 @@ return `
 ${ledgerKpis().map(k=>`<div class="kpi"><div class="klabel">${escapeHtml(k.label)}</div><div class="kvalue">${k.value}</div></div>`).join("")}
 </div>
 <div class="ledger-export-card"><button type="button" class="export-btn" onclick="exportLedgerToExcel()"><span class="arrow">⬆</span> Export all to Excel</button></div>
-<div class="ltabs">${subtabs.map(([k,l])=>`<button class="${ledgerSubTab===k?'on':''}" onclick="ledgerSubTab='${k}';render()">${l}</button>`).join("")}</div>
+<div class="ltabs">${subtabs.map(([k,l])=>`<button class="sTab sm${ledgerSubTab===k?' on':''}" onclick="ledgerSubTab='${k}';render()">${l}</button>`).join("")}</div>
 ${table}`;
 }
 function renderLeadsTable(){
@@ -11530,7 +11584,7 @@ function renderBusiness(){
  const jobs=state.weeklyApplications||{}
  if(tab>1){tab=0;sectionIndex.business=0}
  if(tab===1)return sectionNav()+renderTipCard("💰","Money tip",MONEY_TIPS[weekdayForDay(selectedDay)]||MONEY_TIPS.Monday)+renderLedgerPage(true)
- return sectionNav()+`<div class="ltabs">${[['ledger','Clients & deals'],['daily','Studio'],['plan','Roadmap']].map(([k,l])=>`<button class="${businessTab===k?'on':''}" onclick="businessTab='${k}';render()">${l}</button>`).join('')}</div>`+(businessTab==='daily'?renderDailyPage():businessTab==='plan'?renderPlan():renderLedgerPage())
+ return sectionNav()+`<div class="ltabs">${[['ledger','Clients & deals'],['daily','Studio'],['plan','Roadmap']].map(([k,l])=>`<button class="sTab sm${businessTab===k?' on':''}" onclick="businessTab='${k}';render()">${l}</button>`).join('')}</div>`+(businessTab==='daily'?renderDailyPage():businessTab==='plan'?renderPlan():renderLedgerPage())
 }
 
 let journalTab = "journal"; // reading | sankalp | journal | checkin | summary
@@ -12823,6 +12877,21 @@ body main#app .soham-nested-nav button {
   body main#app .ltabs button,
   body main#app .ltabs button span { font-size: 12px !important; }
 }
+
+/* Sub-page tab sizes (set by user): every sub-page tab (Chakra, Vita, Sthira, Vidya, Artha) is Michroma 10.5px;
+   all Artha inner tabs (Clients & deals, Studio, Roadmap, Deals, Clients, Projects, Reach, Bills, Costs) are Michroma 9.5px.
+   Lives in the "typography" layer because !important rules in a layer beat unlayered ones,
+   and uses #app twice so it outranks the older width-based clamp() rules that shrank these tabs. */
+@layer typography{
+html body main#app#app .mergeNav button,html body main#app#app .mergeNav button span,
+html body main#app#app .sthiraTabs button,html body main#app#app .sthiraTabs button span,
+html body main#app#app .ltabs button.sTab,html body main#app#app .ltabs button.sTab span{font-family:'Michroma','Nunito Sans',sans-serif!important;font-size:10.5px!important;letter-spacing:0!important}
+html body main#app#app .ltabs button.sTab.sm,html body main#app#app .ltabs button.sTab.sm span{font-size:9.5px!important}
+}
+html body main#app#app .mergeNav button,html body main#app#app .mergeNav button span,
+html body main#app#app .sthiraTabs button,html body main#app#app .sthiraTabs button span,
+html body main#app#app .ltabs button.sTab,html body main#app#app .ltabs button.sTab span{font-family:'Michroma','Nunito Sans',sans-serif!important;font-size:10.5px!important}
+html body main#app#app .ltabs button.sTab.sm,html body main#app#app .ltabs button.sTab.sm span{font-size:9.5px!important}
 </style>
 <script>
 {
