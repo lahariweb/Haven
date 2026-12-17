@@ -4721,7 +4721,7 @@ html body header .hdr-inner .brand #omGlyph#omGlyph{color:#D8C49B!important}
 @font-face{font-family:'CormItalic';font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtGmSqn7B6DxjY.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'CormItalic';font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSqn7B6D.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 html body header .hdr-inner .hdr-top .brand b{font-family:'Audiowide',sans-serif!important;letter-spacing:.04em}</style>
-</head>
+<style id="haven53-summary">html{scroll-behavior:auto!important}.sk-group{margin:16px 0;display:grid;gap:12px;min-width:0}.sk-group .hb-card{min-width:0;overflow-x:auto}.sk-toggle-tabs{flex-wrap:wrap;position:relative}.sk-laya{display:grid;gap:10px;min-width:0}.sk-editor{z-index:11000}.intimacyHistory .rHist{align-items:flex-start}.intimacyHistory .rHist p{margin:4px 0}.sk .hb-table{min-width:480px}.sk .lFilters{flex-wrap:wrap}</style></head>
 <body>
 <div class="bg-wm" id="bgWm"></div>
 <header id="sohamBanner">
@@ -4750,255 +4750,11 @@ html body header .hdr-inner .hdr-top .brand b{font-family:'Audiowide',sans-serif
 <main class="wrap" id="app"></main>
 <div id="undoToast" class="undo-toast" role="status" aria-live="polite" style="display:none"></div>
 
+
 <script>
-(function(){
- const storage='haven.privateAccess.v51';
- const valid=k=>typeof k==='string'&&/^[0-9a-f]{64}$/.test(k);
- let saved=null;try{saved=localStorage.getItem(storage)}catch{}
- if(!valid(saved))saved=null;
- const incoming=new URLSearchParams(location.hash.slice(1)).get('haven');
- const mismatch=valid(incoming)&&saved&&incoming!==saved;
- let active=mismatch?saved:valid(incoming)?incoming:saved;
- if(active)try{localStorage.setItem(storage,active)}catch{}
- window.havenPrivateAccess={key:active||null,mismatch:!!mismatch};
- if(valid(incoming)&&!mismatch&&active){
-  try{if(localStorage.getItem(storage)===active)history.replaceState(null,'',location.pathname+location.search)}catch{}
- }
-})();
-</script>
-<script>
-/* ===== Haven artifact adapter =====
-   1) A drop-in stand-in for the Firebase Realtime Database calls this app makes,
-      backed by the artifact's own database (claude.use("db")).
-   2) In-page replacements for alert / confirm / prompt, which the artifact frame blocks.
-   3) File saves (backup .json, learning template, Excel export) routed through
-      claude.use("downloads"). */
+/* Haven browser dialog and export helpers. */
 (function(){
 "use strict";
-var OLD_URL = "https://adhd-planner-11eed-default-rtdb.firebaseio.com";
-var CHUNK = 60000; // characters per stored chunk (keeps each document well under the size cap)
-
-/* ---------- device-only fallback store ----------
-   Used when the page is opened as a plain index.html file (no claude.ai artifact storage).
-   Same small document API the adapter needs, kept in this browser's localStorage. */
-function makeLocalDb(){
-  var PFX = "sohamLocalDB:";
-  var listeners = {};
-  function key(p){ return PFX + p; }
-  function read(p){ try{ var s = localStorage.getItem(key(p)); return s == null ? null : JSON.parse(s); }catch(e){ return null; } }
-  function docSnap(p){ var v = read(p); return { exists: v !== null, data: function(){ return v; }, id: p.split("/").pop(), metadata: {fromCache:false} }; }
-  function notify(p){ (listeners[p] || []).slice().forEach(function(l){ try{ l(docSnap(p)); }catch(e){} }); }
-  window.addEventListener("storage", function(e){ if(e.key && e.key.indexOf(PFX) === 0) notify(e.key.slice(PFX.length)); });
-  function doc(p){
-    return {
-      get: function(){ return Promise.resolve(docSnap(p)); },
-      set: function(v){ try{ localStorage.setItem(key(p), JSON.stringify(v)); }catch(e){ return Promise.reject(Object.assign(new Error("Device storage is full"), {code:"unavailable"})); } notify(p); return Promise.resolve(); },
-      delete: function(){ localStorage.removeItem(key(p)); notify(p); return Promise.resolve(); },
-      onSnapshot: function(cb){ (listeners[p] = listeners[p] || []).push(cb); setTimeout(function(){ cb(docSnap(p)); }, 0); return function(){ listeners[p] = (listeners[p] || []).filter(function(x){ return x !== cb; }); }; }
-    };
-  }
-  function collection(c){
-    return { get: function(){
-      var docs = [], pre = key(c + "/");
-      for(var i = 0; i < localStorage.length; i++){
-        var k = localStorage.key(i);
-        if(k && k.indexOf(pre) === 0){ var rest = k.slice(pre.length); if(rest.indexOf("/") === -1) docs.push(docSnap(c + "/" + rest)); }
-      }
-      return Promise.resolve({ docs: docs });
-    } };
-  }
-  return { doc: doc, collection: collection, local: true };
-}
-window.sohamStorageMode = "cloud";
-
-/* ---------- database handle ---------- */
-var dbPromise = null;
-function getDb(){
-  if(!dbPromise){
-    var hasClaude = window.claude && typeof claude.use === "function";
-    if(!hasClaude){ window.sohamStorageMode = "device"; dbPromise = Promise.resolve(makeLocalDb()); return dbPromise; }
-    dbPromise = claude.use("db")
-      .then(function(d){ if(!d){ dbPromise = null; var e = new Error(window.claude ? "Cloud storage is not available in this view" : "Cloud storage isn't available outside claude.ai — open Haven from its artifact link"); e.code = "unavailable"; window.__sohamDbError = e.message; throw e; } window.__sohamDbError = null; return d; },
-            function(err){ dbPromise = null; window.__sohamDbError = "Cloud storage error: " + ((err && err.message) || err); throw err; });
-  }
-  return dbPromise;
-}
-function enc(id){
-  return encodeURIComponent(String(id)).replace(/[!'()*~.]/g, function(c){ return "%" + c.charCodeAt(0).toString(16).toUpperCase(); }).replace(/%/g, "~");
-}
-function dec(seg){ try{ return decodeURIComponent(String(seg).replace(/~/g, "%")); }catch(e){ return seg; } }
-var TS = {".sv":"timestamp"};
-function resolveTs(v){
-  if(v && typeof v === "object" && !Array.isArray(v)){
-    if(v[".sv"] === "timestamp") return Date.now();
-    var o = {}; Object.keys(v).forEach(function(k){ o[k] = resolveTs(v[k]); }); return o;
-  }
-  return v;
-}
-function snap(v){ return { val: function(){ return v === undefined ? null : v; }, exists: function(){ return v !== null && v !== undefined; } }; }
-
-/* ---------- path model ---------- */
-function parse(path){
-  var p = String(path || "").replace(/^\/+|\/+$/g, "");
-  if(p === "") return {kind:"root"};
-  if(p === ".info/connected") return {kind:"connected"};
-  var parts = p.split("/");
-  var coll = parts[0] === "adhdPlannerProfiles" ? "profiles" : parts[0] === "adhdPlannerState" ? "state" : null;
-  if(!coll) return {kind:"unsupported", path:p};
-  if(parts.length === 1) return {kind:"list", coll:coll};
-  if(parts.length === 2) return {kind:coll, id:parts[1]};
-  return {kind:"unsupported", path:p};
-}
-
-/* ---------- profile metadata: one document per profile ---------- */
-function profDoc(db, id){ return db.doc("profiles/" + enc(id)); }
-function readProfile(id){ return getDb().then(function(db){ return profDoc(db, id).get(); }).then(function(s){ return s.exists ? Object.assign({}, s.data()) : null; }); }
-function writeProfile(id, v){
-  return getDb().then(function(db){
-    if(v === null || v === undefined) return profDoc(db, id).delete();
-    return profDoc(db, id).set(resolveTs(v));
-  });
-}
-function updateProfile(id, obj){
-  return readProfile(id).then(function(cur){
-    var next = Object.assign({}, cur || {});
-    Object.keys(obj).forEach(function(k){ var v = resolveTs(obj[k]); if(v === null) delete next[k]; else next[k] = v; });
-    return writeProfile(id, Object.keys(next).length ? next : null);
-  });
-}
-
-/* ---------- planner state: a head document plus text chunks ---------- */
-var writeQueues = {};
-function headDoc(db, id){ return db.doc("state/" + enc(id)); }
-function chunkDoc(db, id, i){ return db.doc("state/" + enc(id) + "/c/" + i); }
-function readChunks(db, id, head){
-  var n = head.n || 0, jobs = [];
-  for(var i = 0; i < n; i++) jobs.push(chunkDoc(db, id, i).get());
-  return Promise.all(jobs).then(function(snaps){
-    var text = snaps.map(function(s){ var d = s.exists ? s.data() : null; return d && d.r === head.rev ? d.s : null; });
-    if(text.some(function(t){ return t === null; })) throw Object.assign(new Error("Saved data is mid-update; try again"), {code:"unavailable"});
-    return JSON.parse(text.join(""));
-  });
-}
-function readState(id){
-  return getDb().then(function(db){
-    return headDoc(db, id).get().then(function(h){
-      if(!h.exists) return null;
-      return readChunks(db, id, h.data());
-    });
-  });
-}
-function writeStateNow(id, value){
-  return getDb().then(function(db){
-    var head = headDoc(db, id);
-    return head.get().then(function(h){
-      var oldN = h.exists ? (h.data().n || 0) : 0;
-      if(value === null || value === undefined){
-        var dels = [head.delete()];
-        for(var i = 0; i < oldN; i++) dels.push(chunkDoc(db, id, i).delete());
-        return Promise.all(dels).then(function(){});
-      }
-      var text = JSON.stringify(resolveTs(value));
-      var rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      var parts = [];
-      for(var p = 0; p < text.length; p += CHUNK) parts.push(text.slice(p, p + CHUNK));
-      if(!parts.length) parts.push("");
-      return Promise.all(parts.map(function(s, i){ return chunkDoc(db, id, i).set({s:s, r:rev}); }))
-        .then(function(){ return head.set({n:parts.length, rev:rev, lastSaved:(value && value.lastSaved) || new Date().toISOString(), chars:text.length}); })
-        .then(function(){
-          var extra = [];
-          for(var j = parts.length; j < oldN; j++) extra.push(chunkDoc(db, id, j).delete());
-          return Promise.all(extra).then(function(){});
-        });
-    });
-  });
-}
-function writeState(id, value){
-  var prev = writeQueues[id] || Promise.resolve();
-  var job = prev.catch(function(){}).then(function(){ return writeStateNow(id, value); });
-  writeQueues[id] = job;
-  return job;
-}
-
-/* ---------- listeners ---------- */
-function Ref(path){ this.path = String(path || ""); this.p = parse(path); this.subs = []; }
-Ref.prototype.once = function(){
-  var p = this.p;
-  if(p.kind === "profiles") return readProfile(p.id).then(snap);
-  if(p.kind === "state") return readState(p.id).then(snap);
-  if(p.kind === "connected") return getDb().then(function(){ return snap(true); }, function(){ return snap(false); });
-  if(p.kind === "list") return listIds(p.coll).then(function(ids){ return snap(ids.length ? ids.reduce(function(o, k){ o[k] = true; return o; }, {}) : null); });
-  return Promise.reject(new Error("Unsupported path: " + this.path));
-};
-Ref.prototype.set = function(v){
-  var p = this.p;
-  if(p.kind === "profiles") return writeProfile(p.id, v);
-  if(p.kind === "state") return writeState(p.id, v);
-  return Promise.reject(new Error("Unsupported write: " + this.path));
-};
-Ref.prototype.remove = function(){ return this.set(null); };
-Ref.prototype.update = function(obj){
-  var p = this.p;
-  if(p.kind === "profiles") return updateProfile(p.id, obj);
-  if(p.kind === "root"){
-    var keys = Object.keys(obj || {});
-    return keys.reduce(function(chain, k){ return chain.then(function(){ return new Ref(k).set(obj[k]); }); }, Promise.resolve());
-  }
-  if(p.kind === "state") return this.once().then(function(s){ return writeState(p.id, Object.assign({}, s.val() || {}, obj)); });
-  return Promise.reject(new Error("Unsupported update: " + this.path));
-};
-Ref.prototype.on = function(evt, cb, errCb){
-  var self = this, p = this.p, entry = {cb:cb, stop:null, dead:false};
-  this.subs.push(entry);
-  if(p.kind === "connected"){
-    getDb().then(function(){ if(!entry.dead) cb(snap(true)); }, function(e){ if(!entry.dead) cb(snap(false)); });
-    return cb;
-  }
-  if(p.kind !== "state" && p.kind !== "profiles"){ if(errCb) setTimeout(function(){ errCb(new Error("Unsupported listener")); }, 0); return cb; }
-  getDb().then(function(db){
-    if(entry.dead) return;
-    var lastRev = undefined, seq = 0;
-    var target = p.kind === "state" ? headDoc(db, p.id) : profDoc(db, p.id);
-    entry.stop = target.onSnapshot(function(s){
-      if(entry.dead) return;
-      if(!s.exists){
-        if(s.metadata && s.metadata.fromCache) return; // never report "gone" from an unconfirmed cache
-        if(lastRev === null) return;
-        lastRev = null; cb(snap(null)); return;
-      }
-      var d = s.data();
-      if(p.kind === "profiles"){ cb(snap(Object.assign({}, d))); return; }
-      if(d.rev === lastRev) return;
-      var my = ++seq, rev = d.rev;
-      readChunks(db, p.id, d).then(function(v){ if(entry.dead || my !== seq) return; lastRev = rev; cb(snap(v)); }, function(){ /* a newer write is landing; the next snapshot will carry it */ });
-    }, function(e){ if(errCb) errCb(e); else console.error("Listener stopped:", e); });
-  }, function(e){ if(errCb) errCb(e); });
-  return cb;
-};
-Ref.prototype.off = function(evt, cb){
-  this.subs = this.subs.filter(function(s){
-    if(cb && s.cb !== cb) return true;
-    s.dead = true; if(s.stop) try{ s.stop(); }catch(e){}
-    return false;
-  });
-};
-
-function listIds(coll){
-  return getDb().then(function(db){ return db.collection(coll).get(); }).then(function(q){ return q.docs.filter(function(d){ return d.exists; }).map(function(d){ return dec(d.id); }); });
-}
-
-/* refs are cached per path so .off() on a re-created ref still stops earlier listeners */
-var refCache = {};
-var database = { ref: function(path){ var k = String(path || ""); return refCache[k] || (refCache[k] = new Ref(k)); } };
-var databaseFn = function(){ return database; };
-databaseFn.ServerValue = { TIMESTAMP: TS };
-window.firebase = {
-  apps: [],
-  initializeApp: function(cfg){ var app = {options:cfg}; this.apps.push(app); return app; },
-  database: databaseFn
-};
-
-/* The app lists profiles with a REST call to its old database; answer it from the artifact store. */
 /* ---------- in-page dialogs ---------- */
 var lastEvt = null, replaying = false, passes = [];
 ["click","change","submit","keydown"].forEach(function(t){
@@ -5093,28 +4849,10 @@ function dataUrlToBlob(u){
   if(m[2]){ var bin = atob(m[3]), arr = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr]); }
   return new Blob([decodeURIComponent(m[3])]);
 }
-window.saveFileViaClaude = function(filename, data){
-  var use = window.claude && typeof claude.use === "function" ? claude.use("downloads") : Promise.resolve(null);
-  return use.then(function(dl){
-    if(!dl){ alert("Saving files isn't available in this view. Open the page on claude.ai to download it."); return; }
-    return dl.save({filename:filename, data:data}).then(function(r){ if(r && r.status === "saved") toastish("Saved " + filename); }, function(e){
-      var c = e && e.code;
-      if(c === "declined") return;
-      if(c === "rate_limited") alert("A save is already waiting for your answer — finish that one first.");
-      else if(c === "host_unavailable") alert("This app can't save files here. Open the page in a browser or on a computer to download it.");
-      else alert("Couldn't save the file" + (e && e.message ? " (" + e.message + ")" : "") + ".");
-    });
-  });
-};
-var nativeClick = HTMLAnchorElement.prototype.click;
-HTMLAnchorElement.prototype.click = function(){
-  var href = this.getAttribute("href") || "";
-  if(this.hasAttribute("download") && (href.indexOf("blob:") === 0 || href.indexOf("data:") === 0)){
-    var blob = href.indexOf("blob:") === 0 ? blobs.get(href) : dataUrlToBlob(href);
-    var name = this.getAttribute("download") || "download.txt";
-    if(blob){ window.saveFileViaClaude(name, blob); return; }
-  }
-  return nativeClick.apply(this, arguments);
+window.saveFileViaClaude = function(filename,data){
+ const blob=data instanceof Blob?data:new Blob([data]);const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ return Promise.resolve({status:'saved'});
 };
 window.__sohamPatchXlsx = function(){
   if(typeof XLSX === "undefined" || XLSX.__sohamPatched) return;
@@ -5127,6 +4865,8 @@ window.__sohamPatchXlsx = function(){
 })();
 
 </script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>window.__sohamPatchXlsx&&window.__sohamPatchXlsx();</script>
 <script>
@@ -5584,7 +5324,7 @@ characters that aren't safe in a Firebase key / localStorage key, it never folds
 function sanitizeProfileId(s){ return (s||"guest").replace(/[^a-zA-Z0-9]+/g,"_").replace(/^_+|_+$/g,"") || "guest"; }
 let profileIdWasRemembered = !!localStorage.getItem("soham_profileId_fresh_20261105");
 const PREF_SPACE='soham.preferred.v16', TEST_SPACE='soham.test.v16'
-function preferredSpace(){return localStorage.getItem(PREF_SPACE)||(localStorage.getItem('soham_profileId_fresh_20261105')!=='guest'&&localStorage.getItem('soham_profileId_fresh_20261105'))||'Lahari'}
+function preferredSpace(){const candidates=[localStorage.getItem(PREF_SPACE),localStorage.getItem('soham_profileId_fresh_20261105'),localStorage.getItem('dinacharya_profileId')];return candidates.find(id=>id&&id!=='guest'&&!/_(ritu|laya|intimate|intimacy|reminders|pomodoro|pomo)$/i.test(id))||'Lahari'}
 const explicitSpace=sessionStorage.getItem('soham.enter.v16')
 const profileResumeKey='soham.profileResume.v46'
 const PROFILE_RESUME_MS=2*60*60*1000;
@@ -5698,103 +5438,95 @@ appId: "1:1047752512506:web:ccfb5a9a5ac192cd410a43"
 };
 let fbReady = false, stateRef = null, lastPushedJSON = "", syncTimer = null;
 let profileHadCloudState = false;
-const privateAccessStorage='haven.privateAccess.v51';
-let privateAccessKey=window.havenPrivateAccess?.key||null;
-let privateAccessMismatch=!!window.havenPrivateAccess?.mismatch;
 let hostedCloud=null,cloudConnectPromise=null,cloudConnecting=false,cloudConnectError="",cloudProfileRequested=false,cloudProfileLoad=null,cloudAuthMissing=false,cloudAuthSubmitting=false;
-function plannerDatabase(){if(!hostedCloud)throw Error('Connect your private Haven link first.');return hostedCloud.database}
+function plannerDatabase(){if(!hostedCloud)throw Error('Firebase is connecting. Please retry.');return hostedCloud.database}
 function haveSharedStorage(){return !!hostedCloud}
-function readHostedConfig(){return firebaseConfig}
-function validPrivateAccess(key){return typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)}
-function privateHavenLink(){
- if(!validPrivateAccess(privateAccessKey))throw Error('Create your private link first.');
- const url=new URL(location.href);url.hash='haven='+privateAccessKey;return url.href;
+function isAuxiliaryProfile(id){return /_(ritu|laya|intimate|intimacy|reminders|pomodoro|pomo)$/i.test(String(id))}
+function isRealProfile(id){return typeof id==='string'&&id.length>0&&!isAuxiliaryProfile(id)&&id!=='guest'&&!id.startsWith('__haven')&&!['__proto__','constructor','prototype'].includes(id)}
+const legacyAuxSuffixes=['_ritu','_laya','_intimate','_intimacy','_reminders','_pomodoro','_pomo'];
+function clearDeletedProfileMetadata(at){
+ try{
+  const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(Boolean);
+  for(const k of keys)if(/^(dinacharya_fresh_20261105_|dinacharya_v1_|sohamLocalDB:(state|profiles)\/|sohamPomo_fresh_20261105_|soham_pcHash_fresh_20261105_|soham_session_v23_|dinacharya_pcHash_|dinacharya_session_)/.test(k))localStorage.removeItem(k);
+  for(const k of [PREF_SPACE,'soham_profileId_fresh_20261105','dinacharya_profileId'])localStorage.removeItem(k);
+  clearProfileResume();sessionStorage.removeItem('soham.enter.v16');localStorage.setItem('haven.cloudResetSeen',String(at));
+ }catch{}
 }
-function privateFirebaseRules(){
- if(!validPrivateAccess(privateAccessKey))throw Error('Create your private link first.');
- const permission="$space === '"+privateAccessKey+"'";
- return JSON.stringify({rules:{".read":false,".write":false,havenPrivate:{"$space":{".read":permission,".write":permission}}}},null,2);
-}
-async function openHostedCloud(config=firebaseConfig){
- if(!validPrivateAccess(privateAccessKey)||privateAccessMismatch)return null;
- const key=privateAccessKey;
- const [appSDK,dbSDK]=await Promise.all(['firebase-app.js','firebase-database.js'].map(file=>import('https://www.gstatic.com/firebasejs/11.10.0/'+file)));
- const app=appSDK.getApps().find(a=>a.name==='haven-private')||appSDK.initializeApp(firebaseConfig,'haven-private');
- const db=dbSDK.getDatabase(app),base='havenPrivate/'+key;
- const decode=value=>typeof value==='string'?JSON.parse(value):value
+async function openHostedCloud(){
+ if(!window.firebase?.database)throw Error('Firebase did not load. Check your internet and refresh.');
+ if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+ const db=firebase.database(),decode=v=>typeof v==='string'?JSON.parse(v):v;
  function nativeRef(path=''){
-  const raw=dbSDK.ref(db,path==='.info/connected'?path:base+(path?'/'+path:''))
-  const isState=path.startsWith('adhdPlannerState/')
-  const callbacks=new Map()
-  const wrap=snapshot=>({val:()=>isState?decode(snapshot.val()):snapshot.val(),exists:()=>snapshot.exists()})
-  const encode=(key,value)=>value!=null&&key.startsWith('adhdPlannerState/')?JSON.stringify(value):value
+  const raw=db.ref(path),isState=path.startsWith('adhdPlannerState/'),callbacks=new Map();
+  const wrap=snapshot=>({val:()=>isState?decode(snapshot.val()):snapshot.val(),exists:()=>snapshot.exists()});
+  const encode=(key,value)=>value!=null&&key.startsWith('adhdPlannerState/')?JSON.stringify(value):value;
   return {
-   once:async()=>wrap(await dbSDK.get(raw)),
-   set:async (value,expected)=>{
-    if(!isState||value==null)return dbSDK.set(raw,value)
-    // A retry from an offline device cannot replace a version already saved later.
-    const result=await dbSDK.runTransaction(raw,current=>{
-     const latest=decode(current)
+   once:async()=>wrap(await raw.once('value')),
+   set:async(value,expected)=>{
+    if(!isState||value==null)return raw.set(value);
+    const result=await raw.transaction(current=>{
+     const latest=decode(current);
      if(expected!==undefined&&(latest?.lastSaved||null)!==expected)return;
-     if(latest?.lastSaved&&value.lastSaved&&latest.lastSaved>value.lastSaved)return
-     return encode(path,value)
-    },{applyLocally:false});if(!result.committed)throw Error('A newer cloud version exists. Sync before saving.');return result
+     if(latest?.lastSaved&&value.lastSaved&&latest.lastSaved>value.lastSaved)return;
+     return encode(path,value);
+    },undefined,false);
+    if(!result.committed)throw Error('A newer cloud version exists. Sync before saving.');return result;
    },
-   remove:()=>dbSDK.remove(raw),
-   update:values=>dbSDK.update(raw,Object.fromEntries(Object.entries(values).map(([key,value])=>[key,encode(path?path+'/'+key:key,value)]))),
-   on:(_,callback,error)=>{callbacks.set(callback,dbSDK.onValue(raw,snapshot=>callback(wrap(snapshot)),error));return callback},
-   off:(_,callback)=>{
-    if(callback){callbacks.get(callback)?.();callbacks.delete(callback);return}
-    for(const stop of callbacks.values())stop()
-    callbacks.clear()
-   }
-  }
+   remove:()=>raw.remove(),
+   update:values=>raw.update(Object.fromEntries(Object.entries(values).map(([key,value])=>[key,encode(path?path+'/'+key:key,value)]))),
+   on:(_,callback,error)=>{const fn=snapshot=>callback(wrap(snapshot));callbacks.set(callback,fn);raw.on('value',fn,error);return callback},
+   off:(_,callback)=>{if(callback){const fn=callbacks.get(callback);if(fn)raw.off('value',fn);callbacks.delete(callback);return}for(const fn of callbacks.values())raw.off('value',fn);callbacks.clear()}
+  };
  }
- // Read only the private capability path, never the original public collections.
- const rootRef=dbSDK.ref(db,base),initial=(await dbSDK.get(rootRef)).val();
- if(key!==privateAccessKey)throw Error('Private link changed; reopen Haven.');
- return {database:{ref:nativeRef},initialProfiles:Object.keys({...initial?.adhdPlannerState,...initial?.adhdPlannerProfiles}),importLegacy:async incoming=>{
-  const result=await dbSDK.runTransaction(rootRef,current=>mergePrivateBackup(current,incoming),{applyLocally:false});
-  if(!result.committed)throw Error('Backup was not imported.');
-  return result.snapshot.val();
- },signOut:async()=>{},moveProfile:async(oldId,newId,expected)=>{
-   const result=await dbSDK.runTransaction(dbSDK.ref(db,base),root=>{
-    if(!root)return;
-    const states=root.adhdPlannerState||{},meta=root.adhdPlannerProfiles||{};
-    if(states[newId]!=null||meta[newId]!=null||states[oldId]==null||decode(states[oldId]).lastSaved!==expected)return;
-    states[newId]=states[oldId];delete states[oldId];
-    meta[newId]={...(meta[oldId]||{}),displayName:newId};delete meta[oldId];
-    return {...root,adhdPlannerState:states,adhdPlannerProfiles:meta};
-   },{applyLocally:false});
-   if(!result.committed)throw Error('Profile name unavailable or cloud data changed; sync and retry.');
-  }}
+ // Root reads are denied by the original rules. Read only the two allowed collections.
+ const [ss,ps]=await Promise.all([db.ref('adhdPlannerState').once('value'),db.ref('adhdPlannerProfiles').once('value')]);
+ const initialProfiles=[...new Set([...Object.keys(ss.val()||{}),...Object.keys(ps.val()||{})])].filter(isRealProfile);
+ const oldStateIndex=ss.val()||{};
+ const resetMarker=Number(ps.val()?.__havenReset?.at)||0;
+ if(resetMarker>Number(localStorage.getItem('haven.cloudResetSeen')||0))clearDeletedProfileMetadata(resetMarker);
+
+ const connection={database:{ref:nativeRef},initialProfiles,deleteAllProfiles:async()=>{
+  const at=Date.now();await db.ref().update({adhdPlannerState:null,adhdPlannerProfiles:{__havenReset:{at}}});
+  connection.initialProfiles=[];clearDeletedProfileMetadata(at);return at;
+ },legacyExtras:id=>{
+  const extras={};for(const suffix of legacyAuxSuffixes){try{const v=decode(oldStateIndex[id+suffix]);if(v&&typeof v==='object')extras[suffix]=v}catch{}}
+  return extras;
+ },deleteProfile:async id=>{
+  if(!isRealProfile(id))throw Error('Choose a real planner profile.');
+  const patch={};for(const suffix of ['',...legacyAuxSuffixes]){patch['adhdPlannerState/'+id+suffix]=null;patch['adhdPlannerProfiles/'+id+suffix]=null}
+  await db.ref().update(patch);connection.initialProfiles=connection.initialProfiles.filter(x=>x!==id);
+ },moveProfile:async(oldId,newId,expected)=>{
+  if(!isRealProfile(oldId)||!isRealProfile(newId))throw Error('Invalid profile name.');
+  const paths=['adhdPlannerState/','adhdPlannerProfiles/'];
+  const snapshots=await Promise.all(paths.flatMap(prefix=>['',...legacyAuxSuffixes].flatMap(suffix=>[db.ref(prefix+oldId+suffix).once('value'),db.ref(prefix+newId+suffix).once('value')])));
+  const oldState=decode(snapshots[0].val());
+  if(!oldState||oldState.lastSaved!==expected)throw Error('Profile changed; sync and retry.');
+  const patch={};let cursor=0;
+  for(const prefix of paths)for(const suffix of ['',...legacyAuxSuffixes]){
+   const source=snapshots[cursor++].val(),target=snapshots[cursor++].val();
+   if(target!==null)throw Error('That profile name already exists.');
+   if(source!==null){patch[prefix+newId+suffix]=prefix==='adhdPlannerProfiles/'&&!suffix?{...source,displayName:newId}:source;patch[prefix+oldId+suffix]=null}
+  }
+  await db.ref().update(patch);connection.initialProfiles=connection.initialProfiles.filter(x=>x!==oldId);connection.initialProfiles.push(newId);
+ }};
+ return connection;
 }
 function cloudErrorMessage(error){
- const code=String(error?.code||'');const msg=String(error?.message||'');
- if(/permission|denied/i.test(code+' '+msg))return 'Firebase rules do not yet allow your private link. Open Private link setup and apply its rules.';
+ const code=String(error?.code||''),msg=String(error?.message||'');
+ if(/permission|denied/i.test(code+' '+msg))return 'Firebase denied access to the original Soham database paths. Check your current database rules.';
  if(/network|offline|unavailable/i.test(code+' '+msg)||navigator.onLine===false)return 'Internet connection interrupted. Haven will retry automatically.';
- return msg.replace(/[a-f0-9]{64}/g,'[private key]')||'Firebase connection could not be established.';
+ return msg||'Firebase connection could not be established.';
 }
 function refreshConnectionView(){updateSavedLabel();if(cloudAuthSubmitting)return;if(cloudProfileRequested&&!appLocked&&!cloudReady&&!document.getElementById('profileOverlay'))render()}
 async function restoreHostedConnection(){
  if(hostedCloud)return hostedCloud;
  if(cloudConnectPromise)return cloudConnectPromise;
- cloudAuthMissing=!validPrivateAccess(privateAccessKey)||privateAccessMismatch;
- if(cloudAuthMissing){setSyncPill('Private link needed');return null}
  cloudConnecting=true;cloudConnectError='';setSyncPill('Connecting to Firebase…');refreshConnectionView();
  const promise=(async()=>{try{
-  const connection=await openHostedCloud(firebaseConfig);
-  if(!connection)return null;
-  hostedCloud=connection;cloudAuthMissing=false;
-  setSyncPill('Firebase connected · loading');return connection;
+  hostedCloud=await openHostedCloud();cloudAuthMissing=false;setSyncPill('Firebase connected · loading');return hostedCloud;
  }catch(e){cloudConnectError=cloudErrorMessage(e);setSyncPill('Firebase connection interrupted');return null}
  finally{cloudConnecting=false;cloudConnectPromise=null;refreshConnectionView()}})();
  cloudConnectPromise=promise;return promise;
-}
-async function disconnectHostedCloud(){
- if(cloudDirty){acctMsg('Save pending changes before removing the private link.',true);return}
- if(!await uiConfirm('Remove this private link from this device? Your Firebase records and other devices will not change. Keep a copy of your private link.'))return;
- try{localStorage.removeItem(privateAccessStorage);clearProfileResume();endSession();sessionStorage.removeItem('soham.enter.v16');location.hash='';location.reload()}catch{acctMsg('Could not remove the private link.',true)}
 }
 let cloudRecoveryTimer=null,cloudRecoveryDelay=3000;
 function stopCloudRecovery(){clearTimeout(cloudRecoveryTimer);cloudRecoveryTimer=null;cloudRecoveryDelay=3000}
@@ -5804,100 +5536,17 @@ function scheduleCloudRecovery(){
  cloudRecoveryTimer=setTimeout(()=>{cloudRecoveryTimer=null;if(!cloudAuthMissing&&!cloudReady&&cloudProfileRequested)cloudResyncNow(false)},wait);
 }
 async function launchSoham(){
- if(privateAccessMismatch){welcomeHome();showFirebaseConnectPopup(true);return}
- if(!validPrivateAccess(privateAccessKey)){welcomeHome();showFirebaseConnectPopup(true);return}
- if(pendingSpace){confirmProfile(profileId,!explicitSpace);return}
- // Show the welcome screen while connecting, without creating a blank profile on a new device.
+ if(pendingSpace&&!isAuxiliaryProfile(pendingSpace)){confirmProfile(profileId,!explicitSpace);return}
  welcomeHome();const connection=await restoreHostedConnection();
- if(connection?.initialProfiles?.filter(x=>x!=='guest').length===1&&!localStorage.getItem(PREF_SPACE)){
-  const id=connection.initialProfiles.find(x=>x!=='guest');localStorage.setItem(PREF_SPACE,id);
-  if(document.getElementById('profileOverlay'))welcomeHome();
- }
+ const names=connection?.initialProfiles||[];
+ if(names.length===1&&!localStorage.getItem(PREF_SPACE)){localStorage.setItem(PREF_SPACE,names[0]);if(document.getElementById('profileOverlay'))welcomeHome()}
 }
-function backupProfiles(value){
- if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Choose the original Firebase database JSON export.');
- const states=value.adhdPlannerState,meta=value.adhdPlannerProfiles||{};
- if(!states||typeof states!=='object'||Array.isArray(states))throw Error('The backup must contain adhdPlannerState from your original Soham database.');
- const out={adhdPlannerState:{},adhdPlannerProfiles:{}};
- for(const [id,raw] of Object.entries(states)){
-  if(id==='guest'||['__proto__','constructor','prototype'].includes(id)||/[.#$\[\]\/\x00-\x1f\x7f]/.test(id))continue;
-  let entry=raw;try{if(typeof entry==='string')entry=JSON.parse(entry)}catch{throw Error('Invalid planner state in the backup.')}
-  if(!entry||typeof entry!=='object'||Array.isArray(entry)||Object.hasOwn(entry,'__proto__'))throw Error('Invalid planner state in the backup.');
-  out.adhdPlannerState[id]=JSON.stringify(entry);
-  const m=meta[id];out.adhdPlannerProfiles[id]=m&&typeof m==='object'&&!Array.isArray(m)?{...m,displayName:id}:{displayName:id};
- }
- if(!Object.keys(out.adhdPlannerState).length)throw Error('No personal profiles were found in the selected backup.');
- return out;
-}
-function mergePrivateBackup(current,incoming){
- const root=current&&typeof current==='object'?current:{};
- const states={...root.adhdPlannerState},profiles={...root.adhdPlannerProfiles};
- for(const [id,record] of Object.entries(incoming.adhdPlannerState)){
-  if(states[id]!=null||profiles[id]!=null)continue;
-  states[id]=record;profiles[id]=incoming.adhdPlannerProfiles[id];
- }
- return {...root,adhdPlannerState:states,adhdPlannerProfiles:profiles};
-}
-function closeFirebaseConnectPopup(){document.getElementById('firebaseConnectOverlay')?.remove()}
-function showFirebaseConnectPopup(force=false){
- if(!force||cloudAuthSubmitting||document.getElementById('firebaseConnectOverlay'))return;
- closeAccountPanel();
- const el=document.createElement('div');el.id='firebaseConnectOverlay';el.className='pc-overlay';el.style.zIndex='12000';
- el.innerHTML=`<div class="pc-box" role="dialog" aria-modal="true" aria-label="Private Haven link" style="max-width:480px;width:calc(100% - 28px);max-height:85vh;overflow:auto">
- <h3>Private Haven link</h3><p id="privateSetupStatus" class="small" role="status"></p>
- ${privateAccessMismatch?'<p class="small">This browser already has a different private link. Open the new link in a separate browser profile to prevent mixing data.</p>':!validPrivateAccess(privateAccessKey)?'<p class="small">Create your private link on your first device, or open the existing link from another device. No Firebase login is required.</p><button class="btn" onclick="createPrivateHavenLink()">Create private link</button>':`<p class="small">Keep this link private. Anyone with it can access your planner.</p>
- <label>Private link<textarea id="havenLinkText" readonly rows="3" style="width:100%;overflow-wrap:anywhere"></textarea></label><button class="btn secondary" onclick="copyPrivateSetupText('havenLinkText')">Copy private link</button>
- <details ${hostedCloud?'':'open'}><summary>One-time Firebase setup</summary>
- <p class="small">1. In Firebase Console → Realtime Database → Data, export the original database as JSON and keep it safe.</p>
- <p class="small">2. Replace the Realtime Database rules with the code below and publish. The old public records will be blocked, not deleted.</p>
- <textarea id="havenRulesText" readonly rows="8" style="width:100%"></textarea><button class="btn secondary" onclick="copyPrivateSetupText('havenRulesText')">Copy Firebase rules</button>
- <p class="small">3. Import your original Firebase JSON backup here to recover the existing profiles. Existing private records will not be overwritten.</p>
- <input id="havenLegacyFile" type="file" accept=".json,application/json"><button class="btn secondary" onclick="importPrivateFirebaseBackup()">Restore old Firebase backup</button>
- </details>
- <button class="btn" onclick="openPrivateHaven()">Open Haven</button>`}
- <button class="btn secondary" onclick="closeFirebaseConnectPopup()">Close</button></div>`;
- document.body.appendChild(el);
- if(validPrivateAccess(privateAccessKey)&&!privateAccessMismatch){el.querySelector('#havenLinkText').value=privateHavenLink();el.querySelector('#havenRulesText').value=privateFirebaseRules()}
-}
-function privateSetupMessage(msg){const el=document.getElementById('privateSetupStatus');if(el)el.textContent=msg}
-function createPrivateHavenLink(){
- if(validPrivateAccess(privateAccessKey))return;
- if(!crypto?.getRandomValues){privateSetupMessage('Open Haven on a secure HTTPS website to create the link.');return}
- const bytes=crypto.getRandomValues(new Uint8Array(32));privateAccessKey=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
- try{localStorage.setItem(privateAccessStorage,privateAccessKey)}catch{privateSetupMessage('Browser storage unavailable. Keep the private link safely.')}
- cloudAuthMissing=false;closeFirebaseConnectPopup();showFirebaseConnectPopup(true);
-}
-async function copyPrivateSetupText(id){
- const field=document.getElementById(id);if(!field)return;
- try{await navigator.clipboard.writeText(field.value);privateSetupMessage('Copied. Keep the private link confidential.')}catch{field.select();privateSetupMessage('Select and copy the displayed text.')}
-}
-async function importPrivateFirebaseBackup(){
- const file=document.getElementById('havenLegacyFile')?.files?.[0];if(!file){privateSetupMessage('Choose the original Firebase JSON export first.');return}
- if(cloudDirty){privateSetupMessage('Save pending edits before restoring a backup.');return}
- try{
-  const incoming=backupProfiles(JSON.parse(await file.text()));
-  if(!await uiConfirm('Restore '+Object.keys(incoming.adhdPlannerState).length+' profile(s) to your private Firebase storage? Existing private records will not be overwritten.'))return;
-  privateSetupMessage('Connecting and restoring…');const connection=await restoreHostedConnection();
-  if(!connection)throw Error(cloudConnectError||'Publish the private rules first.');
-  const root=await connection.importLegacy(incoming);connection.initialProfiles=Object.keys({...root.adhdPlannerState,...root.adhdPlannerProfiles});
-  privateSetupMessage('Backup processed successfully. Existing private profiles were not overwritten. Choose Open Haven.');
- }catch(e){privateSetupMessage(cloudErrorMessage(e))}
-}
-async function openPrivateHaven(){
- if(privateAccessMismatch)return;
- privateSetupMessage('Connecting…');const connection=await restoreHostedConnection();
- if(!connection){privateSetupMessage(cloudConnectError||'Publish your private Firebase rules first.');return}
- closeFirebaseConnectPopup();
- const names=(connection.initialProfiles||[]).filter(x=>x!=='guest');
- if(names.length===1){localStorage.setItem(PREF_SPACE,names[0]);confirmProfile(names[0]);return}
- if(names.length>1&&!names.includes(preferredSpace())){showProfilePicker({mode:'switch',page:'switch',home:true});return}
- confirmProfile(preferredSpace());
-}
+function closeFirebaseConnectPopup(){}
+function showFirebaseConnectPopup(force=false){if(force){if(cloudProfileRequested)cloudResyncNow(false);else restoreHostedConnection();toast(cloudConnectError||'Connecting to Firebase…',!!cloudConnectError)}}
 function renderHostedCloudSetup(){
- if(profileId===GUEST_ID)return '<p class="small">Guest is temporary.</p>';
- return '<details><summary>Automatic cloud sync</summary><p class="small">Changes save immediately, with live updates and a five-minute cloud check.</p><button class="btn secondary" onclick="showFirebaseConnectPopup(true)">Private link &amp; setup</button> <button class="btn secondary" onclick="disconnectHostedCloud()">Remove link from this device</button></details>';
+ return profileId===GUEST_ID?'<p class="small">Guest is temporary.</p>':'<p class="small">Automatic Firebase sync · live updates and a five-minute cloud check.</p>';
 }
-function ensureFirebaseInit(){if(!hostedCloud)throw Error('Connect your private Haven link first.');}
+async function ensureFirebaseInit(){const connection=await restoreHostedConnection();if(!connection)throw Error(cloudConnectError||'Firebase connection interrupted.');return connection;}
 /* ---- front-door profile picker: on a device that's never opened this tracker before, ask which
 profile to open (like signing in), instead of silently assuming one. A device that's already
 been used skips straight in — "Switch profile" in the ⚙️ Account panel reopens this any time. ---- */
@@ -5923,12 +5572,12 @@ async function fetchExistingProfilesDC(){
 const ids = new Set();
 const errors = [];
 try{
-ensureFirebaseInit();
+await ensureFirebaseInit();
 const results = await readConnectedProfilesDC(plannerDatabase());
 for(let i=0;i<results.length;i++){
 const result = results[i];
 if(result.status==="fulfilled"){
-Object.keys(result.value.val()||{}).forEach(id=>ids.add(id));
+Object.keys(result.value.val()||{}).filter(isRealProfile).forEach(id=>ids.add(id));
 }else{
 const e = result.reason;
 errors.push((i===0?"state":"metadata")+": "+((e&&e.code)||(e&&e.message)||"unknown"));
@@ -5942,7 +5591,7 @@ function profilePickerIdsDC(profiles,loaded,error){
 return profiles.length?profiles:(loaded&&!error?[GUEST_ID]:[]);
 }
 async function fetchProfileMetaDC(id){
-try{ ensureFirebaseInit(); const snap = await plannerDatabase().ref("adhdPlannerProfiles/"+id).once("value"); return snap.val(); }
+try{ await ensureFirebaseInit(); const snap = await plannerDatabase().ref("adhdPlannerProfiles/"+id).once("value"); return snap.val(); }
 catch(e){ return null; }
 }
 /* Writes a bare profile-meta node (no passcode) the moment a brand-new profile is created,
@@ -5952,11 +5601,12 @@ this, a freshly created profile is only remembered in this device's localStorage
 invisible in the shared list until its first save pushes state to adhdPlannerState. */
 async function registerNewProfileDC(id){
 try{
-ensureFirebaseInit();
+await ensureFirebaseInit();
 const ref = plannerDatabase().ref("adhdPlannerProfiles/"+id);
-const snap = await ref.once("value");
-if(snap.exists()) return {ok:true}; // Never overwrite a passcode or existing metadata.
+const [snap,existing]=await Promise.all([ref.once('value'),plannerDatabase().ref('adhdPlannerState/'+id).once('value')]);
+if(snap.exists()||existing.exists())return {ok:false,error:'That profile already exists. Choose it from the list.'};
 await ref.update({displayName:id,createdAt:Date.now()});
+if(!hostedCloud.initialProfiles.includes(id))hostedCloud.initialProfiles.push(id);
 return {ok:true};
 }catch(e){
 const message=(e&&e.code)||(e&&e.message)||"unknown error";
@@ -5966,7 +5616,7 @@ return {ok:false,error:message};
 }
 async function requirePasscodeToDeleteDC(id){
 if(id.toLowerCase()===GUEST_ID){ alert("The Guest profile is shared and can't be deleted."); return false; }
-const meta = await fetchProfileMetaDC(id);
+let meta;try{await ensureFirebaseInit();meta=(await plannerDatabase().ref('adhdPlannerProfiles/'+id).once('value')).val()}catch(e){alert(cloudErrorMessage(e));return false}
 if(meta && meta.passcodeHash){
 for(let tries=0; tries<3; tries++){
 const entered = await uiPrompt("Deleting \""+id+"\" permanently removes its saved data.\n\nEnter its passcode to confirm:", "");
@@ -5989,20 +5639,22 @@ const reload = opts.reload!==false; // suppress the self-reload (bulk delete rel
 const ok = await requirePasscodeToDeleteDC(id);
 if(!ok) return false;
 const isSelf = (id===profileId);
+if(!isRealProfile(id))return false;
 if(isSelf){
 // A pending debounced autosave (pushToFirebase's 400ms syncTimer) can still be queued from
 // something edited moments ago. If it fires after we remove the node but before reload —
 // entirely possible while these awaits are in flight — it silently writes the whole profile
 // right back, making the deletion look like it never happened. Kill it first.
 clearTimeout(syncTimer);
+if(cloudFlight)try{await cloudFlight}catch{};cloudBlocked=true;
 if(stateRef){ try{ stateRef.off(); }catch(e){} }
 }
 try{
-ensureFirebaseInit();
-await plannerDatabase().ref("adhdPlannerState/"+id).remove();
-await plannerDatabase().ref("adhdPlannerProfiles/"+id).remove();
+await ensureFirebaseInit();
+await hostedCloud.deleteProfile(id);
 }catch(e){
-alert("Couldn't reach the cloud to delete that profile right now. Try again once you're online.");
+if(isSelf){cloudBlocked=false;if(fbReady&&stateRef)attachRemoteListener()}
+alert("Couldn't delete the profile: "+cloudErrorMessage(e));
 return false;
 }
 if(resumedProfile()===id)clearProfileResume();
@@ -6013,6 +5665,19 @@ if(isSelf){ try{ localStorage.removeItem("soham_profileId_fresh_20261105"); loca
 if(!silent) alert("\""+id+"\" was deleted.");
 if(isSelf && reload) location.reload();
 return true;
+}
+async function deleteAllSavedProfiles(){
+ if(!await uiConfirm('Permanently delete ALL saved planner profiles and their cloud records? This cannot be undone. Export a backup first if you need one.'))return;
+ const typed=await uiPrompt('Type DELETE ALL to confirm permanent cloud deletion.','');
+ if(typed!=='DELETE ALL')return;
+ try{
+  await ensureFirebaseInit();clearTimeout(syncTimer);
+  if(cloudFlight)try{await cloudFlight}catch{}
+  cloudBlocked=true;if(stateRef)stateRef.off();
+  await hostedCloud.deleteAllProfiles();stateRef=null;cloudReady=false;fbReady=false;cloudDirty=false;cloudProfileRequested=false;
+  undoStack=[];redoStack=[];state=defaultState();hideProfilePicker();closeAccountPanel();
+  toast('All saved profiles deleted from Firebase');location.reload();
+ }catch(e){cloudBlocked=false;if(fbReady&&stateRef)attachRemoteListener();alert('Deletion failed: '+cloudErrorMessage(e))}
 }
 function welcomeHome(){
  hideProfilePicker()
@@ -6041,7 +5706,17 @@ function welcomeHome(){
  root.onkeydown=e=>{if(e.key==='Escape'&&!menu.hidden)toggle(false)}
  root.onclick=e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))toggle(false)}
  menu.onclick=e=>{if(e.target.dataset.page)showProfilePicker({mode:'switch',page:e.target.dataset.page,home:true})}
- el('.enter').onclick=async()=>{if(!validPrivateAccess(privateAccessKey)||privateAccessMismatch){showFirebaseConnectPopup(true);return}const connection=await restoreHostedConnection();if(!connection){showFirebaseConnectPopup(true);return}const names=(connection.initialProfiles||[]).filter(x=>x!=='guest');if(names.length===1&&!names.includes(preferredSpace())){localStorage.setItem(PREF_SPACE,names[0]);confirmProfile(names[0]);return}if(names.length>1&&!names.includes(preferredSpace())){showProfilePicker({mode:'switch',page:'switch',home:true});return}confirmProfile(preferredSpace())}
+ el('.enter').onclick=async()=>{
+ const button=el('.enter');button.disabled=true;
+ const connection=await restoreHostedConnection();
+ button.disabled=false;
+ if(!connection){toast(cloudConnectError||'Firebase connection interrupted. Try again.',true);return}
+ const names=connection.initialProfiles||[],preferred=preferredSpace();
+ if(!names.length){showProfilePicker({mode:'switch',page:'create',home:true});return}
+ if(names.length===1&&!names.includes(preferred)){localStorage.setItem(PREF_SPACE,names[0]);confirmProfile(names[0]);return}
+ if(names.length>1&&!names.includes(preferred)){showProfilePicker({mode:'switch',page:'switch',home:true});return}
+ confirmProfile(preferred);
+}
  el('.explore').onclick=()=>confirmProfile(GUEST_ID)
  document.body.append(root)
  el('.enter').focus({preventScroll:true})
@@ -6057,13 +5732,13 @@ async function readSpaceBackup(file,id){
  if(!file)throw Error('Choose a Haven JSON backup first.')
  const backup=JSON.parse(await file.text())
  if(!backup||typeof backup!=='object'||Array.isArray(backup)||!backup.days||typeof backup.days!=='object'||!backup.settings||typeof backup.settings!=='object'||Object.hasOwn(backup,'__proto__'))throw Error('Choose a complete Haven planner backup.')
- ensureFirebaseInit()
+ await ensureFirebaseInit()
  const db=plannerDatabase()
  const existing=await Promise.all(['adhdPlannerState/','adhdPlannerProfiles/'].map(p=>db.ref(p+id).once('value')))
  if(existing.some(s=>s.exists())||localStorage.getItem(STORAGE_KEY+'_'+id)!==null)throw Error('Choose a new name to keep existing profiles safe.')
  const record=normalizeStateArrays({...defaultState(),...backup,lastSaved:new Date().toISOString()})
  await db.ref().update({['adhdPlannerState/'+id]:record,['adhdPlannerProfiles/'+id]:{displayName:id,createdAt:Date.now()}});
- confirmProfile(id)
+ if(!hostedCloud.initialProfiles.includes(id))hostedCloud.initialProfiles.push(id);confirmProfile(id)
 }
 async function showProfilePicker(opts){
 const stalePicker = document.getElementById("profileOverlay");
@@ -6099,11 +5774,17 @@ if(page==='manage'){
  pick('#ppNewRowDC').insertAdjacentHTML('beforebegin','<button type="button" id="resetTest">Reset Guest Data</button>')
  pick('#resetTest').onclick=resetTestSpace
 }
+let allProfiles = [];
+let profilesLoadErrorDC = null;
+let profilesLoadedAtDC = null;
 renderFooter()
 
 function renderFooter(){
 const footer = ov.querySelector("#ppFooterDC");
 footer.innerHTML = "";
+if(page==='manage'&&profilesLoadedAtDC&&!profilesLoadErrorDC){
+ const del=document.createElement('button');del.type='button';del.className='btn secondary rDanger';del.textContent='Delete all saved profiles';del.onclick=deleteAllSavedProfiles;footer.appendChild(del);
+}
 if(mode==="startup" && remembered && allProfiles.includes(remembered)){
 const btnRow = document.createElement("div");
 btnRow.className = "ppFooterBtnsDC";
@@ -6124,9 +5805,7 @@ btnRow.appendChild(cancelBtn);
 footer.appendChild(btnRow);
 }
 }
-let allProfiles = [];
-let profilesLoadErrorDC = null;
-let profilesLoadedAtDC = null;
+
 // Profile names are case-sensitive by design — "lahari" and "Lahari" are two distinct
 // profiles with their own data, not the same one. Each raw key gets its own row, opens its
 // own data, and deletes independently of any other-cased name.
@@ -6161,7 +5840,7 @@ return row;
 }
 function renderList(){
 const q = (ov.querySelector("#ppSearchDC").value||"").trim().toLowerCase();
-const available=allProfiles.filter(id=>id!==GUEST_ID)
+const available=allProfiles.filter(isRealProfile)
 if(page==='switch')available.unshift(GUEST_ID)
 const filtered = q? available.filter(n=>n.toLowerCase().includes(q)) : available.slice();
 const shown = filtered.slice(0,10);
@@ -6174,14 +5853,14 @@ const err = document.createElement("div");
 err.className = "pp-empty-dc pp-error-dc";
 const isPerm = /permission/i.test(profilesLoadErrorDC);
 err.textContent = isPerm
-? "Couldn't load the profile list — permission denied. Connect your private Haven link to reach your saved profiles — they haven't been deleted."
+? "Couldn't load the profile list — permission denied. Check the Firebase database rules to reach your saved profiles — they haven't been deleted."
 : "Couldn't load the profile list ("+profilesLoadErrorDC+"). Check your connection and reopen this — your data may still be fine.";
 listEl.appendChild(err);
 } 
 if(profilesLoadedAtDC && !profilesLoadErrorDC){
 const source = document.createElement('div');
 source.className = 'pp-cloud-source-dc';
-source.textContent = allProfiles.length ? (window.sohamStorageMode==='device'?'Legacy profiles available for migration · checked ':'Profiles from cloud storage · checked ')+profilesLoadedAtDC : 'No saved profiles · start with Guest or create a profile';
+source.textContent = allProfiles.length ? ('Profiles from cloud storage · checked ')+profilesLoadedAtDC : 'No saved profiles · start with Guest or create a profile';
 listEl.appendChild(source);
 }
 shown.forEach(id=>listEl.appendChild(buildRow(id,id===GUEST_ID)));
@@ -6206,8 +5885,8 @@ ov.querySelector("#ppCreateBtnDC").addEventListener("click", async ()=>{
 const raw = ov.querySelector("#ppNewNameDC").value;
 const id = sanitizeProfileId(raw);
 if(!id){ alert("Enter a name for your new profile."); return; }
-if(!raw.trim()||id.toLowerCase()===GUEST_ID||/_(ritu|intimate|laya)$/i.test(id)){alert('Choose a different personal profile name.');return}
-if(localStorage.getItem(STORAGE_KEY+'_'+id)!==null){alert('This profile already exists.');return}
+if(!raw.trim()||id.toLowerCase()===GUEST_ID||isAuxiliaryProfile(id)){alert('Choose a different personal profile name.');return}
+
 if(page==='import'){
  const button=pick('#ppCreateBtnDC');button.disabled=true
  try{await readSpaceBackup(pick('#spaceBackup').files[0],id)}catch(err){alert(err.message);button.disabled=false}
@@ -6223,7 +5902,7 @@ confirmProfile(id);
 ov.querySelector("#ppNewNameDC").addEventListener("keydown", e=>{ if(e.key==="Enter") ov.querySelector("#ppCreateBtnDC").click(); });
 
 fetchExistingProfilesDC().then(({list,error})=>{
-allProfiles=[...new Set([...list,preferredSpace(),...Object.keys(localStorage).filter(k=>k.startsWith(STORAGE_KEY+'_')&&!/_(ritu|intimate|laya)$/.test(k)).map(k=>k.slice(STORAGE_KEY.length+1))])].sort((a,b)=>a.localeCompare(b))
+allProfiles=[...new Set(list.filter(isRealProfile))].sort((a,b)=>a.localeCompare(b))
 profilesLoadedAtDC = new Date().toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit"});
 profilesLoadErrorDC = error;
 renderList();
@@ -6269,7 +5948,7 @@ const hrs = Math.floor(mins/60);
 if(hrs<24) return hrs+"h ago";
 return Math.floor(hrs/24)+"d ago";
 }
-function updateSavedLabel(){const el=document.getElementById('savedPill');if(el)el.textContent=profileId===GUEST_ID?'Temporary guest':!cloudReady?'':cloudDirty?'Unsaved changes':cloudAck?'Saved '+formatLastSaved(cloudAck):'Not yet synced';}
+function updateSavedLabel(){const el=document.getElementById('savedPill');if(el)el.textContent=profileId===GUEST_ID?'Temporary guest':!cloudReady?'':cloudDirty?'Unsaved changes':cloudAck?'Saved '+formatLastSaved(cloudAck):'Not yet synced';const note=document.getElementById('ntSaveState');if(note)note.textContent=profileId===GUEST_ID?'Guest · temporary':cloudDirty?(/failed|interrupted/i.test(document.getElementById('syncPill')?.textContent||'')?'Unsaved · sync pending':'Saving…'):cloudAck?'Saved':'Not yet saved';}
 setInterval(updateSavedLabel, 30000);
 
 /* ---- passcode lock: a per-profile passcode, stored hashed under adhdPlannerProfiles/<profileId>,
@@ -6319,8 +5998,11 @@ async function initFirebaseAndStart(){
  if(profileId===GUEST_ID){fbReady=false;stateRef=null;setSyncPill('Guest · temporary');updateSavedLabel();return false}
  if(cloudProfileLoad)return cloudProfileLoad;
  if(cloudReady&&fbReady&&stateRef)return true;
- if(!hostedCloud){const connection=await restoreHostedConnection();if(!connection){fbReady=false;stateRef=null;setSyncPill(cloudAuthMissing?'Private link needed':'Cloud connection interrupted');updateSavedLabel();if(!appLocked)render();scheduleCloudRecovery();return false}}
+ if(!hostedCloud){const connection=await restoreHostedConnection();if(!connection){fbReady=false;stateRef=null;setSyncPill('Cloud connection interrupted');updateSavedLabel();if(!appLocked)render();scheduleCloudRecovery();return false}}
  if(cloudProfileLoad)return cloudProfileLoad;
+ if(!hostedCloud.initialProfiles?.includes(profileId)&&Number(localStorage.getItem('haven.cloudResetSeen')||0)>0){
+  clearProfileResume();cloudProfileRequested=false;welcomeHome();return false;
+ }
  const id=profileId;
  const pending=(async()=>{try{
    if(stateRef)try{stateRef.off()}catch(e){}
@@ -6356,6 +6038,7 @@ function mergeLegacyData(target,base=storageKey()){
   box[slot]=out;
  }
  if(!target.pomoTimer){const old=legacyRead('sohamPomo_fresh_20261105_'+profileId);if(old)target.pomoTimer=old}
+ if(!target.reminderRecords){const old=legacyRead(base+'_reminders');if(old?.date&&old.records)target.reminderRecords=old}
  return target;
 }
 let cloudDirty=false,cloudReady=false,cloudAck=null,cloudFlight=null,cloudRevision=0,cloudRemoteStamp=null,cloudRemoteJSON='',syncingPlanner=false,cloudBlocked=false,adapterMigration=null;
@@ -6406,6 +6089,27 @@ function clearLegacyAfterCloud(){
 function loadCloudState(remote){
  state=normalizeStateArrays({...defaultState(),...remote});restoreCloudEditTracking(state);cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(plannerNow().iso));calMonthOffset=0;restorePomoState();renderUndoToast()
 }
+function mergeOriginalCloudExtras(target,extras){
+ if(target._legacyCloudExtrasMigrated||!extras||!Object.keys(extras).length)return;
+ const wellbeing=target.wellbeing??={};
+ for(const [suffix,slot] of [['_ritu','ritu'],['_laya','laya'],['_intimate','intimacy'],['_intimacy','intimacy']]){
+  const old=extras[suffix];if(!old)continue;
+  const current=wellbeing[slot];
+  if(!current){wellbeing[slot]=old;continue}
+  if(slot==='intimacy'){for(const [date,row] of Object.entries(old))wellbeing[slot][date]={...row,...wellbeing[slot][date]};continue}
+  const out={...old,...current};for(const k of ['checkins','sleep','periods']){
+   if(!Array.isArray(old[k])&&!Array.isArray(current[k]))continue;
+   const map=new Map();const key=x=>k==='periods'?x.start:k==='sleep'?x.date:x.id||x.date+'|'+x.time;
+   for(const row of [...(Array.isArray(old[k])?old[k]:[]),...(Array.isArray(current[k])?current[k]:[])])if(row)map.set(key(row),row);
+   out[k]=[...map.values()];
+  }
+  if(old.daily||current.daily){out.daily={...old.daily};for(const [date,row] of Object.entries(current.daily||{}))out.daily[date]={...out.daily[date],...row}}
+  wellbeing[slot]=out;
+ }
+ if(!target.reminderRecords&&extras._reminders?.date)target.reminderRecords=extras._reminders;
+ if(!target.pomoTimer&&(extras._pomodoro||extras._pomo))target.pomoTimer=extras._pomodoro||extras._pomo;
+ target._legacyCloudExtrasMigrated=true;
+}
 async function pullInitialState(retriesLeft){
  const ref=stateRef;
  try {
@@ -6415,7 +6119,7 @@ async function pullInitialState(retriesLeft){
   const useLegacy=localExists&&(!remoteExists||(Date.parse(legacy.lastSaved)||0)>(Date.parse(remote.lastSaved)||0));
   if(useLegacy)Object.assign(candidate,legacy);
   if(useLegacy&&adapter&&(!local||(Date.parse(adapter.value.lastSaved)||0)>(Date.parse(local.lastSaved)||0)))adapterMigration={...adapter,id:profileId};
-  const before=comparableState(candidate);mergeLegacyData(candidate);
+  const before=comparableState(candidate);mergeLegacyData(candidate);mergeOriginalCloudExtras(candidate,hostedCloud?.legacyExtras?.(profileId));
   loadCloudState(remote||candidate);state=candidate;restorePomoState();cloudReady=true;cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;
   cloudRemoteJSON=remote?comparableState(normalizeStateArrays({...defaultState(),...remote})):'';
   lastUndoJSON=JSON.stringify(state);profileHadCloudState=remoteExists;attachRemoteListener();
@@ -6429,7 +6133,7 @@ function attachRemoteListener(){
  ref.on('value',snap=>{
   if(ref!==stateRef||cloudBlocked)return;
   const remote=snap.val();
-  if(!remote){if(profileHadCloudState&&!cloudDirty&&!cloudFlight){cloudReady=false;setSyncPill('Profile removed · reopen profile')}return}
+  if(!remote){if(profileHadCloudState&&!cloudDirty&&!cloudFlight){cloudReady=false;fbReady=false;cloudBlocked=true;cloudProfileRequested=false;clearProfileResume();ref.off();stateRef=null;hostedCloud=null;setSyncPill('Profile removed');welcomeHome()}return}
   if(remote.lastSaved===cloudRemoteStamp||JSON.stringify(remote)===lastPushedJSON)return;
   if(cloudDirty||cloudFlight){setSyncPill('Cloud changed · sync pending');if(cloudDirty&&!cloudFlight)pushToFirebase();return}
   if(remote.lastSaved&&cloudRemoteStamp&&remote.lastSaved<cloudRemoteStamp)return;
@@ -6524,7 +6228,7 @@ function checkMissingFirebaseAuth(){return false}
 async function cloudResyncNow(manual){
  if(checkMissingFirebaseAuth())return;
  if(profileId===GUEST_ID){if(manual)acctMsg('Guest is temporary. Enter a personal profile to sync.',true);return}
- if(!hostedCloud||!fbReady||!stateRef||!cloudReady){if(!manual&&(!cloudProfileRequested||cloudAuthMissing||cloudAuthSubmitting))return;const ok=await initFirebaseAndStart();if(!ok&&manual){if(document.getElementById('acctOverlay')){await openAccountPanel();acctMsg(cloudConnectError||'Open your private link to load your profile.',true)}}else if(ok&&manual){await openAccountPanel();acctMsg('Connected and loaded ✓',false)}return}
+ if(!hostedCloud||!fbReady||!stateRef||!cloudReady){if(!manual&&(!cloudProfileRequested||cloudAuthMissing||cloudAuthSubmitting))return;const ok=await initFirebaseAndStart();if(!ok&&manual){if(document.getElementById('acctOverlay')){await openAccountPanel();acctMsg(cloudConnectError||'Reconnect to Firebase to load your profile.',true)}}else if(ok&&manual){await openAccountPanel();acctMsg('Connected and loaded ✓',false)}return}
  if(syncingPlanner||cloudBlocked)return;syncingPlanner=true;
  try{
   await flushCloud(manual);
@@ -7136,11 +6840,22 @@ function cycAddAct(form){
 }
 function cycDelAct(d,i){const all=cycPriv(),row=all[d];if(!row)return;const acts=cycActs(row);acts.splice(i,1);row.acts=acts.filter(a=>!a.legacy);delete row.sex;if(!row.acts.length)delete row.acts;if(!Object.keys(row).length)delete all[d];if(cycSavePriv(all))render()}
 function cycSetEC(form){
- const f=form.elements,all=cycPriv(),k='__ec'
- if(f.taken.value==='yes'&&f.date.value)all[k]={date:f.date.value};else delete all[k]
+ const f=form.elements,all=cycPriv(),d=f.date.value;
+ if(!d||d<trackStartDate()||d>plannerNow().iso)return toast('Choose a current or past tracking date.');
+ const row=all[d]??={};row.contraceptionTaken=f.taken.value==='yes'?'yes':'no';
+ const last=all.__ec?.date;if(last&&last!==d){const prior=all[last]??={};if(prior.contraceptionTaken==null)prior.contraceptionTaken='yes'}
+ const dates=Object.keys(all).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&all[x]?.contraceptionTaken==='yes').sort();
+ if(dates.length)all.__ec={date:dates.at(-1)};else delete all.__ec;
  if(cycSavePriv(all)){toast('Updated · cloud sync pending');render()}
 }
-function cycSetTest(d,v){const all=cycPriv(),row=all[d]??={};if(v)row.test=v;else delete row.test;if(!Object.keys(row).length)delete all[d];if(cycSavePriv(all))render()}
+function cycSetTest(d,v){if(d<trackStartDate()||d>plannerNow().iso)return;const all=cycPriv(),row=all[d]??={};row.test=v||'not_needed';if(cycSavePriv(all))render()}
+function renderIntimacyHistory(priv){
+ const rows=Object.entries(priv).filter(([d,v])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&v&&(v.intimacy||cycActs(v).length||v.test||v.contraceptionTaken||v.libido!=null)).sort(([a],[b])=>b.localeCompare(a));
+ if(priv.__ec?.date&&!rows.some(([d])=>d===priv.__ec.date))rows.push([priv.__ec.date,{contraceptionTaken:'yes'}]);
+ rows.sort(([a],[b])=>b.localeCompare(a));
+ return `<details class="cySub intimacyHistory"${cyOpenUi.intimacyHistory?' open':''} ontoggle="cyOpenUi.intimacyHistory=this.open"><summary>Intimacy history · ${rows.length} dates</summary>
+ ${rows.map(([d,v])=>`<div class="rHist"><div><b>${niceDate(d,{day:'numeric',month:'short',year:'numeric'})}</b><p>${v.intimacy?'Protection used: '+escapeHtml(v.intimacy.protection==='yes'?'Yes':v.intimacy.protection==='no'?'No':v.intimacy.protection||'Not logged'):cycActs(v).map(a=>escapeHtml(CYC_PROT.find(x=>x[0]===a.prot)?.[1]||'Other')).join(' · ')||'No intimacy act recorded'}</p>${v.intimacy?.taken||v.contraceptionTaken||priv.__ec?.date===d?`<p>Contraception taken: ${escapeHtml((v.intimacy?.taken||v.contraceptionTaken)==='no'?'No':'Yes')}</p>`:''}${v.intimacy?.test||v.test?`<p>Pregnancy test: ${escapeHtml((v.intimacy?.test||v.test)==='not_needed'?'Not needed':v.intimacy?.test||v.test)}</p>`:''}</div><button type="button" class="btn ghost" onclick="choosePlannerDate('${d}')">Open date</button></div>`).join('')||'<p class="rMuted">No intimacy records yet.</p>'}</details>`;
+}
 function cycSetContra(v){snapshotForUndo('Contraception changed');(state.prana??={}).contraception=v;save()}
 function cycRating(label,cur,on){return `<div class="cyRate" role="group" aria-label="${label}"><span>${label}</span>${[1,2,3,4,5].map(x=>`<button type="button" aria-pressed="${cur===x}" onclick="${on(x)}">${x}</button>`).join('')}</div>`}
 function cycBar(m,d){
@@ -7150,7 +6865,7 @@ function cycBar(m,d){
   cells.push(`<i class="${x===d?'now':''} ${fert?'fert':''} ${x===m.ov&&!m.hormonal?'ov':''}" style="--c:${CYC_PHASES[ph].color}" title="Day ${i} · ${CYC_PHASES[ph].name}"></i>`)}
  return `<div class="cyBar" style="--n:${m.C}">${cells.join('')}</div><div class="cyBarKey">${Object.values(CYC_PHASES).map(p=>`<span><b style="background:${p.color}"></b>${p.name}</span>`).join('')}${m.hormonal?'':'<span><b class="fertKey"></b>Higher chance of pregnancy</span>'}</div>`
 }
-let cyOpenUi={fert:false,signs:false,signsDay:false}
+let cyOpenUi={fert:false,signs:false,signsDay:false,intimacyHistory:false}
 const cyLoggedTag=x=>{const n=[x.lh,x.temp,x.mucus].filter(v=>v!=null&&v!=='').length;return n?` <span class="cyLogged" title="${n} logged">≡ ${n}</span>`:''}
 function cycleCard(fertOnly){
  const d=dateForDay(selectedDay),now=plannerNow().iso,m=cycModel(d),st=m
@@ -7196,12 +6911,12 @@ function cycleCard(fertOnly){
   ${total!=null?`<p class="cyTotal">This cycle: <b>${cycPct(total)}</b> chance of pregnancy${anyReduced?' · <b>reduced</b> by emergency contraception':''} · ${m.confidence.toLowerCase()} confidence</p>`:''}</div>`:'<p class="cyNote">Nothing logged this cycle.</p>'
  }
  const ratings=`${cycRating('Energy',+row.energy,x=>`cycSetDaily('${d}','energy',${x})`)}${cycRating('Mood',+row.mood,x=>`cycSetDaily('${d}','mood',${x})`)}${cycRating('Libido',+prow.libido,x=>`cycSetLibido('${d}',${x})`)}`
- const intim=`<section class="cySub"><div class="prline"><h4>Intimacy</h4><small>Private · Firebase profile</small></div>
+ const intim=`<section class="cySub"><div class="prline"><h4>Intimacy</h4><small>Firebase history</small></div>
  ${acts}
- <form class="cyActForm" onsubmit="event.preventDefault();cycAddAct(this)"><label>Date<input name="date" type="date" required min="${now}" max="${now}" value="${now}" readonly></label><label>Protection<select name="prot">${opt(CYC_PROT,'none')}</select></label><button class="btn">Add</button></form>
- <div class="cyActMetaRow"><form class="cyActMetaForm" onsubmit="event.preventDefault();cycSetEC(this)"><label>Contraception taken<select name="taken">${opt([['no','No'],['yes','Yes']],priv.__ec?'yes':'no')}</select></label><input type="hidden" name="date" value="${now}"><button class="btn secondary">Save</button></form>
- <label class="cyTest">Pregnancy test<select onchange="cycSetTest('${now}',this.value)">${opt([['','Not needed'],['negative','Negative'],['positive','Positive']],(priv[now]||{}).test||'')}</select></label></div>
- <p class="cyNote">Chances are estimates based on cycle timing and are never zero. This isn't contraception advice.</p></section>
+ <form class="cyActForm" onsubmit="event.preventDefault();cycAddAct(this)"><label>Date<input name="date" type="date" required min="${trackStartDate()}" max="${now}" value="${d<=now?d:now}"></label><label>Protection<select name="prot">${opt(CYC_PROT,'none')}</select></label><button class="btn">Add</button></form>
+ <div class="cyActMetaRow"><form class="cyActMetaForm" onsubmit="event.preventDefault();cycSetEC(this)"><label>Contraception taken<select name="taken">${opt([['no','No'],['yes','Yes']],(priv[d]||{}).contraceptionTaken||(priv.__ec?.date===d?'yes':'no'))}</select></label><input type="hidden" name="date" value="${d<=now?d:now}"><button class="btn secondary">Save</button></form>
+ <label class="cyTest">Pregnancy test<select onchange="cycSetTest('${d<=now?d:now}',this.value)">${opt([['','Not needed'],['negative','Negative'],['positive','Positive']],(priv[d]||{}).test==='not_needed'?'':(priv[d]||{}).test||'')}</select></label></div>
+ ${renderIntimacyHistory(priv)}<p class="cyNote">Chances are estimates based on cycle timing and are never zero. This isn't contraception advice.</p></section>
  <section class="cySub"><h4>Contraception</h4><label class="cyTest">Ongoing method<select onchange="cycSetContra(this.value)">${opt(CYC_CONTRA,st.contra||'none')}</select></label>
  ${st.hormonal?'<p class="cyNote">Hormonal methods usually stop ovulation, so ovulation, fertile-window and pregnancy-chance predictions are turned off.</p>':''}</section>`
  if(fertOnly){
@@ -7448,7 +7163,7 @@ function renderRitu(){
  <div id="rituForm">${rituFormHTML(r)}</div>
  <nav class="rituQuickNav" aria-label="Ritu sections"><a href="#rituHistory">History</a><a href="#rituInsights">Insights</a><a href="#rituPunctuality">Punctuality</a></nav>
  ${rituHistory(r,S)}${insights.replace('class="rSub"','id="rituInsights" class="rSub"')}${punct.replace('class="rSub"','id="rituPunctuality" class="rSub"')}
- <section class="rSub"><h4>Your data</h4><p class="rMuted">Ritu records sync with your private Firebase profile. The complete backup includes these records.</p><div class="rBtns"><button class="btn secondary" onclick="rituExport()">Export Ritu data (JSON)</button><button class="btn ghost rDanger" onclick="rituWipe()">Delete all Ritu data</button></div></section>
+ <section class="rSub"><h4>Your data</h4><p class="rMuted">Ritu records sync with your Firebase profile. The complete backup includes these records.</p><div class="rBtns"><button class="btn secondary" onclick="rituExport()">Export Ritu data (JSON)</button><button class="btn ghost rDanger" onclick="rituWipe()">Delete all Ritu data</button></div></section>
  </section>
  <details class="card cyFert"${cyOpenUi.fert?' open':''} ontoggle="cyOpenUi.fert=this.open"><summary>Fertility & intimacy</summary>${cycleCard(true)}</details>`
 }
@@ -7860,14 +7575,14 @@ function layaSaveForm(){
  if(D.hours!==''&&D.hours!=null&&!old){L.sleep=L.sleep.filter(s=>s.date!==D.date);L.sleep.push({date:D.date,hours:+D.hours,quality:D.quality??3})}
  if(!layaSave(L))return
  const f=(a,b)=>a==null||b==null?'':`${(+b).toFixed(1)} → actual ${a} (${a-b>=0?'+':''}${(a-b).toFixed(1)})`
- layaUi={...layaUi,open:false,draft:null,editId:null,result:[D.energy!=null?'Energy: predicted '+f(D.energy,pred.energy):'',D.mood!=null?'Mood: predicted '+f(D.mood,pred.mood):''].filter(Boolean).join(' · ')||'Check-in saved'}
+ layaUi={...layaUi,open:false,draft:null,editId:null,result:'Check-in saved'}
  render();toast('Check-in updated · sync pending')
 }
 function layaSleepForm(){if(dateForDay(selectedDay)>plannerNow().iso)return toast('Choose today or a past date to log sleep.');layaUi.confirm='sleep';render()}
 function layaSaveSleep(form){const L=layaLoad(),f=form.elements;if(!rituCanLog(f.date.value))return toast('Choose a current or past date within tracking.',true);L.sleep=L.sleep.filter(s=>s.date!==f.date.value);L.sleep.push({date:f.date.value,hours:+f.hours.value,quality:+f.quality.value||3});if(layaSave(L)){layaUi.confirm=null;render();toast('Sleep updated · sync pending')}}
-function layaDel(id){layaUi.confirm='del:'+id;render();setTimeout(()=>document.getElementById('layaConfirm')?.scrollIntoView({block:'center',behavior:'smooth'}),40)}
+function layaDel(id){layaUi.confirm='del:'+id;render()}
 function layaDelNow(id){const L=layaLoad();L.checkins=L.checkins.filter(c=>c.id!==id);if(layaSave(L)){layaUi.confirm=null;render();toast('Deleted')}}
-function layaWipe(){layaUi.confirm='wipe';render();setTimeout(()=>document.getElementById('layaConfirm')?.scrollIntoView({block:'center',behavior:'smooth'}),40)}
+function layaWipe(){layaUi.confirm='wipe';render()}
 function layaWipeNow(){layaSave({checkins:[],sleep:[],symptomList:[...LAYA_SYMPTOMS],settings:{...LAYA_DEF_SETTINGS},migratedAt:'wiped'});layaUi.confirm=null;render();toast('Laya data cleared · Undo available')}
 function layaExport(){const L=layaLoad();const data=JSON.stringify({laya_checkins:L.checkins,laya_sleep:L.sleep,laya_symptomList:L.symptomList,laya_settings:L.settings,exported:new Date().toISOString()},null,2);(window.saveFileViaClaude||(()=>{}))('laya-data-'+plannerNow().iso+'.json',new Blob([data],{type:'application/json'}))}
 function layaFilter(k,v){layaUi.filter[k]=v;render()}
@@ -7880,9 +7595,9 @@ function layaConfirmHTML(){
  return ''
 }
 /* ---- page ---- */
-function renderLaya(){
+function renderLaya(analytics=false){
  queueMicrotask(()=>refreshLayaWeather())
- const L=layaLoad(),S=layaCycle(),clock=plannerNow(),today=dateForDay(selectedDay),isToday=today===clock.iso,now={iso:today,time:isToday?clock.time:'12:00'},fmt=x=>niceDate(x,{day:'numeric',month:'short'})
+ const L=layaLoad(),S=layaCycle(),clock=plannerNow(),today=analytics?clock.iso:dateForDay(selectedDay),isToday=today===clock.iso,now={iso:today,time:isToday?clock.time:'12:00'},fmt=x=>niceDate(x,{day:'numeric',month:'short'})
  const ph=layaPhase(today,S),conf=layaConfidence(L,S),X=layaDayCtx(L,today,null,null)
  const todayCi=L.checkins.filter(c=>c.date===today).sort((a,b)=>a.time.localeCompare(b.time))
  const nx=layaNext(L)
@@ -7941,19 +7656,25 @@ function renderLaya(){
  const insights=`<section class="rSub"><h4>Insights</h4>${ins.length?ins.map(x=>`<p>${x}</p>`).join(''):`<p class="rMuted">${S?'Insights appear after 2 full cycles of check-ins.':'Insights by cycle phase need period dates in Ritu.'}</p>`}${peakLine}</section>`
  // history
  const F=layaUi.filter
- const historyDate=F.date??today
+ const historyDate=F.date??''
  const dateCard=`<section class="rSub"><div class="prline"><h4>Check-ins for ${niceDate(today,{day:'numeric',month:'short'})}</h4>${!isToday&&today<=clock.iso?'<button class="btn" onclick="layaOpenForm()">Check in</button>':''}</div>
  ${todayCi.map(c=>`<p>${fmt12(c.time)} · ${c.actual?.energy!=null?'Energy '+c.actual.energy+'/5':'Energy —'} · ${c.actual?.mood!=null?'Mood '+c.actual.mood+'/5':'Mood —'}</p>`).join('')||'<p class="rMuted">No check-ins recorded for this date.</p>'}</section>`
  const list=[...L.checkins].filter(c=>(!historyDate||c.date===historyDate)&&(!F.phase||(c.phase||layaPhase(c.date,S)?.phase||'none')===F.phase)&&(!F.symptom||+c.symptoms?.[F.symptom]>=1)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))
  const symAll=[...new Set(L.checkins.flatMap(c=>Object.keys(c.symptoms||{}).filter(k=>+c.symptoms[k])))].sort()
- const hist=`<details class="rSub" ${F.date!==null||F.phase||F.symptom?'open':''}><summary>History · ${list.length} check-ins</summary>
+ const hist=`<details class="rSub" ${layaUi.historyOpen!==false?'open':''} ontoggle="layaUi.historyOpen=this.open"><summary>History · ${list.length} check-ins</summary>
  <div class="lFilters"><label>Date<input type="date" value="${historyDate}" onchange="layaFilter('date',this.value)"></label><button class="btn ghost" type="button" onclick="layaFilter('date','')">All dates</button><label>Phase<select onchange="layaFilter('phase',this.value)"><option value="">All</option>${(S?LAYA_PH:[]).concat(['none']).map(p=>`<option value="${p}" ${F.phase===p?'selected':''}>${LAYA_PH_NAME[p]}</option>`).join('')}</select></label><label>Symptom<select onchange="layaFilter('symptom',this.value)"><option value="">All</option>${symAll.map(s=>`<option value="${escapeHtml(s)}" ${F.symptom===s?'selected':''}>${escapeHtml(lCap(s))}</option>`).join('')}</select></label></div>
- ${list.slice(0,80).map(c=>`<div class="rHist"><span>${niceDate(c.date,{day:'numeric',month:'short',year:'numeric'})} · ${fmt12(c.time)} · ${[['E','energy'],['M','mood'],['F','focus'],['S','stress']].filter(([,k])=>c.actual?.[k]!=null).map(([a,k])=>a+c.actual[k]).join(' ')}${c.predicted?.energy!=null&&c.actual?.energy!=null?` <em class="lErr">E ${c.error.energy>=0?'+':''}${(+c.error.energy).toFixed(1)}</em>`:''}${Object.entries(c.symptoms||{}).filter(([,v])=>+v).map(([k,v])=>` · ${escapeHtml(k)} ${LAYA_SEV[v]}`).join('')}${c.note?' · '+escapeHtml(c.note):''}${c.source==='migrated'?' <em class="lMig">migrated</em>':''}</span><button class="btn ghost" onclick="layaOpenForm('${c.id}')">Edit</button><button class="btn ghost" onclick="layaDel('${c.id}')">Delete</button></div>`).join('')||'<p class="rMuted">No check-ins match.</p>'}
- ${list.length>80?`<p class="rMuted">Showing the latest 80 of ${list.length}.</p>`:''}</details>`
+ ${list.map(c=>`<div class="rHist"><span>${niceDate(c.date,{day:'numeric',month:'short',year:'numeric'})} · ${fmt12(c.time)} · ${[['E','energy'],['M','mood'],['F','focus'],['S','stress']].filter(([,k])=>c.actual?.[k]!=null).map(([a,k])=>a+c.actual[k]).join(' ')}${c.predicted?.energy!=null&&c.actual?.energy!=null?` <em class="lErr">E ${(c.error?.energy??(c.actual.energy-c.predicted.energy))>=0?'+':''}${(+(c.error?.energy??(c.actual.energy-c.predicted.energy))).toFixed(1)}</em>`:''}${Object.entries(c.symptoms||{}).filter(([,v])=>+v).map(([k,v])=>` · ${escapeHtml(k)} ${LAYA_SEV[v]}`).join('')}${c.note?' · '+escapeHtml(c.note):''}${c.source==='migrated'?' <em class="lMig">migrated</em>':''}</span><button class="btn ghost" onclick="layaOpenForm('${c.id}')">Edit</button><button class="btn ghost" onclick="layaDel('${c.id}')">Delete</button></div>`).join('')||'<p class="rMuted">No check-ins match.</p>'}
+ </details>`
+ if(analytics){
+  const editor=layaFormHTML()+layaConfirmHTML();
+  const sleep=L.sleep||[];
+  return `<div class="ritu laya sk-laya">${head}${renderLayaPersonalPatterns(L,S,now)}${symCard}${acc}${insights}${hist}<details class="rSub"><summary>Sleep history · ${sleep.length}</summary>${sleep.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<p>${niceDate(x.date,{day:'numeric',month:'short',year:'numeric'})} · ${escapeHtml(String(x.hours??'—'))} h · Quality ${escapeHtml(String(x.quality??'—'))}</p>`).join('')||'<p>No sleep records yet.</p>'}</details>${editor?`<div class="pc-overlay sk-editor"><div class="pc-box" style="max-height:85vh;overflow:auto">${editor}</div></div>`:''}</div>`;
+ }
  return `<section class="card ritu laya"><div class="prline"><h3>Laya</h3><span>${niceDate(today,{weekday:'short',day:'numeric',month:'short'})}</span></div>
- ${head}${banner}${result}${isToday?nextCard:''}${dateCard}${layaFormHTML()}${layaConfirmHTML()}${renderLayaPersonalPatterns(L,S,now)}${symCard}${acc}${insights}${hist}
+ ${banner}${result}${isToday?nextCard:today<=clock.iso?'<button class="btn" onclick="layaOpenForm()">Check in</button>':''}${layaFormHTML()}${layaConfirmHTML()}
+ <button class="btn secondary" type="button" onclick="openRoute('sankshepa','sankshepa')">View history & predictions in Sankshepa</button>
  </section>
- <details class="card cyFert"><summary>Your data</summary><p class="rMuted">Laya records sync with your private Firebase profile. Older entries were copied in and marked "migrated"; the originals are untouched.</p><div class="rBtns"><button class="btn secondary" onclick="layaExport()">Export Laya data (JSON)</button><button class="btn ghost rDanger" onclick="layaWipe()">Delete all Laya data</button></div></details>`
+ <details class="card cyFert"><summary>Your data</summary><p class="rMuted">Laya records sync with your Firebase profile. Older entries were copied in and marked "migrated"; the originals are untouched.</p><div class="rBtns"><button class="btn secondary" onclick="layaExport()">Export Laya data (JSON)</button><button class="btn ghost rDanger" onclick="layaWipe()">Delete all Laya data</button></div></details>`
 }
 function layaCountText(nx){if(nx.done)return '';const d=nx.diff;if(d<=0)return d<-60?'(overdue)':'(due now)';const h=Math.floor(d/60),m=d%60;return `(in ${h?h+'h ':''}${m}m)`}
 let layaHashDone=false
@@ -9743,7 +9464,7 @@ const ACT={
  catsclose:()=>$('pmdCats')?.close(),
  catcolor:()=>{},
  catdel:el=>{const q=p();snapshotForUndo('Category deleted');q.cats=(q.cats||[]).filter(c=>c.key!==el.dataset.v);saveQuiet();$('pmdCats')?.close();catsDlg(false)},
- laya:()=>{currentNest='arogya';sectionIndex.arogya=1;render();window.scrollTo({top:0})},
+ laya:()=>{currentNest='arogya';sectionIndex.arogya=1;render()},
  habit:el=>{if(typeof toggleDone==='function')toggleDone(el.dataset.v)},
  dlgclose:()=>closeDlg(),
  sched:el=>{F.sched=el.dataset.v;skip=[];if(F.sched==='manual'){const x=suggestion();if(x&&!F.id)F.m=x.m}drawTime()},
@@ -10240,9 +9961,9 @@ function confirmDelete(h){
 const A={
  tab:el=>{ui.tab=el.dataset.v;ui.detail=null;render()},
  add:()=>edit(null),edit:el=>edit(el.dataset.v),close:()=>close(),
- open:el=>{ui.detail=el.dataset.v;ui.month=null;render();window.scrollTo({top:0,behavior:'smooth'})},
+ open:el=>{ui.detail=el.dataset.v;ui.month=null;render()},
  back:()=>{ui.detail=null;render()},
- quick:el=>{ui.detail=el.dataset.v;render();window.scrollTo({top:0})},
+ quick:el=>{ui.detail=el.dataset.v;render()},
  toggle:el=>toggle(find(el.dataset.v),el.dataset.d||today()),
  inc:el=>{const h=find(el.dataset.v);bump(h,el.dataset.d||today(),h.type==='dur'?(+h.step||5):(+h.step||1))},
  dec:el=>{const h=find(el.dataset.v);bump(h,el.dataset.d||today(),-(h.type==='dur'?(+h.step||5):(+h.step||1)))},
@@ -10303,7 +10024,7 @@ function openRoute(nest,key){
   if(nest==='arogya'&&key==='ritu'&&typeof r2!=='undefined')r2.tab='home'
   render()
  }
- if(was!==nest||true)window.scrollTo({top:0,behavior:'auto'})
+ 
  document.getElementById('app')?.focus?.({preventScroll:true})
 }
 function desktopRailHTML(){
@@ -10327,16 +10048,15 @@ function openDesktopSubpage(page,key){openRoute(page,key)}
 /* ============================= SANKSHEPA (history & summaries) ============================= */
 const SK=(()=>{
  const esc=escapeHtml
- let tab='overview'
  const pct=x=>x==null?'—':Math.round(x*100)+'%'
  function line(vals,labels,color,max=100){
   const W=Math.max(620,vals.length*44),pts=vals.map((v,i)=>v==null?null:`${20+i*(W-40)/Math.max(1,vals.length-1)},${100-v/max*86}`)
   return `<svg viewBox="0 0 ${W} 120" class="sk-line" role="img" aria-label="${labels.map((l,i)=>l+' '+(vals[i]==null?'no data':Math.round(vals[i]))).join(', ')}">${[0,50,100].map(v=>`<line x1="14" x2="${W-14}" y1="${100-v/max*86}" y2="${100-v/max*86}" class="pmd-gl"/>`).join('')}<polyline fill="none" stroke="${color}" stroke-width="2" points="${pts.filter(Boolean).join(' ')}"/>${pts.map((p,i)=>p?`<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="3" fill="${color}"><title>${labels[i]}: ${Math.round(vals[i])}</title></circle>`:'').join('')}${labels.map((l,i)=>i%Math.ceil(labels.length/8)===0?`<text x="${20+i*(W-40)/Math.max(1,labels.length-1)}" y="116" text-anchor="middle" class="pmd-gt">${l}</text>`:'').join('')}</svg>`
  }
- function page(){
+ function sectionBody(tab){
   const s=state.sankshepa||{},pl=Object.entries(s.planner||{}).sort(),hb=Object.entries(s.habits||{}).sort()
   const wl=(state.workouts?.log||[]),lbl=w=>niceDate(w,{day:'numeric',month:'short'})
-  const tabs=`<div class="hb-tabs" role="group" aria-label="Sankshepa sections">${[['overview','Overview'],['planner','Plan My Day'],['habits','Habits'],['projects','Projects'],['resets','Resets'],['vita','Vita']].map(([k,l])=>`<button type="button" onclick="SK.tab('${k}')" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>`
+
   let body=''
   if(tab==='overview'){
    const last=pl.at(-1)?.[1],lh=hb.at(-1)?.[1]
@@ -10358,14 +10078,32 @@ const SK=(()=>{
    const mins=weeks.map(w=>wl.filter(x=>x.date>=w&&x.date<=addDaysISO(w,6)).reduce((s,x)=>s+(+x.min||0),0))
    body=`<section class="hb-card"><div class="hb-ch"><h3>Workout minutes · 8 weeks</h3></div>${line(mins,weeks.map(lbl),'#8fcfb7',Math.max(60,...mins))}</section>`
   }
-  return `<div class="hb sk">${RR.coreTabs()}<section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Core</span><h2>Sankshepa</h2><p class="hb-note">Your long-term record: weekly snapshots from Plan My Day, Habits and Vita, kept automatically.</p></div><button type="button" class="hb-btn sm" onclick="SK.exportJSON()">Export history</button></div></section>${tabs}${body}</div>`
+  return body;
  }
+ const groups=[['core','Core'],['chakra','Chakra'],['vita','Vita'],['sthira','Sthira'],['artha','Artha'],['vidya','Vidya']];
+ function hidden(){return (state.uiPrefs?.skHidden||[]).filter(k=>groups.some(([id])=>id===k))}
+ function groupBody(k){
+  if(k==='core')return sectionBody('overview')+sectionBody('resets');
+  if(k==='chakra')return sectionBody('planner')+sectionBody('habits');
+  if(k==='vita')return sectionBody('vita')+`<section class="hb-card"><div class="hb-ch"><h3>Laya · History & predictions</h3></div>${renderLaya(true)}</section>`;
+  if(k==='artha')return sectionBody('projects');
+  if(k==='sthira')return `<section class="hb-card"><div class="hb-ch"><h3>Reflections & vows</h3></div><div class="hb-kpis"><div class="hb-kpi"><b>${Object.keys(state.journal||{}).length}</b><small>Journal records</small></div><div class="hb-kpi"><b>${Object.values(state.sankalp?.done||{}).filter(Boolean).length}</b><small>Vow check-ins</small></div></div></section>`;
+  return `<section class="hb-card"><div class="hb-ch"><h3>Career & learning</h3></div><div class="hb-kpis"><div class="hb-kpi"><b>${(state.learningSkills||[]).length}</b><small>Learning skills</small></div><div class="hb-kpi"><b>${(state.reading||[]).length}</b><small>Reading records</small></div></div></section>`;
+ }
+ function page(){
+  const off=hidden();
+  const tabs=`<div class="hb-tabs sk-toggle-tabs" role="group" aria-label="Show or hide groups">${groups.map(([k,l])=>`<button type="button" onclick="SK.tab('${k}')" aria-pressed="${!off.includes(k)}">${l}</button>`).join('')}<button type="button" onclick="SK.showAll()">Show all</button></div>`;
+  const body=groups.filter(([k])=>!off.includes(k)).map(([k,l])=>`<section class="sk-group" id="sk-group-${k}"><div class="hb-ch"><h3>${l}</h3><button type="button" class="hb-btn sm" onclick="SK.tab('${k}')">Hide</button></div>${groupBody(k)}</section>`).join('');
+  return `<div class="hb sk">${RR.coreTabs()}<section class="hb-dash hb-glass"><div class="hb-dhead"><div><h2>Sankshepa</h2></div><button type="button" class="hb-btn sm" onclick="SK.exportJSON()">Export history</button></div></section>${tabs}${body||'<p class="hb-note">All groups hidden. Choose a group or Show all.</p>'}</div>`;
+ }
+ function toggle(k){if(!groups.some(([id])=>id===k))return;const off=new Set(hidden());off.has(k)?off.delete(k):off.add(k);(state.uiPrefs??={}).skHidden=[...off];saveQuiet();render()}
+ function showAll(){(state.uiPrefs??={}).skHidden=[];saveQuiet();render()}
  function exportJSON(){
-  const data=JSON.stringify({exported:new Date().toISOString(),sankshepa:state.sankshepa||{}},null,2)
+  const data=JSON.stringify({exported:new Date().toISOString(),sankshepa:state.sankshepa||{},laya:state.wellbeing?.laya||{}},null,2)
   try{if(window.claude?.use){const dl=claude.use('downloads');if(dl?.save)return dl.save({filename:'sankshepa.json',content:data,mimeType:'application/json'})}}catch{}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='sankshepa.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
- return {page,tab(k){tab=k;render()},exportJSON}
+ return {page,tab:toggle,showAll,exportJSON}
 })();
 
 /* ============================= WORKOUTS & MEALS (weekly plan + last 2 weeks) ============================= */
@@ -10424,65 +10162,122 @@ const VW=(()=>{
   usePlan(d){if(d<trackStartDate()||d>todayISO())return toast('Choose a tracked current or past date.',true);const m=M(),ws=wk(d),i=(new Date(d+'T12:00:00').getDay()+6)%7,p=m.plan[ws]?.[i];if(!p)return;snapshotForUndo('Planned meals used');m.log[d]={...p,...(m.log[d]||{})};save()}}
 })();
 
-/* ============================= NOTES (pages & sub-pages) ============================= */
+/* ============================= NOTES ============================= */
 const NT=(()=>{
  const esc=escapeHtml,$=id=>document.getElementById(id)
- let q='',mobileOpen=false,timer=null,collapsed=new Set()
- const S=()=>{const n=state.notesBook??={};n.pages??=[];return n}
- const pages=()=>S().pages
- const kids=pid=>pages().filter(p=>(p.parent||null)===pid).sort((a,b)=>(b.pinned-a.pinned)||(a.order??0)-(b.order??0)||a.created-b.created)
- const find=id=>pages().find(p=>p.id===id)
- const text=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d.textContent||''}
- const ALLOWED=new Set(['B','STRONG','I','EM','U','H2','H3','UL','OL','LI','P','BR','DIV','BLOCKQUOTE','S','CODE','PRE','HR','INPUT','LABEL','SPAN'])
+ let q='',tag='',selected=null,mobileOpen=false,owner=null,touch=null,swiped=null,listTop=0,chipLeft=0
+ const S=()=>{const n=state.notesBook??={};n.pages??=[];if(!Array.isArray(n.pages))n.pages=Object.values(n.pages);return n}
+ const pages=()=>S().pages, find=id=>pages().find(p=>p.id===id)
+ const parent=p=>p?.parentId??p?.parent??null
+ const tags=p=>Array.isArray(p.tags)?p.tags.filter(t=>typeof t==='string'&&t.trim()):[]
+ const stamp=p=>Number(p.updated)||Date.parse(p.edited||p.updated)||Number(p.created)||Date.parse(p.created)||0
+ const sort=(a,b)=>stamp(b)-stamp(a)||String(a.id).localeCompare(String(b.id))
+ const kids=id=>pages().filter(p=>parent(p)===id).sort(sort)
+ const key=id=>esc(encodeURIComponent(String(id)).replace(/'/g,'%27')), unkey=id=>decodeURIComponent(id)
+ const current=()=>find(selected)
+ const uid=()=> 'pg'+(window.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))
+ const safeTags=new Set(['B','STRONG','I','EM','U','H1','H2','H3','H4','UL','OL','LI','P','BR','DIV','BLOCKQUOTE','S','CODE','PRE','HR','INPUT','LABEL','SPAN'])
  function clean(html){
-  const t=document.createElement('template');t.innerHTML=html
-  const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===1){if(!ALLOWED.has(c.tagName)){c.replaceWith(...c.childNodes);continue}for(const a of [...c.attributes])if(!(c.tagName==='INPUT'&&(a.name==='type'||a.name==='checked')))c.removeAttribute(a.name);if(c.tagName==='INPUT'&&c.getAttribute('type')!=='checkbox'){c.remove();continue}walk(c)}else if(c.nodeType!==3)c.remove()}}
+  const t=document.createElement('template');t.innerHTML=String(html||'')
+  if(!t.content)return String(html||'')
+  const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===1){if(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','LINK','META'].includes(c.tagName)){c.remove();continue}
+    walk(c);if(!safeTags.has(c.tagName)){c.replaceWith(...c.childNodes);continue}
+    for(const a of [...c.attributes])if(!(c.tagName==='INPUT'&&['type','checked'].includes(a.name)))c.removeAttribute(a.name);
+    if(c.tagName==='INPUT'&&c.getAttribute('type')!=='checkbox')c.remove();
+    if(c.tagName==='INPUT')c.setAttribute('contenteditable','false')
+   }else if(c.nodeType!==3)c.remove()}}
   walk(t.content);return t.innerHTML
  }
- function crumbs(p){const out=[];let x=p;while(x){out.unshift(x);x=find(x.parent)}return out}
- function tree(pid,depth=0){
-  return kids(pid).filter(p=>!q||text(p.html).toLowerCase().includes(q)||(p.title||'').toLowerCase().includes(q)||pages().some(c=>c.parent===p.id)).map(p=>{const ch=kids(p.id),open=!collapsed.has(p.id)||!!q
-   return `<li><div class="nt-row${S().open===p.id?' on':''}" style="--d:${depth}">${ch.length?`<button type="button" class="nt-tw" aria-label="${open?'Collapse':'Expand'} ${esc(p.title||'Untitled')}" aria-expanded="${open}" onclick="NT.tw('${p.id}')">${open?'▾':'▸'}</button>`:'<span class="nt-tw"></span>'}<button type="button" class="nt-link" onclick="NT.open('${p.id}')"><b>${p.pinned?'📌 ':''}${esc(p.title||'Untitled')}</b><small>${new Date(p.updated).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · ${esc(text(p.html).slice(0,40))}</small></button></div>${ch.length&&open?`<ul>${tree(p.id,depth+1)}</ul>`:''}</li>`}).join('')
+ function plain(h){const d=document.createElement('template');d.innerHTML=String(h||'').replace(/<\/(?:div|p|li|h[1-4])>|<br\s*\/?>/gi,' ');return (d.content?.textContent||d.textContent||'').trim()}
+ const body=p=>p.html!=null?String(p.html):esc(p.body||'').replace(/\n/g,'<br>')
+ const preview=p=>plain(body(p)).replace(/\s+/g,' ')
+ const fmtDate=p=>stamp(p)?new Date(stamp(p)).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—'
+ const title=p=>p?.title||'Untitled note'
+ function make(t='',h='',pid=null,extra={}){
+  const now=Date.now();return {id:uid(),title:t,html:h,body:plain(h),tags:[],pinned:false,parent:pid,parentId:pid,created:now,updated:now,edited:new Date(now).toISOString(),...extra}
  }
+ function touchNote(p){p.updated=Date.now();p.edited=new Date(p.updated).toISOString()}
+ function init(){
+  if(owner!==profileId){owner=profileId;selected=null;mobileOpen=false;q='';tag='';swiped=null;listTop=0;chipLeft=0}
+  const n=S();if(!n.notesV2Initialized){
+   if(!pages().length){
+    const data=[['Content ideas for January','<ul><li>Write down three ideas to explore.</li><li>Choose one to start with.</li></ul>','Ideas'],['Job search to-dos','<div><input type="checkbox"> Update my resume</div><div><input type="checkbox"> Shortlist roles</div>','Career'],['Reflections this week','What went well? What would I like to do differently?','Personal']]
+    data.forEach(([t,h,g],i)=>pages().push(make(t,h,null,{id:'haven_sample_note_'+i,tags:[g],sample:true})))
+   }
+   n.notesV2Initialized=true;saveQuiet()
+  }
+  if(!find(selected))selected=find(n.open)?.id||pages().slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||sort(a,b))[0]?.id||null
+  if(tag&&!pages().some(p=>tags(p).includes(tag)))tag=''
+ }
+ const tagButton=(t,on,call)=>`<button type="button" class="nt-chip${on?' on':''}" aria-pressed="${on}" onclick="${call}">${esc(t)}</button>`
+ function chips(){return tagButton('All',!tag,"NT.filter('')")+[...new Set(pages().flatMap(tags))].sort((a,b)=>a.localeCompare(b)).map(t=>tagButton(t,tag===t,`NT.filter('${key(t)}')`)).join('')}
+ function row(p){
+  const id=key(p.id), count=kids(p.id).length, pp=find(parent(p))
+  return `<li class="nt-swipe${swiped===p.id?' revealed':''}" data-note="${id}" ontouchstart="NT.touchStart(event,'${id}')" ontouchend="NT.touchEnd(event,'${id}')" ontouchcancel="NT.touchCancel()">
+  <div class="nt-swipe-actions"><button type="button" onclick="NT.pin('${id}')">${p.pinned?'Unpin':'Pin'}</button><button type="button" class="nt-delete" onclick="NT.del('${id}')">Delete</button></div>
+  <button class="nt-row${selected===p.id?' on':''}" type="button" aria-current="${selected===p.id?'true':'false'}" onclick="NT.rowOpen('${id}')"><b>${p.pinned?'<span class="nt-pin-mark" aria-label="Pinned">📌</span> ':''}${esc(title(p))}</b><span class="nt-preview">${esc(preview(p)||'No additional text')}</span><span class="nt-row-meta"><time>${esc(fmtDate(p))}</time>${count?`<small>${count} sub-note${count===1?'':'s'}</small>`:''}${pp?`<small>In ${esc(title(pp))}</small>`:''}</span>${tags(p).length?`<span class="nt-row-tags">${tags(p).map(t=>`<span class="nt-tag">${esc(t)}</span>`).join('')}</span>`:''}</button></li>`
+ }
+ function list(){
+  const a=pages().filter(p=>(!tag||tags(p).includes(tag))&&(!q||[title(p),preview(p),...tags(p)].join(' ').toLocaleLowerCase().includes(q))).sort(sort)
+  const pinned=a.filter(p=>p.pinned),rest=a.filter(p=>!p.pinned)
+  return (pinned.length?`<h3 class="nt-group"><span class="nt-pin-mark">📌</span> Pinned</h3><ul>${pinned.map(row).join('')}</ul>`:'')+(rest.length?`<h3 class="nt-group">Notes <span>${rest.length}</span></h3><ul>${rest.map(row).join('')}</ul>`:'')+(!a.length?`<p class="nt-empty-msg">${pages().length?'No notes match your search.':'No notes yet. Create your first note.'}</p>`:'')
+ }
+ const captures=()=> (state.brainDump||[]).filter(x=>x?.text&&!pages().some(p=>p.captureId===x.id))
+ function captureList(){return captures().map(x=>`<div class="nt-capture-row"><span>${esc(x.text)}</span><button type="button" class="hb-btn" onclick="NT.fromCapture('${key(x.id)}')">Make note</button></div>`).join('')||'<p class="nt-empty-msg">No uncopied thoughts yet.</p>'}
+ function header(){return `<header class="nt-heading"><details class="nt-mobile-menu"><summary aria-label="Open navigation menu">☰</summary><nav aria-label="Haven pages">${SOHAM_GROUPS.map(g=>`<strong>${esc(g.label)}</strong>${g.pages.map(([n,k,l])=>`<button type="button" onclick="openRoute('${n}','${k}')">${esc(l)}</button>`).join('')}`).join('')}</nav></details><div><h2>Notes</h2><p>Lists, ideas and anything you want to keep.</p></div></header>`}
+ function editor(p){
+  if(!p)return '<section class="nt-main hb-card nt-empty"><p>Select a note or start a new one.</p><button type="button" class="hb-primary" onclick="NT.add()">+ New note</button></section>'
+  const id=key(p.id), par=find(parent(p)), ch=kids(p.id)
+  return `<section class="nt-main hb-card"><div class="nt-top"><button type="button" class="nt-back hb-btn" onclick="NT.back()">‹ Notes</button>${par?`<button class="hb-btn nt-parent" type="button" onclick="NT.open('${key(par.id)}')">‹ ${esc(title(par))}</button>`:''}<span id="ntSaveState" class="nt-save" aria-live="polite">${status()}</span><span class="nt-spacer"></span><button type="button" class="hb-btn nt-pin${p.pinned?' on':''}" aria-pressed="${!!p.pinned}" onclick="NT.pin('${id}')" title="${p.pinned?'Unpin':'Pin'} note">${p.pinned?'📌 Unpin':'📌 Pin'}</button><details class="hb-menu nt-menu"><summary aria-label="Note options">⋯</summary><div><button type="button" onclick="NT.dup('${id}')">Duplicate</button><button type="button" class="danger" onclick="NT.del('${id}')">Delete…</button></div></details></div>
+  <input class="nt-title" value="${esc(p.title||'')}" placeholder="Untitled note" aria-label="Note title" oninput="NT.title(this.value)">
+  <div class="nt-editor-tags">${tags(p).map(t=>`<button class="nt-tag" type="button" onclick="NT.removeTag('${key(t)}')" aria-label="Remove tag ${esc(t)}">${esc(t)} <span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="nt-add-tag hb-btn" onclick="NT.addTag()">+ Add a tag</button></div>
+  <small class="nt-meta">Edited <span id="ntEdited">${esc(fmtDate(p))}</span></small>
+  <div class="nt-tools" role="toolbar" aria-label="Text formatting">${[['bold','B','Bold'],['italic','I','Italic'],['ul','• List','Bullet list'],['ol','1. List','Numbered list'],['check','☐ Checklist','Checklist']].map(([c,l,a])=>`<button type="button" aria-label="${a}" onpointerdown="event.preventDefault()" onclick="NT.fmt('${c}')">${l}</button>`).join('')}</div>
+  <div id="ntBody" class="nt-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note body" oninput="NT.input()" onclick="NT.click(event)" onpaste="NT.paste(event)">${clean(body(p))}</div>
+  ${!parent(p)||ch.length?`<div class="nt-kids"><div class="nt-kids-head"><h3>Sub-notes</h3>${!parent(p)?`<button type="button" class="hb-btn" onclick="NT.add('${id}')">+ Add sub-note</button>`:''}</div>${ch.map(k=>`<button type="button" class="nt-kid" onclick="NT.open('${key(k.id)}')"><b>${esc(title(k))}</b><small>${esc(preview(k)||'No additional text')}</small></button>`).join('')||'<small class="nt-meta">No sub-notes yet.</small>'}</div>`:''}
+  </section>`
+ }
+ function status(){return profileId===GUEST_ID?'Guest · temporary':cloudDirty?'Saving…':cloudAck?'Saved':'Not yet saved'}
  function page(){
-  const n=S(),cur=find(n.open)
-  const side=`<aside class="nt-side hb-card"><div class="hb-ch"><h3>Notes</h3><button type="button" class="hb-btn sm" onclick="NT.add(null)">+ Page</button></div><input class="nt-search" type="search" placeholder="Search notes" aria-label="Search notes" value="${esc(q)}" oninput="NT.search(this.value)"><ul class="nt-tree">${tree(null)||'<li class="hb-note">No pages yet.</li>'}</ul></aside>`
-  const ed=cur?`<section class="nt-main hb-card"><div class="nt-top"><button type="button" class="hb-btn sm nt-back" onclick="NT.back()">‹ Pages</button><nav class="nt-crumbs" aria-label="Page path">${crumbs(cur).map(p=>`<button type="button" onclick="NT.open('${p.id}')">${esc(p.title||'Untitled')}</button>`).join('<span>›</span>')}</nav><span class="hb-sp"></span>
-   <div class="nt-tools" role="toolbar" aria-label="Formatting">${[['bold','B','Bold'],['italic','I','Italic'],['underline','U','Underline'],['h2','H','Heading'],['ul','•','Bulleted list'],['ol','1.','Numbered list'],['check','☐','Checklist'],['quote','❝','Quote']].map(([c,l,a])=>`<button type="button" aria-label="${a}" title="${a}" onmousedown="event.preventDefault()" onclick="NT.fmt('${c}')">${l}</button>`).join('')}</div>
-   <details class="hb-menu"><summary aria-label="Page options">⋯</summary><div><button type="button" onclick="NT.add('${cur.id}')">Add sub-page</button><button type="button" onclick="NT.pin('${cur.id}')">${cur.pinned?'Unpin':'Pin'}</button><button type="button" onclick="NT.dup('${cur.id}')">Duplicate</button><label class="nt-move">Move under<select onchange="NT.move('${cur.id}',this.value)"><option value="">Top level</option>${pages().filter(p=>p.id!==cur.id&&!crumbs(p).some(x=>x.id===cur.id)).map(p=>`<option value="${p.id}" ${cur.parent===p.id?'selected':''}>${esc(p.title||'Untitled')}</option>`).join('')}</select></label><button type="button" class="danger" onclick="NT.del('${cur.id}')">Delete…</button></div></details></div>
-   <input class="nt-title" value="${esc(cur.title||'')}" placeholder="Title" aria-label="Page title" oninput="NT.title(this.value)">
-   <small class="nt-meta">Edited ${new Date(cur.updated).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small>
-   <div id="ntBody" class="nt-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Page content" oninput="NT.input()" onfocus="NT.focus()" onclick="NT.click(event)">${cur.html||''}</div>
-   ${kids(cur.id).length?`<div class="nt-kids"><h4 class="hb-gh">Sub-pages</h4>${kids(cur.id).map(k=>`<button type="button" class="nt-kid" onclick="NT.open('${k.id}')"><b>${esc(k.title||'Untitled')}</b><small>${esc(text(k.html).slice(0,70))}</small></button>`).join('')}</div>`:''}
-   <button type="button" class="hb-btn sm" onclick="NT.add('${cur.id}')">+ Sub-page</button></section>`:`<section class="nt-main hb-card nt-empty"><p class="hb-note">Select a page or create one. Pages can hold sub-pages, as deep as you like.</p><button type="button" class="hb-primary" onclick="NT.add(null)">New page</button></section>`
-  return `<div class="hb nt${mobileOpen&&cur?' nt-reading':''}"><div class="nt-wrap">${side}${ed}</div></div>`
+  init();const p=current()
+  queueMicrotask(()=>{const e=$('ntList');if(e)e.scrollTop=listTop;const c=$('ntChips');if(c)c.scrollLeft=chipLeft});
+  return `<div class="hb nt${mobileOpen&&p?' nt-reading':''}">${header()}<div class="nt-capture hb-card"><form onsubmit="event.preventDefault();NT.capture(this.elements.thought.value)"><input name="thought" aria-label="Catch a thought" placeholder="Catch a thought – sort it later" required><button type="submit" class="hb-btn">Capture</button><button type="button" class="hb-btn" onclick="NT.draftNote(this.form.elements.thought.value)">Make note</button></form><details class="nt-inbox"><summary>Captured thoughts (${captures().length})</summary>${captureList()}</details></div>
+  <div class="nt-wrap"><aside class="nt-side hb-card"><div class="nt-list-head"><h3>All notes</h3><button type="button" class="hb-btn nt-new" onclick="NT.add()">+ New note</button></div><input class="nt-search" type="search" placeholder="Search notes" aria-label="Search notes" value="${esc(q)}" oninput="NT.search(this.value)"><div id="ntChips" class="nt-chips" onscroll="NT.rememberChips(this.scrollLeft)">${chips()}</div><div id="ntList" class="nt-list" onscroll="NT.rememberList(this.scrollTop)">${list()}</div><button type="button" class="nt-fab" aria-label="New note" onclick="NT.add()">+</button></aside>${editor(p)}</div></div>`
  }
- function persist(){const n=S(),p=find(n.open),b=$('ntBody');if(!p||!b)return;p.html=clean(b.innerHTML);p.updated=Date.now();saveQuiet()}
- return {page,
-  open(id){S().open=id;mobileOpen=true;let p=find(id);while(p?.parent){collapsed.delete(p.parent);p=find(p.parent)}saveQuiet();render()},
-  back(){mobileOpen=false;render()},
-  tw(id){collapsed.has(id)?collapsed.delete(id):collapsed.add(id);render()},
-  search(v){q=v.trim().toLowerCase();clearTimeout(timer);timer=setTimeout(()=>{render();const s=document.querySelector('.nt-search');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length)}},250)},
-  add(parent){snapshotForUndo('Note page added');const p={id:'pg'+Date.now().toString(36),parent,title:'',html:'',created:Date.now(),updated:Date.now(),pinned:false};pages().push(p);if(parent)collapsed.delete(parent);S().open=p.id;mobileOpen=true;save();setTimeout(()=>document.querySelector('.nt-title')?.focus(),40)},
-  title(v){const p=find(S().open);if(!p)return;p.title=v;p.updated=Date.now();clearTimeout(timer);timer=setTimeout(()=>{saveQuiet();const r=document.querySelector('.nt-row.on b');if(r)r.textContent=(p.pinned?'📌 ':'')+(v||'Untitled')},400)},
-  input(){clearTimeout(timer);timer=setTimeout(persist,500)},
-  focus(){snapshotForUndo('Note edited')},
-  click(e){if(e.target.matches('input[type=checkbox]')){e.target.toggleAttribute('checked',e.target.checked);persist()}},
-  fmt(c){const b=$('ntBody');if(!b)return;b.focus()
-   if(c==='bold'||c==='italic'||c==='underline')document.execCommand(c)
-   else if(c==='h2')document.execCommand('formatBlock',false,document.queryCommandValue('formatBlock')==='h2'?'p':'h2')
-   else if(c==='ul')document.execCommand('insertUnorderedList')
-   else if(c==='ol')document.execCommand('insertOrderedList')
-   else if(c==='quote')document.execCommand('formatBlock',false,'blockquote')
-   else if(c==='check')document.execCommand('insertHTML',false,'<div><input type="checkbox">&nbsp;</div>')
-   persist()},
-  pin(id){const p=find(id);snapshotForUndo('Note pinned');p.pinned=!p.pinned;save()},
-  dup(id){const p=find(id);snapshotForUndo('Note duplicated');const c={...p,id:'pg'+Date.now().toString(36),title:(p.title||'Untitled')+' copy',created:Date.now(),updated:Date.now()};pages().push(c);S().open=c.id;save()},
-  move(id,parent){const p=find(id);snapshotForUndo('Note moved');p.parent=parent||null;save()},
-  del(id){const p=find(id),n=pages().filter(x=>crumbs(x).some(y=>y.id===id)).length-1
-   const d=document.createElement('dialog');d.className='pmd-dlg';d.innerHTML=`<div class="pmd-dhd"><h3>Delete “${esc(p.title||'Untitled')}”?</h3></div><div class="pmd-dbody"><p>${n?`It has ${n} sub-page${n===1?'':'s'}. `:''}This can be undone from the Undo button.</p><div class="pmd-dfoot"><span class="pmd-sp"></span><button type="button" class="pmd-btn" value="no">Cancel</button>${n?'<button type="button" class="pmd-btn" value="keep">Delete, keep sub-pages</button>':''}<button type="button" class="pmd-btn danger" value="all">Delete${n?' all':''}</button></div></div>`
-   d.addEventListener('click',e=>{const v=e.target.value;if(!v)return;d.close();d.remove();if(v==='no')return;snapshotForUndo('Note deleted');const all=new Set(pages().filter(x=>crumbs(x).some(y=>y.id===id)).map(x=>x.id));const S0=S();if(v==='keep'){for(const x of pages())if(x.parent===id)x.parent=p.parent||null;S0.pages=pages().filter(x=>x.id!==id)}else S0.pages=pages().filter(x=>!all.has(x.id));S0.open=p.parent||null;mobileOpen=!!S0.open;save()})
-   document.body.append(d);d.showModal()}
+ function refreshList(){const e=$('ntList');if(e){const y=e.scrollTop;e.innerHTML=list();e.scrollTop=y}const c=$('ntChips');if(c){const x=c.scrollLeft;c.innerHTML=chips();c.scrollLeft=x}}
+ function saveEdit(p){touchNote(p);saveQuiet();refreshList();const e=$('ntEdited');if(e)e.textContent=fmtDate(p)}
+ function refresh(){const l=$('ntList'),c=$('ntChips');if(l)listTop=l.scrollTop;if(c)chipLeft=c.scrollLeft;render();if($('ntList'))$('ntList').scrollTop=listTop;if($('ntChips'))$('ntChips').scrollLeft=chipLeft}
+ function choose(p){selected=p.id;S().open=p.id;mobileOpen=true;swiped=null}
+ function addNote(t,h,pid=null,extra={}){snapshotForUndo('Note added');const p=make(t,h,pid,extra);pages().push(p);choose(p);q='';tag='';save();return p}
+ function add(id){const pid=id?unkey(id):null;if(pid&&(!find(pid)||parent(find(pid))))return toast('Only one level of sub-notes is supported.',true);addNote('','',pid);setTimeout(()=>document.querySelector('.nt-title')?.focus({preventScroll:true}),30)}
+ function makeThought(t,extra={}){t=String(t||'').trim();if(!t)return;const first=t.split(/\n/)[0],label=first.length>70?first.slice(0,67)+'…':first;return addNote(label,esc(t).replace(/\n/g,'<br>'),null,extra)}
+  function fmt(c){const b=$('ntBody');if(!b)return;b.focus();const s=window.getSelection();if(!s.rangeCount||!b.contains(s.getRangeAt(0).commonAncestorContainer)){const r=document.createRange();r.selectNodeContents(b);r.collapse(false);s.removeAllRanges();s.addRange(r)}
+  if(c==='check')document.execCommand('insertHTML',false,'<div><input type="checkbox" contenteditable="false">&nbsp; </div>');else document.execCommand(({bold:'bold',italic:'italic',ul:'insertUnorderedList',ol:'insertOrderedList'})[c]);NT.input()
+ }
+ return {page,add,fmt,
+  open(id){const p=find(unkey(id));if(!p)return;choose(p);refresh()},
+  rowOpen(id){if(swiped){swiped=null;refreshList();return}this.open(id)},
+  back(){mobileOpen=false;swiped=null;refresh()},
+  rememberList(y){listTop=y},
+  rememberChips(x){chipLeft=x},
+  search(v){q=v.trim().toLocaleLowerCase();swiped=null;refreshList()},
+  filter(id){tag=unkey(id);swiped=null;refreshList()},
+  title(v){const p=current();if(!p||p.title===v)return;p.title=v;saveEdit(p)},
+  input(){const p=current(),b=$('ntBody');if(!p||!b)return;const h=clean(b.innerHTML);if(h===p.html)return;p.html=h;p.body=plain(h);saveEdit(p)},
+  paste(e){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));this.input()},
+  click(e){if(e.target.matches('input[type=checkbox]')){e.target.toggleAttribute('checked',e.target.checked);this.input()}},
+  async addTag(){const p=current(),who=profileId;if(!p)return;const id=p.id,v=await uiPrompt('Add a tag','');if(v==null||profileId!==who)return;const target=find(id),t=String(v).trim().replace(/^#/,'').trim();if(!target||!t||tags(target).some(x=>x.toLowerCase()===t.toLowerCase()))return;snapshotForUndo('Tag added');target.tags=[...tags(target),t];saveEdit(target);refresh()},
+  removeTag(id){const p=current();if(!p)return;snapshotForUndo('Tag removed');p.tags=tags(p).filter(x=>x!==unkey(id));saveEdit(p);refresh()},
+  pin(id){const p=find(unkey(id));if(!p)return;snapshotForUndo('Note pin changed');p.pinned=!p.pinned;swiped=null;saveQuiet();refresh()},
+  dup(id){const p=find(unkey(id));if(!p)return;const clone=structuredClone(p),now=Date.now();delete clone.captureId;delete clone.sample;snapshotForUndo('Note duplicated');Object.assign(clone,{id:uid(),title:title(p)+' copy',pinned:false,created:now,updated:now,edited:new Date(now).toISOString(),parent:parent(p),parentId:parent(p)});pages().push(clone);choose(clone);save()},
+  del(id){const p=find(unkey(id));if(!p)return;const who=profileId;openAppConfirmation('Delete “'+title(p)+'”?',kids(p.id).length?'Sub-notes will be kept as separate notes. This note can be restored with Undo.':'This note can be restored with Undo.',()=>{if(profileId!==who)return;const target=find(p.id);if(!target)return;snapshotForUndo('Note deleted');for(const c of kids(p.id)){c.parent=null;c.parentId=null}S().pages=pages().filter(x=>x.id!==p.id);if(selected===p.id){selected=null;S().open=null;mobileOpen=false}swiped=null;save()},'Delete')},
+  touchStart(e,id){const t=e.changedTouches[0];touch={id,x:t.clientX,y:t.clientY}},
+  touchEnd(e,id){const t=e.changedTouches[0];if(!touch||touch.id!==id)return;const dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=dx<0?unkey(id):null;refreshList()}},
+  touchCancel(){touch=null},
+  capture(t){t=String(t||'').trim();if(!t)return;snapshotForUndo('Thought captured');(state.brainDump??=[]).unshift({id:'bd'+uid(),text:t,scope:'today',type:'lookup',priority:'yellow',ts:Date.now(),day:selectedDay,calendarDate:dateForDay(selectedDay),duration:30,done:false});save();toast('Captured in Brain Dump')},
+  draftNote(t){makeThought(t)},
+  fromCapture(id){const x=(state.brainDump||[]).find(x=>String(x.id)===unkey(id));if(!x)return;const existing=pages().find(p=>p.captureId===x.id);if(existing){choose(existing);refresh();return}makeThought(x.text,{captureId:x.id})},
+  status
  }
 })();
 
@@ -10848,7 +10643,7 @@ const api={
  invStatus(id,v){const i=L('invoices').find(x=>x.id===id);if(!i)return;snapshotForUndo('Invoice status');i.status=v;if(v==='Paid')i.paidAt=i.paidAt||today();else delete i.paidAt;save()},
  addExp(pid,f){const e=f.elements,amount=num(e.amount.value);if(!amount)return;snapshotForUndo('Expense added');L('expenses').unshift({id:'ex'+Date.now(),desc:e.desc.value.trim(),amount,cat:e.cat.value,status:e.status.value,date:today(),projectId:pid});save()},
  /* projects */
- openProject(id){ui.detail=id;if(id&&!ui.ptabFor||ui.ptabFor!==id){ui.ptab='overview';ui.ptabFor=id}if(page()!=='projects')openRoute('business','projects');else render2();window.scrollTo({top:0,behavior:'smooth'})},
+ openProject(id){ui.detail=id;if(id&&!ui.ptabFor||ui.ptabFor!==id){ui.ptab='overview';ui.ptabFor=id}if(page()!=='projects')openRoute('business','projects');else render2()},
  ptab(k){ui.ptab=k;render2()},
  newProject(cid){const c=cid?C(cid):null
   dlg('New project',`<form class="pmd-form" onsubmit="event.preventDefault();AR.addProject(this)"><input name="name" class="pmd-fname" required maxlength="80" placeholder="Project name" aria-label="Project name"><div class="pmd-frow"><label>Client<select name="cid"><option value="">No client</option>${L('clients').map(x=>`<option value="${x.id}" ${c?.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Priority<select name="pr">${PRIOS.map(x=>`<option ${x==='Medium'?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="pmd-frow three"><label>Start<input type="date" name="start" value="${today()}"></label><label>Deadline<input type="date" name="due"></label><label>Budget<input type="number" name="budget" min="0" step="any"></label></div><label>Cover</label><div class="ar-covers">${COVERS.map((g,i)=>`<label class="ar-cov" style="background:${g}"><input type="radio" name="cov" value="${i}" ${i===0?'checked':''} aria-label="Cover ${i+1}"></label>`).join('')}</div><div class="pmd-dfoot"><span class="pmd-sp"></span><button type="button" class="pmd-btn" onclick="AR.close()">Cancel</button><button class="pmd-primary">Create project</button></div></form>`)},
@@ -11107,7 +10902,7 @@ const cur=()=>ui.run?{type:ui.run.type,p:period(ui.run.type,ui.run.off)}:{type:u
 return {page,coreTabs,summary,
  type(k,off=0){ui.type=k;ui.offset=off;ui.view=null;window.render()},
  off(n){ui.offset=Math.min(0,ui.offset+n);window.render()},
- start(){const {type,p}=cur();snapshotForUndo('Reset started');const s=ensure(type,p);if(s.status==='done'){s.status='in-progress';s.step=0}ui.run={type,off:ui.offset};saveQuiet();window.render();window.scrollTo({top:0,behavior:'smooth'})},
+ start(){const {type,p}=cur();snapshotForUndo('Reset started');const s=ensure(type,p);if(s.status==='done'){s.status='in-progress';s.step=0}ui.run={type,off:ui.offset};saveQuiet();window.render()},
  step(i){if(!ui.run)return;const {type,p}=cur(),s=ensure(type,p);s.step=Math.max(0,Math.min(STEPS.length-1,i));saveQuiet();window.render();document.querySelector('.rr-guided')?.scrollIntoView({block:'start',behavior:'smooth'})},
  exit(){ui.run=null;window.render()},
  check(type,id,v){const {p}=cur();snapshotForUndo('Reset checklist');const s=ensure(type,p);s.checks[id]=v;saveQuiet();window.render()},
@@ -11123,8 +10918,8 @@ return {page,coreTabs,summary,
    else if(x.kind==='iv'){const i=state.invoices.find(y=>y.id===x.id);if(i){i.status='Paid';i.paidAt=today()}}
   }
   s.decisions[k]=a;save()},
- finish(){const {type,p}=cur(),s=ensure(type,p),r=root();snapshotForUndo('Reset completed');const ck=r.templates[type];Object.assign(s,{status:'done',completedAt:new Date().toISOString(),summary:summary(p.start,p.end),checkRate:ck.length?ck.filter(i=>s.checks[i.id]).length/ck.length:null,questions:r.questions[type].slice(),checklist:ck.map(i=>({text:i.text,done:!!s.checks[i.id]}))});(state.sankshepa??={}).resets??={};state.sankshepa.resets[s.id]={type,period:s.period,completedAt:s.completedAt,checkRate:s.checkRate,plan:s.summary.chakra.rate,habits:s.summary.chakra.hab};ui.run=null;save();toast('Reset complete · saved to history');window.scrollTo({top:0,behavior:'smooth'})},
- view(id){ui.view=id;window.render();window.scrollTo({top:0})},
+ finish(){const {type,p}=cur(),s=ensure(type,p),r=root();snapshotForUndo('Reset completed');const ck=r.templates[type];Object.assign(s,{status:'done',completedAt:new Date().toISOString(),summary:summary(p.start,p.end),checkRate:ck.length?ck.filter(i=>s.checks[i.id]).length/ck.length:null,questions:r.questions[type].slice(),checklist:ck.map(i=>({text:i.text,done:!!s.checks[i.id]}))});(state.sankshepa??={}).resets??={};state.sankshepa.resets[s.id]={type,period:s.period,completedAt:s.completedAt,checkRate:s.checkRate,plan:s.summary.chakra.rate,habits:s.summary.chakra.hab};ui.run=null;save();toast('Reset complete · saved to history')},
+ view(id){ui.view=id;window.render()},
  hist(v){ui.histType=v;window.render()},
  edit(type,what){editDlg(type,what)},
  goto(route){const [n,k]=route.split(':');openRoute(n,k)},
@@ -15038,21 +14833,152 @@ const body = `<div class="learning-brief-grid"><label>What do you want to learn?
 return `<div class="card learning-ai-builder"><div class="section-title" style="cursor:pointer" onclick="toggleLearningBuilderOpen()"><h3>${uiIcon('lotus')} Let AI shape your learning</h3><span class="learning-kind">Any skill. Any hobby.</span><span class="lab-caret">${learningBuilderOpen?'▴':'▾'}</span></div>${learningBuilderOpen?body:''}</div>`;
 }
 
+/* ============================= VIDYA · Learning ============================= */
+const LC=(()=>{
+ const esc=escapeHtml, enc=v=>esc(encodeURIComponent(String(v)).replace(/'/g,'%27')), dec=decodeURIComponent
+ const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[]
+ const uid=p=>p+'_'+(window.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))
+ const today=()=>plannerNow().iso, day=(d,n)=>addDaysISO(d,n)
+ const dt=d=>niceDate(d,{day:'numeric',month:'short',year:'numeric'})
+ const S=()=>getLearningSkills(), C=()=>{state.learningCourses=arr(state.learningCourses);return state.learningCourses}
+ const find=(kind,id)=>(kind==='skill'?S():C()).find(x=>String(x.id)===String(id))
+ const skill=id=>find('skill',dec(id)),course=id=>find('course',dec(id))
+ const STATUSES=['Not started','In progress','Paused','Completed'],FORMATS=['Online','In person']
+ let owner=null,view=null,homeScroll=0,returnScroll=false
+ const icon=(v,def='📘')=>esc(v||def)
+ const newSkill=(name,emoji='📘',focus='',id=uid('skill'))=>({id,name,icon:emoji,focus,kind:'other',notes:'',resource:'',steps:[],practice:{},logs:{},resources:[],wins:'',winLinks:[],archived:false,created:today()})
+ const newCourse=(name,emoji='🎓',provider='',id=uid('course'))=>({id,name,icon:emoji,provider,status:'Not started',format:'Online',modules:[],targetDate:'',cost:'',notes:'',links:[],certificate:'',completedDate:'',created:today()})
+ function init(){
+  if(owner!==profileId){owner=profileId;view=null;homeScroll=0}
+  if(!state.learningV2Initialized){
+   if(!S().length&&!C().length){
+    S().push(newSkill('Excel for operations','📊','Practise dashboards and formulas','haven_sample_skill_excel'),newSkill('Electrical tools','⚡','Review tools and technical concepts','haven_sample_skill_electrical'),newSkill('Interview practice','💬','Practise clear examples and answers','haven_sample_skill_interview'))
+    C().push(newCourse('Supply Chain Management certificate','📦','','haven_sample_course_supply'),newCourse('Lean Six Sigma Yellow Belt','🟡','','haven_sample_course_lean'),newCourse('Forklift/WHS safety','🦺','','haven_sample_course_safety'))
+   }
+   state.learningV2Initialized=true;saveQuiet()
+  }
+ }
+ function logs(s){
+  const map={}
+  for(const [d,v] of Object.entries(s.practice||{}))if(typeof v==='string'&&v.trim())map[d]={minutes:0,note:v==='Practised'?'':v,rating:0}
+  for(const x of arr(s.plan?.sessions))if(x.date&&arr(x.tasks).length&&arr(x.tasks).every(t=>t.done)){const prev=map[x.date]||{};map[x.date]={minutes:(prev.minutes||0)+(+x.minutes||0),note:prev.note||x.evidence||x.title||'',rating:prev.rating||0}}
+  for(const [d,v] of Object.entries(s.logs||{}))if(v&&typeof v==='object'){if(v.removed)delete map[d];else map[d]={minutes:Math.max(0,+v.minutes||0),note:v.note||'',rating:+v.rating||0}}
+  return Object.fromEntries(Object.entries(map).filter(([d])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today()))
+ }
+ function stats(s){
+  const m=logs(s),days=Object.keys(m).sort(),set=new Set(days),now=today(),year=now.slice(0,4),last=set.has(now)?now:day(now,-1)
+  let current=0,best=0,run=0,prev='';while(set.has(day(last,-current)))current++
+  for(const d of days){run=prev&&day(prev,1)===d?run+1:1;best=Math.max(best,run);prev=d}
+  return {m,daysYear:days.filter(d=>d.startsWith(year)).length,current,best,minutes:Object.values(m).reduce((a,v)=>a+v.minutes,0)}
+ }
+ function week(){
+  const d=today(),start=day(d,-((new Date(d+'T12:00:00').getDay()+6)%7)),days=new Set()
+  for(const s of S())for(const date of Object.keys(logs(s)))if(date>=start&&date<=d)days.add(date)
+  return [days.size,C().flatMap(c=>arr(c.modules)).filter(m=>m.done&&m.doneAt>=start&&m.doneAt<=d).length,C().filter(c=>c.status==='In progress').length]
+ }
+ function progress(c){const mods=arr(c.modules),done=mods.filter(m=>m.done).length;return {mods,done,pct:mods.length?Math.round(done/mods.length*100):0,next:mods.find(m=>!m.done)}}
+ function bar(pct){return `<div class="lc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`}
+ function monthDate(offset){const d=new Date(today()+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+offset);return d}
+ function calendar(s,n,full=false){
+  const map=logs(s),iso=today(),id=enc(s.id),start=n===2&&!full?day(iso,-55):null;
+  let months=full?Array.from({length:12},(_,i)=>new Date(+iso.slice(0,4),i,1,12)):Array.from({length:n},(_,i)=>monthDate(i-n+1))
+  if(start){months=[];let m=new Date(+start.slice(0,4),+start.slice(5,7)-1,1,12);while(fmtLocal(m)<=iso){months.push(new Date(m));m.setMonth(m.getMonth()+1)}}
+  return `<div class="lc-cal${full?' lc-full-cal':''}" aria-label="${full?'Practice calendar for '+iso.slice(0,4):'Recent practice calendar'}">${months.map(m=>{
+    const yr=m.getFullYear(),mo=m.getMonth(),first=(m.getDay()+6)%7,count=new Date(yr,mo+1,0).getDate(),cols=Math.ceil((first+count)/7)
+    const cells=Array.from({length:cols*7},(_,i)=>{const num=i-first+1;if(num<1||num>count)return '<span class="lc-dot blank"></span>';const d=fmtLocal(new Date(yr,mo,num,12));const v=map[d],label=d+(v?' · Practised '+v.minutes+' min':' · Not practised');return d>iso||(start&&d<start)?`<span class="lc-dot future" title="${d}"></span>`:`<button type="button" class="lc-dot ${v?'filled':''}${d===iso?' today':''}" aria-label="${esc(label)}" title="${esc(label)}" onclick="event.stopPropagation();LC.logDialog('${id}','${d}')"></button>`})
+    return `<div class="lc-month"><div class="lc-dots" style="--lc-cols:${cols}">${cells.join('')}</div><span>${m.toLocaleString(undefined,{month:'short'})}</span></div>`
+  }).join('')}</div>`
+ }
+ function menu(s,kind){const id=enc(s.id);return `<details class="lc-menu" onclick="event.stopPropagation()"><summary aria-label="${kind==='skill'?'Skill':'Course'} options">⋯</summary><div><button type="button" onclick="LC.${kind==='skill'?'skillForm':'courseForm'}('${id}')">Edit</button>${kind==='skill'?`<button type="button" onclick="LC.archive('${id}')">${s.archived?'Restore from archive':'Archive'}</button>`:''}<button type="button" class="lc-danger" onclick="LC.remove('${kind}','${id}')">Delete…</button></div></details>`}
+ function logButton(s,large=false){const yes=!!logs(s)[today()],id=enc(s.id);return `<button class="lc-log${yes?' logged':''}${large?' lc-big':''}" aria-pressed="${yes}" type="button" onclick="event.stopPropagation();LC.toggleToday('${id}')">${yes?'✓ Logged today':'+ Log today'}</button>` }
+ function skillCard(s){
+  const x=stats(s),id=enc(s.id)
+  return `<article class="lc-card lc-skill" onclick="LC.open('skill','${id}')"><div class="lc-card-top"><span class="lc-emoji">${icon(s.icon)}</span>${menu(s,'skill')}</div><button class="lc-card-name" type="button" onclick="event.stopPropagation();LC.open('skill','${id}')">${esc(s.name||'Untitled skill')}</button><label class="lc-focus" onclick="event.stopPropagation()"><input aria-label="Current focus for ${esc(s.name)}" value="${esc(s.focus??s.practicePlan??'')}" placeholder="Current focus…" onchange="LC.skillSet('${id}','focus',this.value)"></label><div class="lc-days"><strong>${x.daysYear}</strong> days this year</div><div class="lc-log-row">${logButton(s)}<button type="button" class="lc-quiet" onclick="event.stopPropagation();LC.logDialog('${id}','${today()}')">Minutes</button></div><div class="lc-wide">${calendar(s,4)}</div><div class="lc-narrow">${calendar(s,2)}<button type="button" class="lc-text-btn" onclick="event.stopPropagation();LC.open('skill','${id}')">See all</button></div><div class="lc-streak"><span>Current <b>${x.current}d</b></span><span>Best <b>${x.best}d</b></span></div></article>`
+ }
+ function courseCard(c){
+  const {mods,done,pct,next}=progress(c),id=enc(c.id)
+  return `<article class="lc-card lc-course" onclick="LC.open('course','${id}')"><div class="lc-card-top"><span class="lc-emoji">${icon(c.icon,'🎓')}</span>${menu(c,'course')}</div><button class="lc-card-name" type="button" onclick="event.stopPropagation();LC.open('course','${id}')">${esc(c.name||'Untitled course')}</button><p class="lc-provider">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill status-${STATUSES.indexOf(c.status)}">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}${next?`<label class="lc-next" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Complete ${esc(next.name)}" onchange="LC.moduleToggle('${id}','${enc(next.id)}')"><span><small>Next module</small>${esc(next.name)}</span></label>`:`<p class="lc-provider">${mods.length?'All modules complete':'Add your course modules'}</p>`}<div class="lc-course-meta">${c.targetDate?`<span>Target ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>$${esc(c.cost)}</span>`:''}</div></article>`
+ }
+ function header(){return `<header class="lc-header"><details class="lc-mobile-menu"><summary aria-label="Open navigation menu">☰</summary><nav aria-label="Haven pages">${SOHAM_GROUPS.map(g=>`<strong>${esc(g.label)}</strong>${g.pages.map(([n,k,l])=>`<button type="button" onclick="openRoute('${n}','${k}')">${esc(l)}</button>`).join('')}`).join('')}</nav></details><div><h2>Learning</h2><p>What you practise and the courses you take – a little at a time.</p></div></header>`}
+ function home(){
+  const w=week(),active=S().filter(s=>!s.archived),arch=S().filter(s=>s.archived),courses=C().filter(c=>c.status!=='Completed'),completed=C().filter(c=>c.status==='Completed').sort((a,b)=>String(b.completedDate||'').localeCompare(a.completedDate||''))
+  return `${header()}<form class="lc-capture hb-card" onsubmit="event.preventDefault();LC.capture(this.elements.thought.value)"><input name="thought" required placeholder="Catch a thought – sort it later" aria-label="Catch a thought"><button class="hb-btn" type="submit">Capture</button></form>
+  <section class="lc-week hb-card"><h3>This week</h3><div>${['Days practised','Modules completed','Courses in progress'].map((label,i)=>`<div class="lc-stat"><b>${w[i]}</b><span>${label}</span></div>`).join('')}</div></section>
+  <section class="lc-section"><div class="lc-section-head"><h3>Practising</h3><span>${active.length} skills</span></div><div class="lc-grid">${active.map(skillCard).join('')}<button type="button" class="lc-add-card" onclick="LC.skillForm()"><span>＋</span> Add skill</button></div>${arch.length?`<details class="lc-arch hb-card"><summary>Archived skills · ${arch.length}</summary>${arch.map(s=>`<div class="lc-list-row"><button type="button" class="lc-text-btn" onclick="LC.open('skill','${enc(s.id)}')">${icon(s.icon)} ${esc(s.name)}</button><button class="hb-btn" type="button" onclick="LC.archive('${enc(s.id)}')">Restore</button></div>`).join('')}</details>`:''}</section>
+  <section class="lc-section"><div class="lc-section-head"><h3>Courses</h3><span>${courses.length} active</span></div><div class="lc-grid">${courses.map(courseCard).join('')}<button type="button" class="lc-add-card" onclick="LC.courseForm()"><span>＋</span> Add course</button></div></section>
+  ${completed.length?`<section class="lc-completed hb-card"><h3>Completed</h3>${completed.map(c=>`<div class="lc-list-row"><button type="button" class="lc-text-btn" onclick="LC.open('course','${enc(c.id)}')">${icon(c.icon,'🎓')} ${esc(c.name)}</button><span>${c.completedDate?esc(dt(c.completedDate)):'Completed'}</span></div>`).join('')}</section>`:''}
+  <details class="lc-legacy hb-card"><summary>AI learning plan builder</summary>${renderLearningAIBuilder()}</details>`
+ }
+ function detailHead(s,kind){return `<div class="lc-detail-nav"><button type="button" class="hb-btn" onclick="LC.back()">‹ Learning</button><span></span>${menu(s,kind)}</div><div class="lc-detail-title"><span class="lc-emoji">${icon(s.icon,kind==='course'?'🎓':'📘')}</span><h2>${esc(s.name||'Untitled')}</h2></div>`}
+ function field(label,html){return `<label class="lc-field"><span>${label}</span>${html}</label>`}
+ function listOrder(kind,id,items){
+  return items.map((m,i)=>`<div class="lc-order"><input type="checkbox" aria-label="Complete ${esc(m.name??m.text)}" ${m.done?'checked':''} onchange="LC.${kind==='module'?'moduleToggle':'stepToggle'}('${id}','${enc(m.id)}')"><input aria-label="${kind==='module'?'Module':'Milestone'} name" value="${esc(m.name??m.text??'')}" onchange="LC.rename('${kind}','${id}','${enc(m.id)}',this.value)"><button type="button" aria-label="Move up" ${i===0?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',-1)">↑</button><button type="button" aria-label="Move down" ${i===items.length-1?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',1)">↓</button></div>`).join('')
+ }
+ const safeURL=v=>learningResourceURL(v)
+ function resourceRows(s){const id=enc(s.id);return arr(s.resources).map(r=>{const linked=r.courseId?find('course',r.courseId):null,url=safeURL(r.url);return `<div class="lc-resource"><div><b>${esc(r.name||'Resource')}</b><small>${esc(r.type||'Link')}</small>${linked?`<button type="button" class="lc-text-btn" onclick="LC.open('course','${enc(linked.id)}')">${esc(linked.name)}</button>`:url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`:''}</div><button type="button" class="lc-pill" onclick="LC.resourceToggle('${id}','${enc(r.id)}')">${r.done?'✓ Done':'To do'}</button></div>`}).join('')}
+ const photoOK=v=>/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v||'')
+ function linkRows(items){return arr(items).map(l=>{const url=safeURL(l.url);return `<div class="lc-link-row">${photoOK(l.photo)?`<img class="lc-photo" src="${esc(l.photo)}" alt="${esc(l.name||'Practice photo')}">`:''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(l.name||url)} ↗</a>`:`<span>${esc(l.name||'Attachment')}</span>`}</div>`}).join('')}
+ function skillDetail(s){
+  const id=enc(s.id),x=stats(s),steps=arr(s.steps),done=steps.filter(m=>m.done).length, pct=steps.length?Math.round(done/steps.length*100):0,oldURL=safeURL(s.resource)
+  return `<section class="lc-detail hb-card">${detailHead(s,'skill')}${field('Current focus',`<input value="${esc(s.focus??s.practicePlan??'')}" oninput="LC.skillSet('${id}','focus',this.value)" placeholder="What are you working on?">`)}<div class="lc-detail-stats"><div class="lc-stat"><b>${x.daysYear}</b><span>Days this year</span></div><div class="lc-stat"><b>${x.current}</b><span>Current streak</span></div><div class="lc-stat"><b>${(x.minutes/60).toFixed(1)}h</b><span>Total hours</span></div></div><div class="lc-sticky-log">${logButton(s,true)}<button type="button" class="hb-btn" onclick="LC.logDialog('${id}','${today()}')">Edit log</button></div><h3>Practice calendar · ${today().slice(0,4)}</h3>${calendar(s,12,true)}<p class="lc-legend"><span class="lc-dot filled"></span> Practised <span class="lc-dot"></span> Not logged</p></section>
+  <div class="lc-detail-grid"><section class="lc-detail hb-card"><div class="lc-section-head"><h3>Practice log</h3><button type="button" class="hb-btn" onclick="LC.logDialog('${id}','${today()}')">+ Log</button></div>${Object.entries(x.m).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,v])=>`<button type="button" class="lc-log-entry" onclick="LC.logDialog('${id}','${d}')"><b>${esc(dt(d))}</b><span>${v.minutes} min ${v.rating?'· '+v.rating+'/3':''}</span><span>${esc(v.note||'Practised')}</span></button>`).join('')||'<p class="lc-muted">No practice logged yet.</p>'}</section>
+  <div class="lc-detail-stack"><section class="lc-detail hb-card"><div class="lc-section-head"><h3>Milestones</h3><span>${done} of ${steps.length}</span></div>${bar(pct)}${listOrder('step',id,steps)}<button type="button" class="hb-btn" onclick="LC.addItem('step','${id}')">+ Add milestone</button></section>
+  <section class="lc-detail hb-card"><h3>Resources</h3>${resourceRows(s)}${s.resource?`<div class="lc-resource"><div><small>Previous resource</small>${oldURL?`<a href="${esc(oldURL)}" target="_blank" rel="noopener noreferrer">${esc(s.resource)}</a>`:`<span>${esc(s.resource)}</span>`}</div></div>`:''}<button type="button" class="hb-btn" onclick="LC.resourceForm('${id}')">+ Add resource</button></section>
+  <section class="lc-detail hb-card"><h3>Notes &amp; wins</h3><textarea rows="5" aria-label="Notes and wins" placeholder="What have you learnt or made?" oninput="LC.skillSet('${id}','wins',this.value)">${esc(s.wins??s.notes??'')}</textarea>${linkRows(s.winLinks)}<div class="lc-actions"><button type="button" class="hb-btn" onclick="LC.linkForm('skill','${id}')">+ Add link</button><label class="hb-btn lc-upload">+ Photo<input type="file" accept="image/jpeg,image/png,image/webp" onchange="LC.photo('${id}',this.files[0]);this.value=''"></label></div></section></div></div>
+  ${s.plan||s.notes||s.practicePlan||s.evidenceNotes||s.blockers||s.nextAction?`<details class="lc-legacy hb-card"><summary>Previous learning records &amp; plan</summary>${[['notes','Original notes'],['practicePlan','Practice plan'],['evidenceNotes','Evidence'],['blockers','Blockers'],['nextAction','Next action']].filter(([k])=>s[k]).map(([k,l])=>field(l,`<textarea rows="2" oninput="LC.skillSet('${id}','${k}',this.value)">${esc(s[k])}</textarea>`)).join('')}${renderLearningSessions(s)}</details>`:''}`
+ }
+ function courseDetail(c){
+  const id=enc(c.id),{mods,done,pct}=progress(c),cert=safeURL(c.certificate)
+  return `<section class="lc-detail hb-card">${detailHead(c,'course')}<p class="lc-muted">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}<div class="lc-course-meta">${c.targetDate?`<span>Target: ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>Cost: $${esc(c.cost)}</span>`:''}${c.completedDate?`<span>Finished: ${esc(dt(c.completedDate))}</span>`:''}</div></section>
+  <div class="lc-detail-grid"><section class="lc-detail hb-card"><h3>Modules</h3>${listOrder('module',id,mods)||'<p class="lc-muted">Add your first module.</p>'}<button type="button" class="hb-btn" onclick="LC.addItem('module','${id}')">+ Add module</button></section><div class="lc-detail-stack"><section class="lc-detail hb-card"><h3>Notes</h3><textarea rows="6" aria-label="Course notes" oninput="LC.courseSet('${id}','notes',this.value)">${esc(c.notes||'')}</textarea></section><section class="lc-detail hb-card"><h3>Links</h3>${linkRows(c.links)}<button type="button" class="hb-btn" onclick="LC.linkForm('course','${id}')">+ Add link</button></section>${c.status==='Completed'?`<section class="lc-detail hb-card"><h3>Certificate</h3>${field('Certificate link',`<input type="url" value="${esc(c.certificate||'')}" placeholder="https://…" onchange="LC.courseSet('${id}','certificate',this.value)">`)}${cert?`<a href="${esc(cert)}" target="_blank" rel="noopener noreferrer">Open certificate ↗</a>`:''}</section>`:''}</div></div>`
+ }
+ function page(){init();const item=view&&find(view.kind,view.id);if(!item)view=null;if(returnScroll&&!view){returnScroll=false;setTimeout(()=>window.scrollTo({top:homeScroll,behavior:'instant'}),0)}return `<div class="hb lc${item?' lc-detail-view':''}">${item?(view.kind==='skill'?skillDetail(item):courseDetail(item)):home()}${item&&view.kind==='skill'?`<div class="lc-mobile-log">${logButton(item,true)}<button type="button" class="hb-btn" onclick="LC.logDialog('${enc(item.id)}','${today()}')">Edit log</button></div>`:''}</div>`}
+ function open(kind,id){const x=find(kind,dec(id));if(!x)return;if(!view)homeScroll=scrollY;view={kind,id:x.id};render();window.scrollTo({top:0,behavior:'instant'})}
+ function back(){view=null;returnScroll=true;render()}
+ function dialog(title,fields,onSave,del){
+  const d=document.createElement('dialog');d.className='lc-dialog';d.innerHTML=`<form><div class="lc-dialog-head"><h3>${esc(title)}</h3><button type="button" aria-label="Close">×</button></div><div class="lc-dialog-body">${fields}</div><div class="lc-dialog-foot">${del?'<button type="button" data-delete class="lc-danger">Remove log</button>':''}<button type="button" data-cancel>Cancel</button><button type="submit" class="lc-dialog-save">Save</button></div></form>`
+  d.querySelector('.lc-dialog-head button').onclick=()=>d.close();d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());if(del)d.querySelector('[data-delete]').onclick=()=>{d.close();del()}
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));if(onSave(values)!==false)d.close()}
+  document.body.append(d);d.showModal()
+ }
+ function input(name,v='',type='text',attr=''){return `<input name="${name}" type="${type}" value="${esc(v??'')}" ${attr}>`}
+ function select(name,opts,v){return `<select name="${name}">${opts.map(x=>{const [k,l]=Array.isArray(x)?x:[x,x];return `<option value="${esc(k)}" ${v===k?'selected':''}>${esc(l)}</option>`}).join('')}</select>`}
+ function setLog(s,d,v){if(!s||d>today()||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;s.logs??={};s.practice??={};if(v){s.logs[d]={minutes:Math.min(1440,Math.max(0,Math.round(+v.minutes||0))),note:String(v.note||''),rating:Math.min(3,Math.max(0,+v.rating||0)),editedAt:new Date().toISOString()};s.practice[d]=String(v.note||'Practised')}else{s.logs[d]={removed:true};delete s.practice[d]}}
+ function statusUpdate(c,auto=true){const mods=arr(c.modules);if(auto&&mods.length&&mods.every(m=>m.done)){c.status='Completed';c.completedDate=c.completedDate||today()}else if(auto){if(c.status==='Completed'){c.status='In progress';c.completedDate=''}else if(c.status==='Not started'&&mods.some(m=>m.done))c.status='In progress'}else if(c.status==='Completed')c.completedDate=c.completedDate||today();else c.completedDate=''}
+ async function addItem(kind,id){const p=kind==='step'?skill(id):course(id),who=profileId;if(!p)return;const name=await uiPrompt(kind==='step'?'Milestone name':'Module name','');if(profileId!==who||!name?.trim())return;const cur=kind==='step'?skill(id):course(id);if(!cur)return;snapshotForUndo('Learning item added');const k=kind==='step'?'steps':'modules';cur[k]=arr(cur[k]);cur[k].push(kind==='step'?{id:uid('step'),text:name.trim(),done:false}:{id:uid('module'),name:name.trim(),done:false,doneAt:''});if(kind==='module')statusUpdate(cur);save()}
+ return {page,open,back,addItem,
+  skillForm(id){const p=id?skill(id):null,who=profileId;dialog(p?'Edit skill':'Add skill',field('Skill name',input('name',p?.name,'text','required'))+field('Emoji icon',input('icon',p?.icon||'📘','text','maxlength="12"'))+field('Current focus',input('focus',p?.focus??p?.practicePlan??'')),v=>{if(profileId!==who)return false;if(!v.name.trim())return false;snapshotForUndo(p?'Skill edited':'Skill added');const s=p?skill(id):newSkill(v.name.trim());if(!s)return false;Object.assign(s,{name:v.name.trim(),icon:v.icon.trim()||'📘',focus:v.focus});if(!p)S().push(s);save()})},
+  courseForm(id){const p=id?course(id):null,who=profileId;dialog(p?'Edit course':'Add course',field('Course name',input('name',p?.name,'text','required'))+field('Emoji icon',input('icon',p?.icon||'🎓','text','maxlength="12"'))+field('Provider',input('provider',p?.provider))+field('Status',select('status',STATUSES,p?.status||'Not started'))+field('Format',select('format',FORMATS,p?.format||'Online'))+field('Target finish date',input('targetDate',p?.targetDate,'date'))+field('Cost ($)',input('cost',p?.cost,'number','min="0" step="0.01"')),v=>{if(profileId!==who||!v.name.trim())return false;snapshotForUndo(p?'Course edited':'Course added');const c=p?course(id):newCourse(v.name.trim());if(!c)return false;Object.assign(c,{...v,name:v.name.trim(),icon:v.icon.trim()||'🎓'});statusUpdate(c,false);if(!p)C().push(c);save()})},
+  skillSet(id,k,v){const s=skill(id);if(s&&['focus','wins','notes','practicePlan','evidenceNotes','blockers','nextAction'].includes(k)){s[k]=v;saveQuiet()}},
+  courseSet(id,k,v){const c=course(id);if(c&&['notes','certificate'].includes(k)){c[k]=v;saveQuiet()}},
+  toggleToday(id){const s=skill(id),d=today();if(!s)return;snapshotForUndo('Practice log changed');setLog(s,d,logs(s)[d]?null:{minutes:0,note:'',rating:0});save()},
+  logDialog(id,date){const s=skill(id),who=profileId;if(!s)return;const v=logs(s)[date];dialog('Practice log',field('Date',input('date',date,'date','required max="'+today()+'"'+(v?' readonly':'')))+field('Minutes (optional)',input('minutes',v?.minutes||'','number','min="0" max="1440"'))+field('One-line note',input('note',v?.note||''))+field('How it went',select('rating',[['0','No rating'],['1','1 · Difficult'],['2','2 · Okay'],['3','3 · Great']],String(v?.rating||0))),f=>{if(profileId!==who||!f.date||f.date>today())return false;const cur=skill(id);if(!cur)return false;snapshotForUndo('Practice logged');setLog(cur,f.date,f);save()},v?()=>{if(profileId!==who)return;const cur=skill(id);if(cur){snapshotForUndo('Practice log removed');setLog(cur,date,null);save()}}:null)},
+  archive(id){const s=skill(id);if(!s)return;snapshotForUndo('Skill archive changed');s.archived=!s.archived;save()},
+  remove(kind,id){const x=find(kind,dec(id)),who=profileId;if(!x)return;openAppConfirmation('Delete “'+x.name+'”?','Its history will be removed only if you confirm. Undo is available.',()=>{if(profileId!==who)return;snapshotForUndo('Learning record removed');if(kind==='skill')state.learningSkills=S().filter(s=>s.id!==x.id);else state.learningCourses=C().filter(c=>c.id!==x.id);if(view?.id===x.id)view=null;save()},'Delete')},
+  stepToggle(id,mid){const s=skill(id),m=arr(s?.steps).find(x=>String(x.id)===dec(mid));if(m){snapshotForUndo('Milestone changed');m.done=!m.done;save()}},
+  moduleToggle(id,mid){const c=course(id),m=arr(c?.modules).find(x=>String(x.id)===dec(mid));if(m){snapshotForUndo('Module changed');m.done=!m.done;m.doneAt=m.done?today():'';statusUpdate(c);save()}},
+  rename(kind,id,mid,v){const p=kind==='step'?skill(id):course(id),m=arr(p?.[kind==='step'?'steps':'modules']).find(x=>String(x.id)===dec(mid));if(m&&v.trim()){m[kind==='step'?'text':'name']=v.trim();saveQuiet()}},
+  reorder(kind,id,mid,by){const p=kind==='step'?skill(id):course(id);if(!p)return;const k=kind==='step'?'steps':'modules',a=arr(p[k]),i=a.findIndex(x=>String(x.id)===dec(mid)),j=i+by;if(i<0||j<0||j>=a.length)return;snapshotForUndo('Learning order changed');[a[i],a[j]]=[a[j],a[i]];p[k]=a;save()},
+  resourceForm(id){const s=skill(id),who=profileId;if(!s)return;dialog('Add resource',field('Name',input('name','','text','required'))+field('Type',select('type',['Link','Video','Book','Course'],'Link'))+field('URL (optional)',input('url','','url'))+field('Link an existing course',select('courseId',[['','None'],...C().map(c=>[c.id,c.name])],'')),v=>{if(profileId!==who||!v.name.trim()||(v.url&&!safeURL(v.url)))return false;const cur=skill(id);if(!cur)return false;snapshotForUndo('Resource added');cur.resources=arr(cur.resources);cur.resources.push({...v,id:uid('res'),done:false});save()})},
+  resourceToggle(id,rid){const s=skill(id),r=arr(s?.resources).find(x=>String(x.id)===dec(rid));if(r){r.done=!r.done;save()}},
+  linkForm(kind,id){const p=find(kind,dec(id)),who=profileId;if(!p)return;dialog('Add link',field('Name',input('name','','text','required'))+field('Link',input('url','','url','required')),v=>{const cur=find(kind,dec(id));if(profileId!==who||!cur||!v.name.trim()||!safeURL(v.url))return false;snapshotForUndo('Learning link added');const k=kind==='skill'?'winLinks':'links';cur[k]=arr(cur[k]);cur[k].push({id:uid('link'),...v});save()})},
+  async photo(id,file){if(!file)return;const who=profileId;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15000000)return toast('Choose a JPG, PNG or WebP under 15 MB.',true);try{const img=await createImageBitmap(file),canvas=document.createElement('canvas'),scale=Math.min(1,1200/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();const photo=canvas.toDataURL('image/jpeg',.75),s=skill(id);if(profileId!==who||!s)return;if(photo.length>500000)return toast('Photo is too large after compression.',true);snapshotForUndo('Practice photo added');s.winLinks=arr(s.winLinks);s.winLinks.push({id:uid('photo'),name:file.name,photo});save()}catch(e){toast('Could not attach this photo.',true)}},
+  capture(t){t=String(t||'').trim();if(!t)return;snapshotForUndo('Thought captured');(state.brainDump??=[]).unshift({id:uid('bd'),text:t,scope:'today',type:'learn',priority:'yellow',ts:Date.now(),day:selectedDay,calendarDate:today(),duration:30,done:false});save();toast('Captured in Brain Dump')},
+  stats,week,progress
+ }
+})();
+
 function renderLearning(){
 if(sectionIndex.learning===0)return sectionNav()+renderCareer()
-if(sectionIndex.learning===2)return sectionNav()+NT.page()
-const hobbies=false;
-const skills=getLearningSkills(),iso=dateForDay(selectedDay),kindNames={software:'Codex',hobby:'Interests',language:'Vine',other:'New growth'};
-const shelfBody = `<details class="learning-add"><summary>＋Add a skill or hobby</summary><div class="learning-add-row"><input id="newLearningName" aria-label="New learning topic" placeholder="Excel, sketching, guitar…"><select id="newLearningKind" aria-label="Learning category"><option value="software">Codex</option><option value="hobby" ${hobbies?"selected":""}>Interests</option><option value="language">Vine</option><option value="other">New growth</option></select><button class="btn" onclick="addLearningFromForm()">Add topic</button></div></details><div class="learning-grid">${skills.map(skill=>{
-const resource=learningResourceURL(skill.resource);
-const open=isLearningCardOpen(skill.id);
-const cardBody = `<input class="learning-name" aria-label="Learning topic name" value="${escapeHtml(skill.name)}" onclick="event.stopPropagation()" onchange="updateLearningSkill('${skill.id}','name',this.value)"><label class="learning-label">What interests me<textarea aria-label="Notes for ${escapeHtml(skill.name)}" placeholder="An idea, a question, or something you want to try…" oninput="updateLearningSkill('${skill.id}','notes',this.value)">${escapeHtml(skill.notes||'')}</textarea></label><label class="learning-label">Resources<textarea aria-label="Resources for ${escapeHtml(skill.name)}" placeholder="Courses, books, videos, tools, mentors, or practice sites…" oninput="updateLearningSkill('${skill.id}','resource',this.value)">${escapeHtml(skill.resource||'')}</textarea></label><a id="learningResource_${skill.id}" class="learning-resource" href="${escapeHtml(resource||'#')}" ${resource?'':'hidden'} target="_blank" rel="noopener">Open resource ↗</a><details class="learning-milestones" ${skill.steps.length?'open':''}><summary>Milestones</summary><div class="learning-step-list">${skill.steps.map(step=>`<div class="learning-step"><label><input type="checkbox" aria-label="${escapeHtml(step.text)}" ${step.done?'checked':''} onchange="toggleLearningStep('${skill.id}','${step.id}')"><span class="${step.done?'is-kept':''}">${escapeHtml(step.text)}</span></label><button class="icon-action" aria-label="Remove milestone ${escapeHtml(step.text)}" onclick="removeLearningStep('${skill.id}','${step.id}')">${uiIcon('close',13)}</button></div>`).join('')}</div><div class="learning-step-add"><input id="learningStep_${skill.id}" aria-label="New milestone for ${escapeHtml(skill.name)}" placeholder="Something I want to be able to do"><button class="btn secondary" onclick="addLearningStepFromForm('${skill.id}')">Add</button></div></details><label class="learning-label">Practice plan · what to practice, how often<textarea aria-label="Practice plan for ${escapeHtml(skill.name)}" placeholder="E.g. 20 minutes of scales every weekday morning" oninput="updateLearningSkill('${skill.id}','practicePlan',this.value)">${escapeHtml(skill.practicePlan||'')}</textarea></label>${renderLearningSessions(skill)}<label class="learning-label learning-practice">Practice log · ${niceDate(iso,{day:'numeric',month:'short'})}<textarea aria-label="Practice note for ${escapeHtml(skill.name)}" placeholder="What did you try or discover, and for how long?" oninput="setLearningPracticeNote('${skill.id}',this.value)">${escapeHtml(skill.practice[iso]||'')}</textarea></label>${renderPracticeLogHistory(skill)}<label class="learning-label">Evidence of progress<textarea aria-label="Evidence of progress for ${escapeHtml(skill.name)}" placeholder="Projects, exercises, scores, recordings, or portfolio work…" oninput="updateLearningSkill('${skill.id}','evidenceNotes',this.value)">${escapeHtml(skill.evidenceNotes||'')}</textarea></label><label class="learning-label">Blockers / questions<textarea aria-label="Blockers for ${escapeHtml(skill.name)}" placeholder="Problems, confusion, or help needed…" oninput="updateLearningSkill('${skill.id}','blockers',this.value)">${escapeHtml(skill.blockers||'')}</textarea></label><label class="learning-label">Next action<input aria-label="Next action for ${escapeHtml(skill.name)}" placeholder="The immediate next step" value="${escapeHtml(skill.nextAction||'')}" onchange="updateLearningSkill('${skill.id}','nextAction',this.value)"></label>`;
-return `<article class="card learning-card"><div class="section-title learning-card-head" style="cursor:pointer" onclick="toggleLearningCardOpen('${skill.id}')"><span class="learning-kind">${kindNames[skill.kind]||'Something new'}</span><b class="learning-card-title">${escapeHtml(skill.name)}</b><span class="lab-caret">${open?'▴':'▾'}</span><button class="icon-action" aria-label="Remove ${escapeHtml(skill.name)}" onclick="event.stopPropagation();deleteLearningSkill('${skill.id}')">${uiIcon('trash',16)}</button></div>${open?cardBody:''}</article>`;
-}).join('')||'<section class="card learning-empty"><h3>What are you curious about?</h3></section>'}</div>`;
-return sectionNav()+`<section class="card learning-intro"><div class="section-title" style="cursor:pointer" onclick="toggleLearningShelfOpen()"><h3>${uiIcon('book')} ${hobbies?'My hobbies':'My learning'}</h3><small>Learn at your own pace</small><span class="lab-caret">${learningShelfOpen?'▴':'▾'}</span></div>${learningShelfOpen?shelfBody:''}</section>${renderLearningAIBuilder()}`;
+if(sectionIndex.learning===2)return NT.page()
+return LC.page()
 }
 
+let lastPaintedRoute='',routeScrollPositions=new Map();
 function render(){
+const route=routeKey(),scrollBefore=Number(window.scrollY??document.scrollingElement?.scrollTop??0)||0;
+if(lastPaintedRoute)routeScrollPositions.set(lastPaintedRoute,scrollBefore);
+const targetScroll=lastPaintedRoute===route?scrollBefore:(routeScrollPositions.get(route)||0);
 const weekFocus=document.activeElement?.closest('.weekStrip') && document.activeElement.matches(':focus-visible') ? document.activeElement : null
 selectedDay=Math.max(1,selectedDay);
 const prevGrid=document.getElementById("prGrid"),prTop=prevGrid?.dataset.date===dateForDay(selectedDay)?prevGrid.scrollTop:null;
@@ -15061,10 +14987,10 @@ if(appLocked) return; // hold off touching the page while the lock screen is up
 if(profileId!==GUEST_ID&&!cloudReady){
  dismissPlannerReminder();updateSavedLabel();
  if(cloudAuthSubmitting)return;
- const waiting=cloudConnecting||cloudProfileLoad||(!cloudAuthMissing&&!cloudConnectError&&!hostedCloud);
- const title=waiting?'Opening your space…':cloudAuthMissing?'Private Haven link needed':'Cloud connection interrupted';
- const detail=waiting?'Connecting automatically to your private cloud.':cloudAuthMissing?'Open your existing private link or create one to connect.':cloudConnectError||'Check your connection and try again.';
- const actions=waiting?'':'<button class="btn" onclick="showFirebaseConnectPopup(true)">Private link setup</button>';
+ const waiting=cloudConnecting||cloudProfileLoad||(!cloudConnectError&&!hostedCloud);
+ const title=waiting?'Opening your space…':'Cloud connection interrupted';
+ const detail=waiting?'Connecting automatically to your private cloud.':cloudConnectError||'Check your connection and try again.';
+ const actions=waiting?'':'<button class="btn" onclick="showFirebaseConnectPopup(true)">Retry connection</button>';
  document.getElementById('app').innerHTML='<section class="card haven-connect-card"><h3>'+escapeHtml(title)+'</h3><p class="small">'+escapeHtml(detail)+'</p>'+actions+'</section>';
  if(!waiting)showFirebaseConnectPopup(false);
  return;
@@ -15155,6 +15081,7 @@ document.body.classList.toggle('schedule-editor-open', !!editBlock);
 updateSavedLabel();
 updateAppleDayClock();
 updateOverviewClock();
+lastPaintedRoute=route;window.scrollTo({top:targetScroll,behavior:'auto'});
 }
 
 /* ============================= ACCOUNT PANEL (profile switch + passcode) ============================= */
@@ -15421,7 +15348,7 @@ async function importBackup(evt){
 
 async function renameProfileFromSettings(){
  const raw=(document.getElementById('acctRenameInput')||{}).value||'',next=sanitizeProfileId(raw),old=profileId;
- if(!raw.trim()||next.toLowerCase()===GUEST_ID||/_(ritu|laya|intimate)$/i.test(next)||next===old)return acctMsg('Choose a different personal profile name.',true);
+ if(!raw.trim()||next.toLowerCase()===GUEST_ID||isAuxiliaryProfile(next)||next===old)return acctMsg('Choose a different personal profile name.',true);
  if(!hostedCloud||!cloudReady)return acctMsg('Connect Firebase before renaming.',true);
  if(!await uiConfirm('Rename "'+old+'" to "'+next+'"? All synced records and profile settings will move together.'))return;
  let detached=false;
@@ -16128,19 +16055,19 @@ function r2Panel(r,S){
  if(p==='note'){const notes=r2AllNotes().sort((a,b)=>b.date.localeCompare(a.date));return `<section class="r2Panel"><h4>Notes</h4>${rows(notes.slice(0,30).map(item=>`<div class="r2Line"><span>${escapeHtml(item.text)}</span><b>${fmt(item.date)}</b></div>`))}</section>`}
  if(p==='sym'){const c={};for(const x of L.checkins||[])for(const [k,v] of Object.entries(x.symptoms||{}))if(+v)c[k]=(c[k]||0)+1;for(const x of r.checkins||[]){if(+x.symptoms?.cramps)c.cramps=(c.cramps||0)+1;if(+x.symptoms?.headache)c.headache=(c.headache||0)+1};for(const row of Object.values(r.daily||{}))for(const [,label] of row.symptoms||[])c[label]=(c[label]||0)+1;const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);return `<section class="r2Panel"><h4>Symptoms · times logged</h4>${rows(e.map(([k,n])=>`<div class="r2Line"><span>${escapeHtml(k.charAt(0).toUpperCase()+k.slice(1))}</span><b>${n}</b></div>`))}</section>`}
  if(p==='mood'){const m=[0,0,0,0,0,0];for(const x of L.checkins||[])if(x.actual?.mood!=null)m[+x.actual.mood]++;for(const x of r.checkins||[])if(x.mood!=null)m[+x.mood]++;const tags=Object.entries(r.daily||{}).filter(([,row])=>row.moods?.length).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,30).map(([date,row])=>`<div class="r2Line"><span>${fmt(date)}</span><b>${escapeHtml(row.moods.map(([,label])=>label).join(', '))}</b></div>`).join('');const tot=m.reduce((a,b)=>a+b,0);return `<section class="r2Panel"><h4>Moods · 1 low to 5 great</h4>${tot?[5,4,3,2,1].map(i=>`<div class="r2Line"><span>${['','Very low','Low','Okay','Good','Great'][i]}</span><b>${m[i]} · ${Math.round(m[i]/tot*100)}%</b></div>`).join(''):'<p class="rMuted">Nothing logged yet.</p>'}${tags}</section>`}
- if(p==='love'){const pv=cycPriv(),list=Object.keys(pv).filter(date=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&(pv[date].intimacy||cycActs(pv[date]).length)).sort().reverse();return `<section class="r2Panel"><h4>Intimacy · Firebase profile</h4>${rows(list.slice(0,30).map(date=>{const v=pv[date].intimacy;return `<div class="r2Line"><span>${fmt(date)}</span><b>${v?'Protection: '+(v.protection==='yes'?'Yes':'No'):'Earlier entry saved'}</b></div>`}))}</section>`}
+ if(p==='love')return `<section class="r2Panel"><h4>Intimacy history</h4>${renderIntimacyHistory(cycPriv())}</section>`;
  if(p==='flow')return `<section class="r2Panel"><h4>Flow · periods</h4>${rows(r.periods.slice().reverse().map(x=>`<div class="r2Line"><span>${fmt(x.start)}${x.end?' – '+niceDate(x.end,{day:'numeric',month:'short'}):''}</span><b>${x.end?rDist(x.start,x.end)+1+' days':'end not logged'}</b></div>`))}</section>`
  if(p==='mucus')return `<section class="r2Panel"><h4>Cervical mucus</h4>${rituObservationHistory(r,'mucus')}</section>`
  return ''
 }
 function r2Insights(r,S){
  const bar=(k,c,ic,l)=>`<button class="r2Bar ${c}" aria-pressed="${r2.panel===k}" onclick="r2.panel='${k}';render()">${r2i(ic)}${l}</button>`
- const tile=(k,col,ic,l)=>`<button class="r2Tile" style="--tc:${col}" aria-pressed="${r2.panel===k}" onclick="r2.panel='${k}';render();setTimeout(()=>document.querySelector('.r2Panel')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30)"><i>${r2i(ic)}</i>${l}</button>`
+ const tile=(k,col,ic,l)=>`<button class="r2Tile" style="--tc:${col}" aria-pressed="${r2.panel===k}" onclick="r2.panel='${k}';render()"><i>${r2i(ic)}</i>${l}</button>`
  return `<div class="r2Bars">${bar('cycle','c','drop','Cycle')}${bar('temp','t','thermo','Temperature')}${bar('weight','w','scale','Weight')}</div>
  <div class="r2Grid">${tile('note','#7F9CC8','note','Note')}${tile('sym','#C7A854','star','Symptoms')}${tile('mood','#D58F7C','smile','Moods')}${tile('love','#86A984','heart','Love')}${tile('flow','#7887a0','flow','Flow')}${tile('mucus','#C58F52','mucus','Mucus')}</div>
  ${r2Panel(r,S)}`
 }
-function r2Go(p){r2.tab='insights';r2.panel=p;render();setTimeout(()=>document.querySelector('.r2Panel')?.scrollIntoView({block:'start',behavior:'smooth'}),40)}
+function r2Go(p){r2.tab='insights';r2.panel=p;render()}
 function r2Link(p,l='History'){return `<button type="button" class="r2Link" onclick="event.preventDefault();event.stopPropagation();r2Go('${p}')">${l} ›</button>`}
 const rituThermalOptions=[['','Not logged'],['hot','Feeling hot'],['cold','Feeling cold'],['normal','Normal'],['burning','Burning'],['flushed','Flushed'],['chills','Chills']]
 const rituBinary=[['yes','Yes'],['no','No']]
@@ -16219,7 +16146,7 @@ function r2Fert(r){
  ${select('taken','Contraception taken',rituBinary,intimacy?.taken)}
  ${select('test','Pregnancy test taken',rituTestOptions,intimacy?.test)}
  </fieldset>
- <div class="rBtns"><button class="btn" ${disabled}>${intimacy?'Save changes':'Add'}</button>${intimacy?`<button type="button" class="btn ghost" onclick="rituClearIntimacy('${date}')" ${disabled}>Clear entry</button>`:''}</div></form></details>`
+ <div class="rBtns"><button class="btn" ${disabled}> ${intimacy?'Save changes':'Add'}</button>${intimacy?`<button type="button" class="btn ghost" onclick="rituClearIntimacy('${date}')" ${disabled}>Clear entry</button>`:''}</div></form>${renderIntimacyHistory(cycPriv())}</details>`
 }
 renderRitu=function(){
  const r=rituLoad(),S=rituStats(r)
@@ -16228,7 +16155,7 @@ renderRitu=function(){
  const fab=`${r2.fab?`<div class="r2Menu"><button class="btn" onclick="r2.fab=false;rituOpen('start');render()">Log period start</button><button class="btn" onclick="r2.fab=false;rituOpen('end');render()">Log period end</button><button class="btn" onclick="r2.fab=false;sectionIndex.arogya=1;render();if(typeof layaOpenForm==='function')layaOpenForm()">Check in · mood &amp; symptoms</button></div>`:''}<button class="r2Fab" aria-label="${r2.fab?'Close menu':'Add a log'}" aria-expanded="${r2.fab}" onclick="r2.fab=!r2.fab;render()">${r2.fab?'×':'+'}</button>`
  return `<section class="card ritu r2"><div class="prline"><h3>Ritu</h3><span>${niceDate(r2Day(),{weekday:'short',day:'numeric',month:'short'})}</span></div>${tabs}${body}<div id="rituForm">${rituFormHTML(r)}</div>${S.lateBy>=5?'<p class="rNote">Your period is 5+ days late — consider a home pregnancy test.</p>':''}</section>
  ${r2Fert(r)}
- <details class="card cyFert"><summary>Your data</summary><p class="rMuted">Ritu records sync with your private Firebase profile.</p><div class="rBtns"><button class="btn secondary" onclick="rituExport()">Export Ritu data (JSON)</button><button class="btn ghost rDanger" onclick="rituWipe()">Delete all Ritu data</button></div></details>${fab}`
+ <details class="card cyFert"><summary>Your data</summary><p class="rMuted">Ritu records sync with your Firebase profile.</p><div class="rBtns"><button class="btn secondary" onclick="rituExport()">Export Ritu data (JSON)</button><button class="btn ghost rDanger" onclick="rituWipe()">Delete all Ritu data</button></div></details>${fab}`
 }
 </script>
 <script>
@@ -16237,7 +16164,7 @@ function layaOpenForm(id){const L=layaLoad(),n=plannerNow(),c=id?L.checkins.find
  const selected=dateForDay(selectedDay)
  if(!c&&selected>n.iso)return toast('Choose today or a past date to log a check-in.')
  layaUi.draft=c?{date:c.date,time:c.time,energy:c.actual?.energy??null,mood:c.actual?.mood??null,focus:c.actual?.focus??null,stress:c.actual?.stress??null,symptoms:{...(c.symptoms||{})},note:c.note||'',hours:'',quality:null}:{date:selected,time:n.time,energy:null,mood:null,focus:null,stress:null,symptoms:{},note:'',hours:'',quality:null}
- layaUi.editId=c?id:null;layaUi.ownerDate=selected;layaUi.open=true;render();setTimeout(()=>document.getElementById('layaForm')?.scrollIntoView({block:'start',behavior:'smooth'}),40)}
+ layaUi.editId=c?id:null;layaUi.ownerDate=selected;layaUi.open=true;render()}
 function layaCloseForm(){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;render()}
 function layaSet(k,v,btn){const D=layaUi.draft;if(!D)return;D[k]=D[k]===v?null:v;btn?.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===D[k])))}
 function layaSym(s,btn){const D=layaUi.draft;if(!D)return;const v=((+D.symptoms[s]||0)+1)%4;if(v)D.symptoms[s]=v;else delete D.symptoms[s];if(btn){btn.dataset.sev=v;const sm=btn.querySelector('small');if(sm)sm.textContent=v?LAYA_SEV[v]:''}}
@@ -17212,36 +17139,110 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 .vw-mrow input{min-height:32px!important;padding:5px 7px!important;font-size:12px!important}
 .vw-mlog{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;font-size:12px;color:var(--mut);margin:5px 0}
 .vw .drinkPair{margin-top:10px}
-/* ---------- Notes ---------- */
-.nt-wrap{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:12px;align-items:start}
-.nt-side{position:sticky;top:90px;max-height:calc(100dvh - 110px);overflow:auto}
-.nt-search{width:100%;margin-bottom:8px}
-.nt-tree,.nt-tree ul{list-style:none;margin:0;padding:0}
-.nt-row{display:flex;align-items:center;gap:2px;padding-left:calc(var(--d) * 14px);border-radius:9px}
-.nt-row.on{background:#2b4a7355}
-.nt-tw{flex:none;width:20px;height:24px;border:0;background:none;color:#8ea7c8;cursor:pointer;font-size:11px;padding:0}
-.nt-link{display:grid;gap:1px;flex:1;min-width:0;text-align:left;background:none;border:0;color:#e8eef7;padding:6px 6px;cursor:pointer;font:inherit;border-radius:8px}
-.nt-link:hover{background:#ffffff0a}.nt-link b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nt-link small{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nt-main{min-height:60dvh;display:grid;align-content:start;gap:8px;padding:14px 18px}
-.nt-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.nt-back{display:none!important}
-.nt-crumbs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11.5px;color:var(--mut)}.nt-crumbs button{background:none;border:0;color:#a9bad1;cursor:pointer;font:inherit;padding:2px}.nt-crumbs button:last-child{color:#e8eef7}
-.nt-tools{display:flex;gap:2px;padding:2px;border-radius:10px;background:#0a1322;border:1px solid #a4c7ec1f}
-.nt-tools button{width:30px;height:28px;border:0;border-radius:7px;background:none;color:#c3d1e3;font:700 13px Georgia,serif;cursor:pointer}.nt-tools button:hover{background:#ffffff12}
-.nt-title{background:none!important;border:0!important;font:600 24px/1.25 'Cormorant Garamond',Georgia,serif!important;color:#f3f6fb!important;padding:4px 0!important;outline:none!important;min-height:auto!important}
-.nt-meta{color:var(--mut);font-size:11px}
-.nt-body{min-height:40dvh;outline:none;font:15px/1.65 'Nunito Sans',system-ui,sans-serif;color:#e1e8f2;padding:6px 0;overflow-wrap:anywhere}
-.nt-body:empty::before{content:"Start writing…";color:#6f7d96}
-.nt-body h2{font:600 19px/1.3 Manrope,system-ui;margin:12px 0 4px}.nt-body blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid #b9a6e6;color:#cfc6ea}.nt-body ul,.nt-body ol{padding-left:22px}.nt-body input[type=checkbox]{accent-color:#8fd3b6;margin-right:6px;vertical-align:-2px}
-.nt-kids{display:grid;gap:5px;border-top:1px solid #a4c7ec1a;padding-top:8px}
-.nt-kid{display:grid;gap:2px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid #a4c7ec18;background:#0b1424;color:#e8eef7;cursor:pointer;font:inherit}.nt-kid small{color:var(--mut);font-size:11px}
-.nt-move{display:grid!important;gap:4px;font-size:11px!important;color:var(--mut)!important}
-.nt-empty{place-content:center;justify-items:center;text-align:center}
+/* ---------- VIDYA / Notes (scoped) ---------- */
+#app .nt{width:100%;min-width:0;--nt-line:rgba(164,199,236,.16);--nt-soft:rgba(115,157,193,.12);--nt-active:rgba(82,127,181,.24);--nt-muted:var(--mut,#9fb0c9)}
+#app .nt :is(button,input,details,section,aside){min-width:0;box-sizing:border-box}
+#app .nt .nt-heading{display:flex;align-items:center;gap:12px;margin:10px 0 18px}
+#app .nt .nt-heading h2{font:600 clamp(30px,4vw,44px)/1.06 'Cormorant Garamond',Georgia,serif!important;letter-spacing:.015em!important;margin:0 0 5px;color:var(--ink)}
+#app .nt .nt-heading p{font-size:14px;margin:0;color:var(--nt-muted)}
+#app .nt .nt-mobile-menu{display:none}
+#app .nt .nt-capture{padding:10px 13px;margin-bottom:14px}
+#app .nt .nt-capture form{display:flex;gap:8px;align-items:center}
+#app .nt .nt-capture input{width:100%;flex:1;min-width:0}
+#app .nt .nt-capture .hb-btn{flex:none}
+#app .nt .nt-inbox{margin-top:6px}
+#app .nt .nt-inbox summary{cursor:pointer;color:var(--nt-muted);padding:7px 0;font-size:12px}
+#app .nt .nt-capture-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--nt-line);padding:8px 0}
+#app .nt .nt-capture-row span{overflow-wrap:anywhere}
+#app .nt .nt-wrap{display:grid;grid-template-columns:minmax(235px,35fr) minmax(0,65fr);gap:14px;align-items:start}
+#app .nt .nt-side{padding:13px;position:sticky;top:92px;display:flex;flex-direction:column;max-height:calc(100dvh - 120px);overflow:hidden;gap:10px}
+#app .nt .nt-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#app .nt .nt-list-head h3{font-size:14px;font-weight:600;margin:0}
+#app .nt .nt-search{width:100%;flex:none;min-height:40px}
+#app .nt .nt-chips{display:flex;flex:none;gap:6px;overflow:auto;padding:1px 0 6px;scrollbar-width:thin}
+#app .nt .nt-chip,#app .nt .nt-tag{border:1px solid var(--nt-line);border-radius:999px;background:var(--nt-soft);color:var(--ink);font-size:12px;font-weight:500;padding:5px 10px;white-space:nowrap;text-decoration:none}
+#app .nt .nt-chip{cursor:pointer;flex:none;min-height:32px}
+#app .nt .nt-chip.on{background:var(--nt-active);border-color:#9bbce380}
+#app .nt .nt-list{overflow-y:auto;overflow-x:hidden;min-height:100px;scrollbar-width:thin}
+#app .nt .nt-list ul{list-style:none;margin:0;padding:0}
+#app .nt .nt-group{display:flex;align-items:center;gap:5px;font:600 12px/1.4 Manrope,system-ui,sans-serif!important;color:var(--nt-muted);padding:10px 4px 6px;margin:0}
+#app .nt .nt-group>span:last-child:not(.nt-pin-mark){margin-left:auto}
+#app .nt .nt-pin-mark{color:#e27777}
+#app .nt .nt-swipe{position:relative;overflow:hidden;border-bottom:1px solid var(--nt-line);touch-action:pan-y}
+#app .nt .nt-swipe-actions{display:none}
+#app .nt .nt-row{display:grid;position:relative;z-index:1;gap:5px;width:100%;padding:12px 9px;margin:0;border:1px solid transparent;border-radius:9px;text-align:left;background:transparent;color:var(--ink);cursor:pointer;transition:background .15s,transform .2s;min-height:76px}
+#app .nt .nt-row.on{background:var(--nt-active);border-color:#9bbce339}
+#app .nt .nt-row:hover{background:var(--nt-soft)}
+#app .nt .nt-row b,#app .nt .nt-preview{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#app .nt .nt-row b{font-size:14px;font-weight:700}
+#app .nt .nt-preview{font-size:12px;color:var(--nt-muted)}
+#app .nt .nt-row-meta{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--nt-muted);font-size:11px}
+#app .nt .nt-row-meta small{font-size:11px}
+#app .nt .nt-row-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+#app .nt .nt-row-tags .nt-tag{font-size:10px;padding:3px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#app .nt .nt-empty-msg{font-size:13px;color:var(--nt-muted);padding:6px 4px}
+#app .nt .nt-main{display:grid;align-content:start;gap:12px;min-height:62dvh;padding:20px 24px;overflow:visible}
+#app .nt .nt-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#app .nt .nt-spacer{flex:1}
+#app .nt .nt-save,#app .nt .nt-meta{color:var(--nt-muted);font-size:12px}
+#app .nt .nt-top .nt-back{display:none}
+#app .nt .nt-parent{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .nt .nt-menu summary{display:grid;place-items:center;min-width:36px;min-height:36px;cursor:pointer}
+#app .nt .nt-title{width:100%;background:transparent!important;border:0!important;font:600 32px/1.2 'Cormorant Garamond',Georgia,serif!important;color:var(--ink)!important;padding:5px 0!important;outline:none!important;min-height:44px!important}
+#app .nt .nt-editor-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#app .nt .nt-editor-tags .nt-tag{cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+#app .nt .nt-editor-tags .nt-tag span{margin-left:4px}
+#app .nt .nt-tools{display:flex;flex-wrap:wrap;width:max-content;max-width:100%;gap:3px;border:1px solid var(--nt-line);border-radius:11px;background:var(--nt-soft);padding:3px}
+#app .nt .nt-tools button{min-width:34px;min-height:34px;border:0;border-radius:7px;background:none;color:var(--ink);font:600 13px Manrope,system-ui!important;cursor:pointer;padding:7px}
+#app .nt .nt-tools button:hover{background:var(--nt-active)}
+#app .nt .nt-body{min-height:32dvh;outline:none;font:15px/1.75 'Nunito Sans',system-ui,sans-serif!important;color:var(--ink);padding:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+#app .nt .nt-body:empty::before{content:"Start writing…";color:var(--nt-muted);pointer-events:none}
+#app .nt .nt-body :is(ul,ol){padding-left:24px;white-space:normal}
+#app .nt .nt-body input[type=checkbox]{accent-color:#8fd3b6;margin:0 8px 0 0;width:19px;height:19px;vertical-align:middle;cursor:pointer}
+#app .nt .nt-kids{display:grid;gap:7px;border-top:1px solid var(--nt-line);padding-top:13px}
+#app .nt .nt-kids-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#app .nt .nt-kids h3{font-size:14px;margin:0}
+#app .nt .nt-kid{display:grid;gap:3px;text-align:left;border:1px solid var(--nt-line);border-radius:10px;padding:10px;background:var(--nt-soft);color:var(--ink);cursor:pointer}
+#app .nt .nt-kid small{color:var(--nt-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .nt .nt-empty{place-content:center;justify-items:center;text-align:center}
+#app .nt .nt-fab{display:none}
 @media(max-width:760px){
- .nt-wrap{grid-template-columns:1fr}.nt-side{position:static;max-height:none}
- .nt.nt-reading .nt-side{display:none}.nt:not(.nt-reading) .nt-main{display:none}
- .nt-back{display:inline-flex!important}.nt-tools{order:5;width:100%;justify-content:space-between}
+ #app .nt .nt-heading{margin:4px 0 14px}
+ #app .nt .nt-mobile-menu{display:block;position:relative;flex:none}
+ #app .nt .nt-mobile-menu summary{font-size:23px;min-width:44px;min-height:44px;display:grid;place-items:center;cursor:pointer;list-style:none;border:1px solid var(--nt-line);border-radius:10px}
+ #app .nt .nt-mobile-menu nav{position:absolute;z-index:99;top:48px;left:0;width:min(76vw,280px);max-height:65dvh;overflow:auto;background:#131e30;border:1px solid #394f75;border-radius:12px;padding:10px;box-shadow:0 12px 36px #0008}
+ #app .nt .nt-mobile-menu nav strong{display:block;color:#9bbce3;padding:10px 8px 3px}
+ #app .nt .nt-mobile-menu nav button{display:block;width:100%;text-align:left;padding:10px;background:transparent;color:var(--ink);border:0}
+ #app .nt .nt-wrap{display:block}
+ #app .nt .nt-side{position:static;max-height:none;overflow:visible;padding:12px}
+ #app .nt .nt-list{overflow:visible}
+ #app .nt .nt-new{display:none}
+ #app .nt .nt-fab{display:grid;place-items:center;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(90px + env(safe-area-inset-bottom));width:56px;height:56px;z-index:20;border-radius:50%;border:1px solid #9bbce3a0;background:#2b4a73;color:#fff;font-size:32px;font-weight:500;box-shadow:0 8px 22px #0008;cursor:pointer}
+ #app .nt.nt-reading .nt-side,#app .nt.nt-reading .nt-heading,#app .nt.nt-reading .nt-capture{display:none}
+ #app .nt:not(.nt-reading) .nt-main{display:none}
+ #app .nt .nt-main{padding:12px;min-height:calc(100dvh - 155px)}
+ #app .nt .nt-top .nt-back{display:inline-flex}
+ #app .nt .nt-top .nt-parent{order:10;max-width:100%}
+ #app .nt .nt-title{font-size:30px!important}
+ #app .nt .nt-tools{width:100%;justify-content:space-between}
+ #app .nt :is(button,input,summary){min-height:44px;font-size:15px}
+ #app .nt .nt-heading p,#app .nt .nt-preview,#app .nt .nt-row b,#app .nt .nt-capture-row,#app .nt .nt-group,#app .nt .nt-kids h3,#app .nt .nt-row-meta,#app .nt .nt-row-meta small,#app .nt .nt-tag,#app .nt .nt-row-tags .nt-tag,#app .nt .nt-meta,#app .nt .nt-save,#app .nt .nt-inbox summary,#app .nt .nt-tools button{font-size:15px}
+ #app .nt .nt-chip{min-height:44px}
+ #app .nt .nt-search{font-size:16px!important;min-height:44px!important}
+ #app .nt .nt-body{font-size:16px!important;min-height:36dvh}
+ #app .nt .nt-body input[type=checkbox]{width:44px;height:44px;min-height:44px;vertical-align:middle}
+ #app .nt .nt-capture form{flex-wrap:wrap}
+ #app .nt .nt-capture form input{flex-basis:100%;min-height:44px!important;font-size:16px!important}
+ #app .nt .nt-capture form button{flex:1}
+ #app .nt .nt-swipe-actions{display:flex;position:absolute;inset:0 0 0 auto;width:146px;z-index:0}
+ #app .nt .nt-swipe-actions button{flex:1;color:white;background:#345b8a;border:0;border-radius:0;padding:0 6px}
+ #app .nt .nt-swipe-actions .nt-delete{background:#a14350}
+ #app .nt .nt-swipe .nt-row{background:#172337}
+ #app .nt .nt-swipe .nt-row.on{background:#263b59}
+ #app .nt .nt-swipe.revealed .nt-row{transform:translateX(-146px)}
+ #app .nt .nt-menu summary{min-width:44px}
 }
+
 .sk-line{width:100%;height:auto;display:block}.sk-small{font-size:11px;color:var(--mut)}
 @container pmd (max-width:860px){.pmd-scroll{--colmin:76px;--gut:48px}}
 @container pmd (max-width:1180px){.pmd[data-view="week"] .pmd-evt svg{display:inline-block;flex-shrink:0}.pmd[data-view="week"] .pmd-ev .pmd-chk{width:15px;height:15px;min-height:15px;border-radius:5px}.pmd[data-view="week"] .pmd-ev{gap:4px;padding-left:3px}}
@@ -17480,4 +17481,167 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 #sohamBanner .sky .identity b{font-size:14px!important;letter-spacing:.025em!important}
 }
 }</style>
+<style>
+/* ---------- VIDYA / Learning, scoped ---------- */
+#app .lc{width:100%;min-width:0;--lc-paper:#f3eee3;--lc-text:#24313e;--lc-muted:#526170;--lc-line:#d8d2c6;--lc-green:#385e55;--lc-cream:#faf6ed;--lc-blue:#e3e9ed}
+#app .lc *{box-sizing:border-box}
+#app .lc :is(button,input,textarea,select){min-width:0}
+#app .lc .lc-header{display:flex;align-items:center;gap:12px;margin:12px 0 19px}
+#app .lc .lc-header h2,#app .lc .lc-detail-title h2{font:600 clamp(30px,4vw,43px)/1.07 'Cormorant Garamond',Georgia,serif!important;letter-spacing:.01em!important;margin:0 0 6px;color:#ecf1f8;overflow-wrap:anywhere}
+#app .lc .lc-header p{font-size:14px;margin:0;color:#b0c1d6}
+#app .lc .lc-mobile-menu{display:none}
+#app .lc .lc-capture{display:flex;gap:8px;padding:9px 12px;margin-bottom:13px}
+#app .lc .lc-capture input{flex:1;min-width:0}
+#app .lc .lc-week{display:grid;gap:10px;padding:15px 18px;margin:0 0 23px}
+#app .lc .lc-week h3{font-size:15px;margin:0}
+#app .lc .lc-week>div,.lc-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#app .lc .lc-stat{display:grid;gap:5px;padding:6px 10px;border-left:1px solid #a4c7ec26;min-width:0}
+#app .lc .lc-stat:first-child{border-left:0;padding-left:0}
+#app .lc .lc-stat b{font:500 clamp(20px,3vw,32px)/1.1 'Cormorant Garamond',Georgia,serif!important;color:#f2e9d5}
+#app .lc .lc-stat span{font-size:12px;color:var(--mut,#9fb0c9)}
+#app .lc .lc-section{margin:0 0 24px}
+#app .lc .lc-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+#app .lc .lc-section-head h3,#app .lc .lc-completed h3{font:600 24px/1.2 'Cormorant Garamond',Georgia,serif!important;color:var(--ink);margin:0}
+#app .lc .lc-section-head span{color:var(--mut);font-size:12px}
+#app .lc .lc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+#app .lc .lc-card,#app .lc .lc-add-card{border-radius:16px;min-width:0;box-shadow:0 6px 18px #0002}
+#app .lc .lc-card{position:relative;display:flex;flex-direction:column;gap:9px;padding:14px;background:var(--lc-paper);color:var(--lc-text)!important;border:1px solid #fff5;cursor:pointer}
+#app .lc .lc-card :is(b,strong,p,span,small,label,input,button){color:inherit}
+#app .lc .lc-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#app .lc .lc-emoji{font-size:27px;line-height:1.2}
+#app .lc .lc-menu{position:relative;flex:none}
+#app .lc .lc-menu summary{display:grid;place-items:center;min-width:34px;min-height:34px;cursor:pointer;list-style:none;border:none;background:transparent;font-size:22px;line-height:1}
+#app .lc .lc-menu summary::-webkit-details-marker{display:none}
+#app .lc .lc-menu>div{position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:140px;background:#fff9ef;border:1px solid var(--lc-line);border-radius:10px;box-shadow:0 8px 25px #0003;padding:5px;color:var(--lc-text)!important}
+#app .lc .lc-menu button{display:block;width:100%;text-align:left;background:transparent;color:var(--lc-text)!important;border:0;padding:9px;border-radius:6px;cursor:pointer;font:500 13px Manrope,system-ui!important}
+#app .lc .lc-menu button:hover{background:#e7e4d9}
+#app .lc .lc-menu button.lc-danger,.lc-dialog button.lc-danger{color:#a03b46!important}
+#app .lc .lc-card-name{display:block;background:none!important;border:0!important;text-align:left;font-size:16px!important;font-weight:750!important;line-height:1.25;white-space:normal;overflow-wrap:anywhere;color:var(--lc-text)!important;padding:0;cursor:pointer}
+#app .lc .lc-card .lc-focus input{display:block;width:100%;height:34px;min-height:34px!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--lc-line)!important;border-radius:0!important;padding:4px 0!important;color:var(--lc-muted)!important;font-size:12px!important;text-overflow:ellipsis}
+#app .lc .lc-focus input::placeholder{color:var(--lc-muted)!important;opacity:1}
+#app .lc .lc-days{font-size:13px;color:var(--lc-muted)}
+#app .lc .lc-days strong{font-size:24px;font-weight:700;color:var(--lc-text)}
+#app .lc .lc-log-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#app .lc .lc-log{border:1px solid var(--lc-green);border-radius:999px;background:var(--lc-green);color:#fff!important;font:600 13px/1.2 Manrope,system-ui!important;min-height:36px;padding:8px 12px;cursor:pointer}
+#app .lc .lc-log.logged{background:#d8e5d9;color:#264d3e!important;border-color:#b5cbb6}
+#app .lc .lc-quiet{border:0;background:transparent;color:var(--lc-muted)!important;cursor:pointer;padding:8px 1px;font-size:11px}
+#app .lc .lc-wide{display:block;margin-top:auto}
+#app .lc .lc-narrow{display:none}
+#app .lc .lc-cal{display:flex;gap:4px;align-items:stretch;width:100%;min-width:0;margin:4px 0 0}
+#app .lc .lc-month{min-width:0;flex:1;display:grid;align-content:end;gap:5px;text-align:center}
+#app .lc .lc-dots{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));grid-template-columns:repeat(var(--lc-cols),minmax(0,1fr));grid-auto-flow:column;gap:2px;min-width:0}
+#app .lc .lc-dot{aspect-ratio:1;display:block;width:100%;min-width:0!important;min-height:0!important;max-width:100%;padding:0!important;border:0!important;border-radius:2px!important;background:#d8d9cf!important;cursor:pointer}
+#app .lc .lc-dot.filled{background:#30594c!important}
+#app .lc .lc-dot.today{outline:1px solid #9e8157}
+#app .lc .lc-dot.blank,#app .lc .lc-dot.future{background:transparent!important;pointer-events:none}
+#app .lc .lc-month>span{font-size:10px;color:var(--lc-muted);font-weight:600}
+#app .lc .lc-streak{display:flex;gap:6px;justify-content:space-between;color:var(--lc-muted);font-size:11px;margin-top:2px}
+#app .lc .lc-streak b{color:var(--lc-text)}
+#app .lc .lc-add-card{min-height:160px;display:grid;place-content:center;justify-items:center;gap:7px;border:1px dashed #8fa5bc70;background:#1d2d44a6;color:#d9e5f2;font:600 14px Manrope,system-ui;cursor:pointer}
+#app .lc .lc-add-card span{font-size:28px;color:#9dbfda}
+#app .lc .lc-provider{margin:0;font-size:12px;color:var(--lc-muted)!important;min-height:16px;overflow-wrap:anywhere}
+#app .lc .lc-pills{display:flex;gap:5px;flex-wrap:wrap}
+#app .lc .lc-pill{font-size:10px;padding:5px 8px;border:1px solid #c7cbc6;border-radius:999px;background:#e6e6dc;color:#374e4a!important;white-space:nowrap}
+#app .lc button.lc-pill{cursor:pointer}
+#app .lc .lc-pill.status-1{background:#e3eaf2;color:#345479!important;border-color:#c5d6e7}
+#app .lc .lc-pill.status-2{background:#f2e7cc;color:#705a29!important;border-color:#dfcfaa}
+#app .lc .lc-progress-label{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--lc-muted);font-size:11px}
+#app .lc .lc-progress-label b{font-size:15px;font-weight:700}
+#app .lc .lc-bar{height:6px;background:#d4d9d1;border-radius:99px;overflow:hidden}
+#app .lc .lc-bar i{display:block;height:100%;background:#496b5e;transition:width .2s}
+#app .lc .lc-next{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 0;border-top:1px solid var(--lc-line);cursor:pointer;overflow-wrap:anywhere;font-size:12px}
+#app .lc .lc-next small{display:block;font-size:10px;color:var(--lc-muted)}
+#app .lc .lc-next input{width:20px;height:20px;flex:none;accent-color:var(--lc-green)}
+#app .lc .lc-course-meta{display:flex;gap:5px 12px;flex-wrap:wrap;margin-top:auto;font-size:11px;color:var(--lc-muted)}
+#app .lc .lc-list-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #a4c7ec22;padding:8px 0;color:var(--mut);font-size:12px}
+#app .lc .lc-text-btn{border:0;background:transparent;text-align:left;padding:7px 0;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+#app .lc .lc-arch,#app .lc .lc-completed,#app .lc .lc-legacy{padding:14px;margin-top:12px}
+#app .lc .lc-legacy summary,#app .lc .lc-arch summary{cursor:pointer;min-height:34px;padding:6px 0;color:var(--ink)}
+#app .lc .lc-detail{display:grid;align-content:start;gap:13px;padding:19px 22px;margin:0 0 14px}
+#app .lc .lc-detail h3{font:600 22px/1.15 'Cormorant Garamond',Georgia,serif!important;margin:0}
+#app .lc .lc-detail-nav{display:flex;align-items:center;gap:8px}
+#app .lc .lc-detail-nav>span{flex:1}
+#app .lc .lc-detail-title{display:flex;gap:12px;align-items:center}
+#app .lc .lc-detail-title .lc-emoji{font-size:40px}
+#app .lc .lc-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+#app .lc .lc-detail-stack{display:grid;gap:0;min-width:0}
+#app .lc .lc-field,.lc-dialog .lc-field{display:grid;gap:6px;min-width:0;font-size:13px;color:var(--mut,#b1bed0)}
+#app .lc .lc-field :is(input,textarea,select){width:100%;min-height:38px}
+#app .lc .lc-detail textarea{width:100%;resize:vertical;line-height:1.6;min-height:80px}
+#app .lc .lc-full-cal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+#app .lc .lc-full-cal .lc-dots{gap:3px}
+#app .lc .lc-full-cal .lc-dot{max-width:18px}
+#app .lc .lc-full-cal .lc-dot:not(.filled){background:#91a0b13b!important}
+#app .lc .lc-full-cal .lc-dot.filled{background:#8fd3b6!important}
+#app .lc .lc-full-cal .lc-dot:is(.blank,.future){background:transparent!important}
+#app .lc .lc-full-cal .lc-month>span{color:var(--mut);font-size:12px}
+#app .lc .lc-legend{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px;margin:0}
+#app .lc .lc-legend .lc-dot{width:12px;height:12px}
+#app .lc .lc-legend .lc-dot:not(.filled){background:#91a0b150!important}
+#app .lc .lc-legend .lc-dot.filled{background:#8fd3b6!important}
+#app .lc .lc-mobile-log{display:none}
+#app .lc .lc-sticky-log{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#app .lc .lc-big{min-height:44px;padding:10px 16px}
+#app .lc .lc-log-entry{display:grid;gap:4px;text-align:left;background:#1d2d445c;border:1px solid #a4c7ec26;padding:11px 12px;border-radius:10px;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+#app .lc .lc-log-entry span{font-size:12px;color:var(--mut)}
+#app .lc .lc-order{display:grid;grid-template-columns:24px minmax(0,1fr) 32px 32px;align-items:center;gap:5px}
+#app .lc .lc-order input[type=checkbox]{width:20px;height:20px;accent-color:#8fd3b6}
+#app .lc .lc-order button{height:34px;border:1px solid #a4c7ec29;border-radius:7px;background:#1e3047;color:var(--ink);cursor:pointer;font-size:16px}
+#app .lc .lc-order button:disabled{opacity:.3;cursor:default}
+#app .lc .lc-resource{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #a4c7ec22;padding-bottom:10px}
+#app .lc .lc-resource>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#app .lc .lc-resource small,#app .lc .lc-muted{color:var(--mut);font-size:13px}
+#app .lc :is(.lc-resource,.lc-link-row,.lc-detail) a{color:#9bbce3;overflow-wrap:anywhere}
+#app .lc .lc-link-row{display:grid;gap:6px;overflow-wrap:anywhere}
+#app .lc .lc-photo{width:100%;max-width:320px;max-height:230px;object-fit:contain;border-radius:10px}
+#app .lc .lc-actions{display:flex;gap:8px;flex-wrap:wrap}
+#app .lc .lc-upload{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+#app .lc .lc-upload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.lc-dialog{width:min(480px,calc(100% - 28px));max-height:calc(100dvh - 40px);padding:0;border:1px solid #96b7dc50;border-radius:18px;background:#142035;color:#e7eef5;box-shadow:0 20px 80px #0008;font:14px Manrope,system-ui}
+.lc-dialog::backdrop{background:#0009}
+.lc-dialog form{display:grid;gap:0}
+.lc-dialog .lc-dialog-head,.lc-dialog .lc-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px}
+.lc-dialog .lc-dialog-head h3{font:600 25px 'Cormorant Garamond',Georgia,serif;margin:0}
+.lc-dialog .lc-dialog-body{display:grid;gap:12px;padding:5px 16px 14px}
+.lc-dialog .lc-field :is(input,select){width:100%;box-sizing:border-box;color:#e7eef5;background:#0c1525;border:1px solid #394f75;border-radius:9px;padding:10px;min-height:42px;font:15px Manrope,system-ui}
+.lc-dialog .lc-dialog-foot{border-top:1px solid #394f75;justify-content:flex-end;flex-wrap:wrap}
+.lc-dialog button{background:#1e3047;border:1px solid #8498b655;color:#e7eef5;border-radius:10px;padding:9px 13px;min-height:44px;cursor:pointer;font:600 14px Manrope,system-ui}
+.lc-dialog .lc-dialog-save{background:#42658a;border-color:#9bbce3}
+@media(max-width:1150px){#app .lc .lc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#app .lc .lc-full-cal{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:760px){
+ #app .lc .lc-header{margin:4px 0 14px}
+ #app .lc .lc-mobile-menu{display:block;position:relative}
+ #app .lc .lc-mobile-menu summary{font-size:23px;min-width:44px;min-height:44px;display:grid;place-items:center;cursor:pointer;list-style:none;border:1px solid #a4c7ec38;border-radius:10px}
+ #app .lc .lc-mobile-menu nav{position:absolute;z-index:99;top:48px;left:0;width:min(76vw,280px);max-height:65dvh;overflow:auto;background:#131e30;border:1px solid #394f75;border-radius:12px;padding:10px;box-shadow:0 12px 36px #0008}
+ #app .lc .lc-mobile-menu nav strong{display:block;color:#9bbce3;padding:10px 8px 3px}
+ #app .lc .lc-mobile-menu nav button{display:block;width:100%;text-align:left;padding:10px;background:transparent;color:#e7eef5;border:0}
+ #app .lc .lc-grid,#app .lc .lc-detail-grid{grid-template-columns:minmax(0,1fr)}
+ #app .lc .lc-card{padding:17px;gap:12px}
+ #app .lc .lc-add-card{min-height:88px}
+ #app .lc .lc-wide{display:none}
+ #app .lc .lc-narrow{display:grid;gap:5px}
+ #app .lc .lc-narrow .lc-cal{max-width:265px;gap:12px}
+ #app .lc .lc-narrow .lc-dot{max-width:19px}
+ #app .lc .lc-full-cal{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+ #app .lc .lc-full-cal .lc-dot{max-width:22px}
+ #app .lc .lc-detail{padding:14px 12px}
+ #app .lc .lc-detail-title .lc-emoji{font-size:32px}
+ #app .lc .lc-sticky-log{display:none}
+ #app .lc .lc-mobile-log{display:flex;align-items:center;gap:8px;position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;background:#152136;padding:8px;border:1px solid #394f75;border-radius:12px;box-shadow:0 8px 24px #0007}
+ #app .lc .lc-mobile-log .lc-log{flex:1}
+ #app .lc.lc-detail-view:has(.lc-mobile-log){padding-bottom:70px}
+ #app .lc :is(.lc-card-name,.lc-provider,.lc-streak,.lc-progress-label,.lc-course-meta,.lc-next,.lc-next small,.lc-days,.lc-stat span,.lc-header p,.lc-log-entry span,.lc-field,.lc-resource small,.lc-muted,.lc-pill,.lc-list-row,.lc-text-btn){font-size:15px!important}
+ #app .lc .lc-card .lc-focus input{font-size:16px!important;min-height:44px!important}
+ #app .lc :is(.lc-log,.lc-next,.lc-quiet,.lc-menu summary,.lc-text-btn,.lc-pill,.hb-btn,.lc-order button,.lc-add-card){min-height:44px!important}
+ #app .lc .lc-next input,#app .lc .lc-order input[type=checkbox]{width:44px;height:44px;min-height:44px}
+ #app .lc .lc-order{grid-template-columns:44px minmax(0,1fr) 44px 44px}
+ #app .lc .lc-detail :is(input:not([type=checkbox]),textarea,select),#app .lc .lc-capture input{font-size:16px!important;min-height:44px!important}
+ #app .lc .lc-week{padding:10px}
+ #app .lc .lc-stat{padding:5px 3px;overflow-wrap:anywhere}
+ #app .lc .lc-stat b{font-size:26px}
+ #app .lc .lc-stat span{font-size:13px!important}
+ #app .lc .lc-month>span{font-size:12px}
+}
+
+</style>
 </body></html>
