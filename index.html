@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<style>@layer sohamNew,weekLayout,eventFit,rituRefine,sohamSidebar,responsiveFit,controls,typography;</style>
+<style>@layer havenStandard,sohamNew,weekLayout,eventFit,rituRefine,sohamSidebar,responsiveFit,controls,typography;</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -5452,6 +5452,9 @@ function clearDeletedProfileMetadata(at){
   clearProfileResume();sessionStorage.removeItem('soham.enter.v16');localStorage.setItem('haven.cloudResetSeen',String(at));
  }catch{}
 }
+function boundedCloudRead(promise,ms=15000){
+ let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Firebase network read timed out.')),ms)})]).finally(()=>clearTimeout(timer));
+}
 async function openHostedCloud(){
  if(!window.firebase?.database)throw Error('Firebase did not load. Check your internet and refresh.');
  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
@@ -5461,7 +5464,7 @@ async function openHostedCloud(){
   const wrap=snapshot=>({val:()=>isState?decode(snapshot.val()):snapshot.val(),exists:()=>snapshot.exists()});
   const encode=(key,value)=>value!=null&&key.startsWith('adhdPlannerState/')?JSON.stringify(value):value;
   return {
-   once:async()=>wrap(await raw.once('value')),
+   once:async()=>wrap(await boundedCloudRead(raw.once('value'))),
    set:async(value,expected)=>{
     if(!isState||value==null)return raw.set(value);
     const result=await raw.transaction(current=>{
@@ -5479,7 +5482,7 @@ async function openHostedCloud(){
   };
  }
  // Root reads are denied by the original rules. Read only the two allowed collections.
- const [ss,ps]=await Promise.all([db.ref('adhdPlannerState').once('value'),db.ref('adhdPlannerProfiles').once('value')]);
+ const [ss,ps]=await boundedCloudRead(Promise.all([db.ref('adhdPlannerState').once('value'),db.ref('adhdPlannerProfiles').once('value')]));
  const initialProfiles=[...new Set([...Object.keys(ss.val()||{}),...Object.keys(ps.val()||{})])].filter(isRealProfile);
  const oldStateIndex=ss.val()||{};
  const resetMarker=Number(ps.val()?.__havenReset?.at)||0;
@@ -5531,9 +5534,9 @@ async function restoreHostedConnection(){
 let cloudRecoveryTimer=null,cloudRecoveryDelay=3000;
 function stopCloudRecovery(){clearTimeout(cloudRecoveryTimer);cloudRecoveryTimer=null;cloudRecoveryDelay=3000}
 function scheduleCloudRecovery(){
- if(cloudRecoveryTimer||cloudAuthMissing||cloudReady||!cloudProfileRequested||profileId===GUEST_ID)return;
+ if(cloudRecoveryTimer||cloudAuthMissing||cloudBlocked||!cloudProfileRequested||profileId===GUEST_ID)return;
  const wait=cloudRecoveryDelay;cloudRecoveryDelay=Math.min(wait*2,60000);
- cloudRecoveryTimer=setTimeout(()=>{cloudRecoveryTimer=null;if(!cloudAuthMissing&&!cloudReady&&cloudProfileRequested)cloudResyncNow(false)},wait);
+ cloudRecoveryTimer=setTimeout(()=>{cloudRecoveryTimer=null;if(!cloudAuthMissing&&!cloudBlocked&&cloudProfileRequested)cloudResyncNow(false)},wait);
 }
 async function launchSoham(){
  if(pendingSpace&&!isAuxiliaryProfile(pendingSpace)){confirmProfile(profileId,!explicitSpace);return}
@@ -5565,7 +5568,7 @@ try{ toast('⚠️ Something didn’t load right: '+((e.reason&&e.reason.message
 // Discovery only: never modifies or deletes existing profile data.
 // Profile discovery reads only fresh Firebase keys; browser profile caches are never used.
 function readConnectedProfilesDC(db){
- if(!hostedCloud)throw Error('Connect your private Haven link first.');
+ if(!hostedCloud)throw Error('Firebase is connecting. Please retry.');
  return Promise.allSettled(['adhdPlannerState','adhdPlannerProfiles'].map(path=>db.ref(path).once('value')));
 }
 async function fetchExistingProfilesDC(){
@@ -6003,7 +6006,7 @@ async function initFirebaseAndStart(){
  if(!hostedCloud.initialProfiles?.includes(profileId)&&Number(localStorage.getItem('haven.cloudResetSeen')||0)>0){
   clearProfileResume();cloudProfileRequested=false;welcomeHome();return false;
  }
- const id=profileId;
+ const id=profileId;cloudConnectError='';
  const pending=(async()=>{try{
    if(stateRef)try{stateRef.off()}catch(e){}
    stateRef=plannerDatabase().ref('adhdPlannerState/'+id);fbReady=true;
@@ -6012,7 +6015,7 @@ async function initFirebaseAndStart(){
    const remoteHash=snap.val()?.passcodeHash;
    if(remoteHash){try{localStorage.setItem(pcLocalKey(),remoteHash)}catch(e){};locallyKnownPcHash=remoteHash;if(!hasValidSession()&&!appLocked){appLocked=true;localStorage.removeItem(profileResumeKey);showLockScreen()}}
    else if(locallyKnownPcHash){try{localStorage.removeItem(pcLocalKey())}catch(e){};locallyKnownPcHash=null}
-   await pullInitialState(2);if(profileEntryPending)rememberOpenedProfile();if(cloudReady){stopCloudRecovery();closeFirebaseConnectPopup()}else scheduleCloudRecovery();return cloudReady
+   await pullInitialState(2);if(profileEntryPending)rememberOpenedProfile();if(cloudReady){if(cloudDirty)scheduleCloudRecovery();else stopCloudRecovery();closeFirebaseConnectPopup()}else scheduleCloudRecovery();return cloudReady
   }catch(e){console.error('Firebase profile load failed:',e);cloudConnectError=cloudErrorMessage(e);fbReady=false;cloudReady=false;setSyncPill('Firebase profile load interrupted');updateSavedLabel();if(!appLocked)render();scheduleCloudRecovery();return false}
   finally{cloudProfileLoad=null;if(!cloudReady&&!appLocked)render()}})();
  cloudProfileLoad=pending;return pending
@@ -6087,7 +6090,8 @@ function clearLegacyAfterCloud(){
  }
 }
 function loadCloudState(remote){
- state=normalizeStateArrays({...defaultState(),...remote});restoreCloudEditTracking(state);cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(plannerNow().iso));calMonthOffset=0;restorePomoState();renderUndoToast()
+ const keepDate=cloudReady?dateForDay(selectedDay):null,keepMonth=calMonthOffset;
+ state=normalizeStateArrays({...defaultState(),...remote});restoreCloudEditTracking(state);cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(keepDate||plannerNow().iso));calMonthOffset=keepDate?keepMonth:0;restorePomoState();renderUndoToast()
 }
 function mergeOriginalCloudExtras(target,extras){
  if(target._legacyCloudExtrasMigrated||!extras||!Object.keys(extras).length)return;
@@ -6120,7 +6124,7 @@ async function pullInitialState(retriesLeft){
   if(useLegacy)Object.assign(candidate,legacy);
   if(useLegacy&&adapter&&(!local||(Date.parse(adapter.value.lastSaved)||0)>(Date.parse(local.lastSaved)||0)))adapterMigration={...adapter,id:profileId};
   const before=comparableState(candidate);mergeLegacyData(candidate);mergeOriginalCloudExtras(candidate,hostedCloud?.legacyExtras?.(profileId));
-  loadCloudState(remote||candidate);state=candidate;restorePomoState();cloudReady=true;cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;
+  loadCloudState(remote||candidate);state=candidate;restorePomoState();cloudReady=true;cloudConnectError='';cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;
   cloudRemoteJSON=remote?comparableState(normalizeStateArrays({...defaultState(),...remote})):'';
   lastUndoJSON=JSON.stringify(state);profileHadCloudState=remoteExists;attachRemoteListener();
   if(!remoteExists||comparableState(candidate)!==cloudRemoteJSON||legacyKeys().some(k=>legacyRead(k)!=null)){markCloudChange(false);try{await flushCloud()}catch(e){console.error('Migration not yet saved:',e)}}
@@ -6138,7 +6142,7 @@ function attachRemoteListener(){
   if(cloudDirty||cloudFlight){setSyncPill('Cloud changed · sync pending');if(cloudDirty&&!cloudFlight)pushToFirebase();return}
   if(remote.lastSaved&&cloudRemoteStamp&&remote.lastSaved<cloudRemoteStamp)return;
   loadCloudState(remote);profileHadCloudState=true;setSyncPill('Firebase synced');updateSavedLabel();if(!appLocked)render()
- },err=>{console.error(err);setSyncPill('Firebase connection interrupted');updateSavedLabel()})
+ },err=>{console.error(err);setSyncPill('Firebase interrupted · retrying');updateSavedLabel();scheduleCloudRecovery()})
 }
 function markCloudChange(history=true){
  if(profileId!==GUEST_ID&&!cloudReady){updateSavedLabel();return false}
@@ -6195,8 +6199,9 @@ async function reconcileCloudBeforeSave(remote,manual,ref){
  const remoteTimes=cleanEditTimes(normalized._syncEditTimes);
  const merged=mergeCloudEdits(base,local,other,cloudEditTimes,remoteTimes,Date.parse(state.lastSaved)||0,Date.parse(stamp)||0);
  for(const [k,v] of Object.entries(remoteTimes))cloudEditTimes[k]=Math.max(cloudEditTimes[k]||0,v);
+ const keepDate=dateForDay(selectedDay);
  state=normalizeStateArrays({...defaultState(),...merged.value,_syncEditTimes:{...cloudEditTimes},lastSaved:new Date(Math.max(Date.now(),(Date.parse(stamp)||0)+1,(Date.parse(state.lastSaved)||0)+1)).toISOString()});
- cloudEditSnapshot=comparableState(state);
+ selectedDay=Math.max(1,dayNumberFor(keepDate));cloudEditSnapshot=comparableState(state);
  cloudRemoteStamp=stamp;cloudAck=stamp;cloudRemoteJSON=comparableState(normalized);cloudRevision++;cloudDirty=true;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];
  if(!appLocked)render();
 }
@@ -6211,7 +6216,7 @@ async function flushCloud(manual=false){
   if(!cloudDirty){
    if(!remote&&profileHadCloudState)throw Error('Cloud profile was removed; reopen it.');
    if(remote&&remote.lastSaved!==cloudRemoteStamp){loadCloudState(remote);if(!appLocked)render()}
-   setSyncPill('Firebase synced');updateSavedLabel();closeFirebaseConnectPopup();return true;
+   cloudConnectError='';stopCloudRecovery();setSyncPill('Firebase synced');updateSavedLabel();closeFirebaseConnectPopup();return true;
   }
   await reconcileCloudBeforeSave(remote,manual,ref);
   const revision=cloudRevision,copy=structuredClone(state);normalizeStateArrays(copy);
@@ -6219,8 +6224,8 @@ async function flushCloud(manual=false){
   await ref.set(copy,cloudRemoteStamp);if(ref!==stateRef)throw Error('Profile changed during saving.');
   cloudAck=copy.lastSaved;cloudRemoteStamp=copy.lastSaved;cloudRemoteJSON=comparableState(copy);profileHadCloudState=true;
   if(revision===cloudRevision)cloudDirty=false;
-  clearLegacyAfterCloud();setSyncPill(cloudDirty?'Changes pending':'Firebase synced');updateSavedLabel();closeFirebaseConnectPopup();return true
- }catch(e){setSyncPill(cloudDirty?'Cloud save failed · unsaved':'Cloud sync interrupted');updateSavedLabel();if(!checkMissingFirebaseAuth()&&!appLocked&&cloudProfileRequested)showFirebaseConnectPopup(false);throw e}
+  clearLegacyAfterCloud();cloudConnectError='';stopCloudRecovery();setSyncPill(cloudDirty?'Changes pending':'Firebase synced');updateSavedLabel();closeFirebaseConnectPopup();return true
+ }catch(e){setSyncPill(cloudDirty?'Unsaved · retrying Firebase':'Firebase interrupted · retrying');updateSavedLabel();scheduleCloudRecovery();if(!checkMissingFirebaseAuth()&&!appLocked&&cloudProfileRequested)showFirebaseConnectPopup(false);throw e}
  finally{cloudFlight=null}})();
  return cloudFlight
 }
@@ -8082,8 +8087,8 @@ function eventSheet(i,d=day()){
  $('evEdit').onclick=()=>{close();openParallelEditor(a.id)}
 }
 function home(){
- const menu=`<div class="todaytabs mergeNav" role="group" aria-label="Chakra views">${[['day','Plan My Day'],['routine','Habits & Routines'],['brain','Brain Dump']].map(([k,name])=>`<button aria-pressed="${panel===k}" class="${panel===k?'on':''}" onclick="Pr.view('${k}')">${name}</button>`).join('')}</div>`
- return renderMantraLine()+menu+(panel==='day'?PMD.render():panel==='routine'?HB.page():panel==='brain'?`<div class="prline"><button class="btn secondary" onclick="Pr.suggestions()">Choose tasks for my day</button></div>${renderBrainDump('today')}${listTasks()}`:`<div class="prline small"><span>${dayNames[state.picks?.[day()]?.after??recommend(dayInputs(day()))]} day</span><button class="btn secondary" onclick="pickDay()">Pick my day</button></div><div class="routineOnly">${renderToday()}${choreExtras()}</div>`)
+ const menu=`<div class="todaytabs mergeNav haven-group-tabs" style="--haven-tabs:3" role="group" aria-label="Chakra views">${[['day','Plan My Day'],['routine','Habits & Routines'],['brain','Brain Dump']].map(([k,name])=>`<button aria-pressed="${panel===k}" class="${panel===k?'on':''}" onclick="Pr.view('${k}')">${name}</button>`).join('')}</div>`
+ return renderMantraLine()+menu+(panel==='day'?PMD.render():panel==='routine'?HB.page():panel==='brain'?`${renderBrainDump('today')}${listTasks()}`:`<div class="prline small"><span>${dayNames[state.picks?.[day()]?.after??recommend(dayInputs(day()))]} day</span><button class="btn secondary" onclick="pickDay()">Pick my day</button></div><div class="routineOnly">${renderToday()}${choreExtras()}</div>`)
 }
 function view(k){panel=k;todaySubpage=k==='brain'?'brain':'plan';render()}
 
@@ -8280,7 +8285,7 @@ function fields(t){
 }
 function listTasks(){
  const tasks=data().tasks.filter(x=>!x.done).sort((a,b)=>a.rank-b.rank)
- return `<details class="card pr planner-task-section"><summary>Planner tasks · ${tasks.length}</summary>
+ return `<details class="card pr planner-task-section" data-haven-section="planner-tasks" open><summary>Planner tasks · ${tasks.length}</summary>
  <div class="planner-task-cards">${tasks.map(t=>`<article class="planner-task-card">
  <strong>${esc(t.name)}</strong>
  <div class="small">${info(t)}</div>
@@ -10364,7 +10369,7 @@ function render(){
  const counts={business:L('pipeline').filter(l=>!['Won','Lost'].includes(l.stage)).length,clients:L('clients').filter(c=>c.status==='Active').length,projects:L('projects').filter(p=>!isDone(p)).length,money:L('invoices').filter(late).length}
  const body=k==='clients'?clients():k==='projects'?(ui.detail&&P(ui.detail)?detail(P(ui.detail)):projects()):k==='money'?moneyPage():business()
  return `<div class="hb ar${ui.collapsed?' is-collapsed':''}" data-page="${k}">
- <nav class="todaytabs sthiraTabs haven-mobile-subtabs ar-mobile-tabs" aria-label="Artha">${PAGES.map(([pk,l])=>`<button type="button" class="${pk===k?'on':''}" aria-pressed="${pk===k}" ${pk===k?'aria-current="page"':''} onclick="AR.go('${pk}')"><span>${l}</span></button>`).join('')}</nav>
+ <nav class="todaytabs sthiraTabs haven-mobile-subtabs ar-mobile-tabs haven-group-tabs" style="--haven-tabs:4" aria-label="Artha">${PAGES.map(([pk,l])=>`<button type="button" class="${pk===k?'on':''}" aria-pressed="${pk===k}" ${pk===k?'aria-current="page"':''} onclick="AR.go('${pk}')"><span>${l}</span></button>`).join('')}</nav>
  <nav class="ar-nav hb-card" aria-label="Artha pages"><div class="ar-navhead"><span class="hb-kicker">Artha</span><button type="button" class="ar-col" onclick="AR.collapse()" aria-label="${ui.collapsed?'Expand':'Collapse'} Artha menu" title="${ui.collapsed?'Expand':'Collapse'}">${ui.collapsed?'»':'«'}</button></div>
  ${PAGES.map(([pk,l,ic])=>`<button type="button" class="ar-nb" ${pk===k?'aria-current="page"':''} onclick="AR.go('${pk}')" title="${l}">${icon(ic,17)}<span class="ar-nl">${l}</span>${counts[pk]?`<em class="${pk==='money'?'warn':''}">${counts[pk]}</em>`:''}</button>`).join('')}</nav>
  <div class="ar-main">${body}</div></div>`
@@ -10892,7 +10897,7 @@ function editDlg(type,what){
  d.addEventListener('close',()=>{d.remove();window.render()})
  document.body.append(d);d.showModal()
 }
-function coreTabs(){return `<nav class="todaytabs core-tabs" aria-label="Core">${[['dashboard','core','Dashboard'],['reset','reset','Reset Rituals'],['sankshepa','sankshepa','Sankshepa']].map(([n,k,l])=>`<button type="button" class="${currentNest===n?'on':''}" aria-pressed="${currentNest===n}" onclick="openRoute('${n}','${k}')">${l}</button>`).join('')}</nav>`}
+function coreTabs(){return `<nav class="todaytabs core-tabs haven-group-tabs" style="--haven-tabs:3" aria-label="Core">${[['dashboard','core','Dashboard'],['reset','reset','Reset Rituals'],['sankshepa','sankshepa','Sankshepa']].map(([n,k,l])=>`<button type="button" class="${currentNest===n?'on':''}" aria-pressed="${currentNest===n}" onclick="openRoute('${n}','${k}')">${l}</button>`).join('')}</nav>`}
 /* ---------- actions ---------- */
 const cur=()=>ui.run?{type:ui.run.type,p:period(ui.run.type,ui.run.off)}:{type:ui.type,p:period(ui.type,ui.offset)}
 return {page,coreTabs,summary,
@@ -10937,7 +10942,7 @@ const sections={
 }
 const sectionIndex={dashboard:0,arogya:0,business:0,learning:0}
 function sectionNav(){
- return `<nav class="todaytabs sthiraTabs" aria-label="${NESTS.find(x=>x.k===currentNest).label}">${sections[currentNest].map((label,i)=>`<button class="${sectionIndex[currentNest]===i?'on':''}" aria-pressed="${sectionIndex[currentNest]===i}" onclick="sectionIndex[currentNest]=${i};render()"><span>${label}</span></button>`).join('')}</nav>`
+ return `<nav class="todaytabs sthiraTabs haven-group-tabs" style="--haven-tabs:${sections[currentNest].length}" aria-label="${NESTS.find(x=>x.k===currentNest).label}">${sections[currentNest].map((label,i)=>`<button class="${sectionIndex[currentNest]===i?'on':''}" aria-pressed="${sectionIndex[currentNest]===i}" onclick="sectionIndex[currentNest]=${i};render()"><span>${label}</span></button>`).join('')}</nav>`
 }
 let currentNest = "dashboard";
 let openSheetId = null;
@@ -12807,7 +12812,7 @@ function saveNote(v){ getCheckin(selectedDay).note = v; saveQuiet(); }
 const BD_TYPES = [["career","💼 Career"],["family","👪 Family"],["call","📞 Call"],["email","📧 Correspond"],["todo","✅ Action"],["learn","📚 Study"],["lookup","🔍 Explore"]];
 const BD_PRIORITIES = [["red","🔴 Do Now","Needs attention first"],["yellow","🟡 Handle Soon","Being worked on or awaiting action"],["green","🟢 Schedule","Plan a time for this"],["grey","⚪ Defer","Not a priority right now"]];
 const BD_TYPE_COLOR = {call:"#477c9b",email:"#b07959",todo:"#956078",learn:"#b4875a",lookup:"#6a7c8a"};
-const BD_COLOR = {red:"#B86748", yellow:"#C4A354", green:"#956078", grey:"#82796F"};
+const BD_COLOR = {red:"#B86748", yellow:"#C4A354", green:"#5ad3b6", grey:"#82796F"};
 let bdDraftType = "todo", bdDraftPriority = "yellow", bdFilter = "All", bdDraftText = "";
 let bdPullSelection = new Set();
 // The add-item draft (text, type, priority) is read from these module-level vars, not the DOM,
@@ -12954,12 +12959,12 @@ ${previousPendingItems.map(it=>`<div class="previous-pending-item">
 ${BD_TYPES.map(([id,l])=>`<button class="chip ${bdDraftType===id?'on':''}" onclick="setBdType('${id}')">${l}</button>`).join("")}
 </div>
 <div class="row" style="margin-top:7px;gap:6px">
-${BD_PRIORITIES.map(([id,l,desc])=>`<button class="pchip ${bdDraftPriority===id?'on':''}" style="--pc:${BD_COLOR[id]}" title="${desc}" onclick="setBdPriority('${id}')"><span class="dot"></span>${l}</button>`).join("")}
+${BD_PRIORITIES.map(([id,l,desc])=>`<button class="pchip ${bdDraftPriority===id?'on':''}" style="--pc:${BD_COLOR[id]}" title="${desc}" onclick="setBdPriority('${id}')"><span class="dot"></span>${l.replace(/^\S+\s/,'')}</button>`).join("")}
 </div>
 </div>
 <div class="row" style="margin-top:14px;gap:6px">
 <button class="chip ${bdFilter==='All'?'on':''}" onclick="bdFilter='All';render()">Everything (${all.length})</button>
-${BD_PRIORITIES.map(([id,l,desc])=>`<button class="pchip ${bdFilter===id?'on':''}" style="--pc:${BD_COLOR[id]}" title="${desc}" onclick="bdFilter='${id}';render()"><span class="dot"></span>${l} (${all.filter(x=>x.priority===id).length})</button>`).join("")}
+${BD_PRIORITIES.map(([id,l,desc])=>`<button class="pchip ${bdFilter===id?'on':''}" style="--pc:${BD_COLOR[id]}" title="${desc}" onclick="bdFilter='${id}';render()"><span class="dot"></span>${l.replace(/^\S+\s/,'')} (${all.filter(x=>x.priority===id).length})</button>`).join("")}
 </div>
 <div style="margin-top:6px">
 ${BD_PRIORITIES.filter(([id])=>bdFilter==='All'||bdFilter===id).map(([pid,plabel])=>{
@@ -14519,7 +14524,7 @@ return `<section class="card vow-card"><div class="vow-card-tools"><input class=
 const d=i+1,date=addDaysISO(v.startDate,i),status=v.missed[d]?'missed':v.done[d]?'kept':'unmarked';
 return `<button class="sankalp-day ${v.done[d]?'done':''} ${v.missed[d]?'missed':''} ${d===relative?'today':''}" ${date>todayISO()?'disabled':''} aria-label="${escapeHtml(v.text)} · day ${d} · ${date} · ${status}" aria-pressed="${status!=='unmarked'}" title="${niceDate(date)} · ${status}" onclick="vowDayTap(event,'${v.id}',${d})" ondblclick="event.preventDefault()"><span>${d}</span></button>`;
 }).join('')}</div>${renderVowHistory(v)}</section>`;
-}).join('')||'<section class="card"></section>'}</div>`;
+}).join('')||''}</div>`;
 }
 /* ---- journal & gratitude ---- */
 function getJournal(n){ state.journal=state.journal||{}; return state.journal[dayKey(n)] = state.journal[dayKey(n)] || {entry:"", g1:"",g2:"",g3:""}; }
@@ -14682,8 +14687,8 @@ else if(journalTab==="journal") body = renderJournalEntry();
 else if(journalTab==="checkin") body = renderCheckinDropdown();
 else { journalTab="journal"; body = renderJournalEntry(); }
 return `
-<nav class="todaytabs sthiraTabs" aria-label="Sthira">
-${tabs.map(([k,ic,l])=>`<button class="${journalTab===k?'on':''}" aria-pressed="${journalTab===k}" onclick="journalTab='${k}';render()">${ic}<span>${l}</span></button>`).join("")}
+<nav class="todaytabs sthiraTabs haven-group-tabs" style="--haven-tabs:3" aria-label="Sthira">
+${tabs.map(([k,ic,l])=>`<button class="${journalTab===k?'on':''}" aria-pressed="${journalTab===k}" onclick="journalTab='${k}';render()"><span>${l}</span></button>`).join("")}
 </nav>
 ${body}`;
 }
@@ -14987,10 +14992,29 @@ if(sectionIndex.learning===3)return mobileNav+LC.hobbies()
 return mobileNav+LC.page()
 }
 
-let lastPaintedRoute='',routeScrollPositions=new Map();
+let lastPaintedRoute='',routeScrollPositions=new Map(),routeExpandedSections=new Map(),viewOwner=null;
+function sectionEntries(root){
+ const counts=new Map(),out=[];
+ for(const el of root?.querySelectorAll('details')||[]){
+  if(el.matches('[class*="menu"],[class*="Menu"],[class*="dropdown"],[class*="Dropdown"],[ontoggle],[data-panel],[data-arsec]'))continue;
+  const summary=el.querySelector('summary');if(!summary)continue;
+  const base=el.dataset.havenSection||el.id||el.dataset.arsec||(summary.textContent||'').trim().replace(/\s*[·(]\s*\d+\)?\s*$/,'').replace(/\b\d+\b/g,'#').replace(/\s+/g,' ');
+  if(!base)continue;const count=(counts.get(base)||0)+1;counts.set(base,count);out.push([base+'|'+count,el]);
+ }return out;
+}
+function captureExpanded(root,route){
+ const saved=routeExpandedSections.get(route)||new Map();
+ for(const [key,el] of sectionEntries(root))saved.set(key,el.open);
+ routeExpandedSections.set(route,saved);
+}
+function restoreExpanded(root,route){
+ const saved=routeExpandedSections.get(route);if(!saved)return;
+ for(const [key,el] of sectionEntries(root))if(saved.has(key)&&el.open!==saved.get(key))el.open=saved.get(key);
+}
 function render(){
 const route=routeKey(),scrollBefore=Number(window.scrollY??document.scrollingElement?.scrollTop??0)||0;
-if(lastPaintedRoute)routeScrollPositions.set(lastPaintedRoute,scrollBefore);
+if(viewOwner!==profileId){viewOwner=profileId;lastPaintedRoute='';routeScrollPositions.clear();routeExpandedSections.clear()}
+if(lastPaintedRoute){routeScrollPositions.set(lastPaintedRoute,scrollBefore);captureExpanded(document.getElementById('app'),lastPaintedRoute)}
 const targetScroll=lastPaintedRoute===route?scrollBefore:(routeScrollPositions.get(route)||0);
 const weekFocus=document.activeElement?.closest('.weekStrip') && document.activeElement.matches(':focus-visible') ? document.activeElement : null
 selectedDay=Math.max(1,selectedDay);
@@ -15000,12 +15024,12 @@ if(appLocked) return; // hold off touching the page while the lock screen is up
 if(profileId!==GUEST_ID&&!cloudReady){
  dismissPlannerReminder();updateSavedLabel();
  if(cloudAuthSubmitting)return;
- const waiting=cloudConnecting||cloudProfileLoad||(!cloudConnectError&&!hostedCloud);
+ const waiting=cloudConnecting||!cloudConnectError;
  const title=waiting?'Opening your space…':'Cloud connection interrupted';
- const detail=waiting?'Connecting automatically to your private cloud.':cloudConnectError||'Check your connection and try again.';
+ const detail=waiting?'Connecting to Firebase and loading your saved profile.':(cloudConnectError||'Check your connection.')+' Haven will retry automatically.';
  const actions=waiting?'':'<button class="btn" onclick="showFirebaseConnectPopup(true)">Retry connection</button>';
  document.getElementById('app').innerHTML='<section class="card haven-connect-card"><h3>'+escapeHtml(title)+'</h3><p class="small">'+escapeHtml(detail)+'</p>'+actions+'</section>';
- if(!waiting)showFirebaseConnectPopup(false);
+ lastPaintedRoute='';
  return;
 }
 applyAccessibility();
@@ -15039,6 +15063,7 @@ else if(currentNest==="reset") app.innerHTML = safeRender(RR.page, "Reset Ritual
 if(currentNest==="dashboard") app.insertAdjacentHTML("afterbegin",RR.coreTabs());
 const noStrip=currentNest==="dashboard"||currentNest==="sankshepa"||currentNest==="reset"||currentNest==="business"&&[1,2].includes(sectionIndex.business)||currentNest==="today"&&Pr.kit.panel()!=='brain'&&!(Pr.kit.panel()==='routine'&&HB.tab==='routine')||currentNest==="learning"&&[2,3].includes(sectionIndex.learning);
 app.insertAdjacentHTML("afterbegin",(noStrip?"":renderDaySelector())+renderPageSanctuary());
+restoreExpanded(app,route);
 try{PMD.after(pmdKeep)}catch(e){console.warn(e)}
 queueMicrotask(plannerReminderTick)
 const weekRow=app.querySelector('.weekDays')
@@ -17714,6 +17739,43 @@ html body main#app#app#app[data-nest="learning"] .todaytabs[aria-label="Vidya"]{
  .lc-dialog form{max-height:calc(100dvh - 24px)}
  .lc-module-dialog{width:calc(100% - 18px)}
  .lc-dialog .lc-field textarea{font-size:16px}
+}
+</style>
+
+<style id="haven-v58-corrections">
+@layer havenStandard{
+ html body,html body *:not(svg):not(svg *),html body svg text{font-family:Manrope,system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important}
+ html body #sohamBanner .sky .identity b,html body .personalHome .arrival .nameplate{font-family:Michroma,system-ui,sans-serif!important;font-weight:700!important}
+ html body #sohamBanner .nav-words,html body #desktopPageRail button,html body #desktopSubpages button{font-style:normal!important;letter-spacing:normal!important}
+ main#app .haven-group-tabs{display:grid!important;grid-template-columns:repeat(var(--haven-tabs),minmax(0,1fr))!important;gap:7px!important;align-items:stretch!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+ main#app .haven-group-tabs button{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;min-width:0!important;width:100%!important;min-height:44px!important;padding:7px 4px!important;font-size:clamp(11px,2.8vw,14px)!important;font-weight:500!important;letter-spacing:normal!important;font-style:normal!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.3!important}
+ main#app .haven-group-tabs button span{font-size:inherit!important;font-style:normal!important;letter-spacing:normal!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ main#app .haven-group-tabs button svg{display:none!important}
+ @media(min-width:701px){main#app .haven-group-tabs.haven-mobile-subtabs,main#app .haven-group-tabs.core-tabs{display:none!important}}
+ main#app .planner-task-section{width:100%!important;max-width:none!important}
+ main#app .planner-task-cards{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))!important;gap:10px!important;align-items:stretch!important}
+ main#app .planner-task-card{width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important}
+ main#app .planner-task-card strong{overflow-wrap:anywhere!important}
+ main#app .planner-task-card .plan-task-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ main#app .planner-task-card .plan-task-actions button{width:100%!important;min-width:0!important;min-height:44px!important;padding:5px 3px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ main#app .planner-task-card .plan-task-actions button:first-child{grid-column:1/-1}
+ main#app .sankalp-intro .new-vow-form{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;gap:10px!important;align-items:end!important}
+ main#app .new-vow-form>*,main#app .new-vow-form label,main#app .new-vow-form input{min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important}
+ main#app .new-vow-form :is(#sankalpNewText,button){grid-column:1/-1!important}
+ main#app .new-vow-form input{min-height:44px!important}
+ main#app .new-vow-form input[type=date]{display:block!important;-webkit-appearance:none!important}
+ main#app .haven-connect-card{width:100%!important;max-width:760px!important;box-sizing:border-box!important}
+ main#app :is(h1,h2,h3,h4,.pmd-range,.pmd-kicker,.hb-kicker,.lc-header,.nt-header){letter-spacing:normal!important}
+ @media(min-width:701px) and (max-width:1024px){main#app .planner-task-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+ @media(max-width:700px){
+  main#app .haven-group-tabs{gap:5px!important}
+  main#app .planner-task-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  main#app .planner-task-card{padding:9px!important;gap:6px!important}
+  main#app .planner-task-card strong{font-size:14px!important}
+  main#app .planner-task-card .small{font-size:12px!important}
+  main#app .planner-task-card .plan-task-actions button{font-size:11px!important}
+  #sohamBanner #nestNav.bottomNav .nav-words{font-size:clamp(9px,2.5vw,11px)!important}
+ }
 }
 </style>
 </body></html>
