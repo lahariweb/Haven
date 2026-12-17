@@ -5583,19 +5583,25 @@ characters that aren't safe in a Firebase key / localStorage key, it never folds
 function sanitizeProfileId(s){ return (s||"guest").replace(/[^a-zA-Z0-9]+/g,"_").replace(/^_+|_+$/g,"") || "guest"; }
 let profileIdWasRemembered = !!localStorage.getItem("soham_profileId_fresh_20261105");
 const PREF_SPACE='soham.preferred.v16', TEST_SPACE='soham.test.v16'
-function preferredSpace(){return localStorage.getItem(PREF_SPACE)||'Lahari'}
+function preferredSpace(){return localStorage.getItem(PREF_SPACE)||(localStorage.getItem('soham_profileId_fresh_20261105')!=='guest'&&localStorage.getItem('soham_profileId_fresh_20261105'))||'Lahari'}
 const explicitSpace=sessionStorage.getItem('soham.enter.v16')
 const profileResumeKey='soham.profileResume.v46'
 const PROFILE_RESUME_MS=2*60*60*1000;
 let profileEntryPending=false;
 function resumedProfile(){
  try{
-  const session=JSON.parse(localStorage.getItem(profileResumeKey)||'null')
-  if(typeof session?.id==='string'&&session.id!=='guest'&&Number.isFinite(session.expires)&&session.expires>Date.now())return session.id;
+  const oldKey='soham.profileResume.v23';
+  const current=localStorage.getItem(profileResumeKey),old=localStorage.getItem(oldKey);
+  const session=JSON.parse(current||old||'null');
+  localStorage.removeItem(oldKey);
+  if(typeof session?.id==='string'&&session.id!=='guest'&&Number.isFinite(session.expires)&&session.expires>Date.now()&&session.expires<=Date.now()+PROFILE_RESUME_MS){
+   if(!current)localStorage.setItem(profileResumeKey,JSON.stringify(session));
+   return session.id;
+  }
   localStorage.removeItem(profileResumeKey);return null;
  }catch{return null}
 }
-function clearProfileResume(){try{localStorage.removeItem(profileResumeKey)}catch{}}
+function clearProfileResume(){try{localStorage.removeItem(profileResumeKey);localStorage.removeItem('soham.profileResume.v23')}catch{}}
 function rememberOpenedProfile(){
  if(profileId===GUEST_ID||appLocked||!cloudReady||!hostedCloud)return false;
  try{
@@ -5650,16 +5656,30 @@ s[k] = [];
 });
 return s;
 }
-function loadState(){
-const defaults = defaultState();
-try{
-const raw = localStorage.getItem(storageKey());
-if(raw){
-const loaded = Object.assign({}, defaults, JSON.parse(raw));
-return normalizeStateArrays(loaded);
+function readSoham41Snapshot(id=profileId){
+ if(id==='guest')return null;
+ try{
+  const enc=encodeURIComponent(String(id)).replace(/[!'()*~.]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase()).replace(/%/g,'~');
+  const key='sohamLocalDB:state/'+enc,head=JSON.parse(localStorage.getItem(key)||'null');
+  if(!head||!Number.isInteger(head.n)||head.n<1||head.n>1000||typeof head.rev!=='string')return null;
+  const chunks=[],keys=[key];
+  for(let i=0;i<head.n;i++){
+   const k=key+'/c/'+i,row=JSON.parse(localStorage.getItem(k)||'null');
+   if(!row||row.r!==head.rev||typeof row.s!=='string')return null;
+   chunks.push(row.s);keys.push(k);
+  }
+  const value=JSON.parse(chunks.join(''));
+  if(!value||typeof value!=='object'||Array.isArray(value)||!value.days||!value.settings||Object.hasOwn(value,'__proto__'))return null;
+  return {value,keys,key,rev:head.rev};
+ }catch{return null}
 }
-}catch(e){}
-return defaults;
+function loadState(){
+ const defaults=defaultState();
+ let local=null;
+ try{const raw=localStorage.getItem(storageKey());if(raw){const v=JSON.parse(raw);if(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.hasOwn(v,'__proto__'))local=v}}catch{}
+ const adapter=readSoham41Snapshot();
+ const newer=adapter&&(!local||(Date.parse(adapter.value.lastSaved)||0)>(Date.parse(local.lastSaved)||0))?adapter.value:local;
+ return normalizeStateArrays({...defaults,...(newer||{})});
 }
 state=loadState();
 
@@ -5679,7 +5699,7 @@ let fbReady = false, stateRef = null, lastPushedJSON = "", syncTimer = null;
 let profileHadCloudState = false;
 const cloudConfigKey='soham.cloudConfig.v23'
 const cloudOwnerKey='soham.cloudOwner.v23'
-let hostedCloud=null,cloudConnectPromise=null,cloudConnecting=false,cloudConnectError="",cloudProfileRequested=false,cloudProfileLoad=null;
+let hostedCloud=null,cloudConnectPromise=null,cloudConnecting=false,cloudConnectError="",cloudProfileRequested=false,cloudProfileLoad=null,cloudAuthMissing=false,cloudAuthSubmitting=false;
 function plannerDatabase(){if(!hostedCloud)throw Error('Connect your private Firebase account first.');return hostedCloud.database}
 function haveSharedStorage(){return !!hostedCloud}
 function readHostedConfig(){
@@ -5735,7 +5755,7 @@ async function openHostedCloud(config,credentials){
  // Verify access to this account’s private namespace before enabling writes.
  await dbSDK.get(dbSDK.ref(db,base))
  localStorage.setItem(cloudOwnerKey,owner)
- return {database:{ref:nativeRef},signOut:()=>authSDK.signOut(auth),moveProfile:async(oldId,newId,expected)=>{
+ return {database:{ref:nativeRef},isSignedIn:()=>!!auth.currentUser,signOut:()=>authSDK.signOut(auth),moveProfile:async(oldId,newId,expected)=>{
    const result=await dbSDK.runTransaction(dbSDK.ref(db,base),root=>{
     if(!root)return;
     const states=root.adhdPlannerState||{},meta=root.adhdPlannerProfiles||{};
@@ -5750,14 +5770,14 @@ async function openHostedCloud(config,credentials){
 function cloudErrorMessage(error){
  const code=String(error?.code||'');
  if(/invalid-credential|wrong-password|user-not-found/.test(code))return 'Firebase sign-in failed. Use the email and password registered in your Firebase project.';
- if(code.includes('email-already-in-use'))return 'This email is already registered. Choose Sign in & sync instead.';
+ if(code.includes('email-already-in-use'))return 'This email is already registered. Choose Sign in instead.';
  if(code.includes('weak-password'))return 'Choose a stronger password for your Firebase account.';
  if(code.includes('operation-not-allowed'))return 'Enable Email/Password in Firebase Authentication for this project.';
  if((code+' '+error?.message).toLowerCase().includes('permission'))return 'Firebase access denied. Check the private database rules for your authenticated user.';
  if(code.includes('network')||navigator.onLine===false)return 'Network unavailable. Check your internet and retry.';
  return error?.message||'Firebase connection could not be established.';
 }
-function refreshConnectionView(){updateSavedLabel();if(cloudProfileRequested&&!appLocked&&!cloudReady&&!document.getElementById('profileOverlay'))render()}
+function refreshConnectionView(){updateSavedLabel();if(cloudAuthSubmitting)return;if(cloudProfileRequested&&!appLocked&&!cloudReady&&!document.getElementById('profileOverlay'))render()}
 async function restoreHostedConnection(credentials=null,config=readHostedConfig()||firebaseConfig){
  if(hostedCloud&&!credentials)return hostedCloud;
  if(cloudConnectPromise){if(!credentials)return cloudConnectPromise;await cloudConnectPromise.catch(()=>{})}
@@ -5765,8 +5785,8 @@ async function restoreHostedConnection(credentials=null,config=readHostedConfig(
  cloudConnecting=true;cloudConnectError='';setSyncPill('Connecting to Firebase…');refreshConnectionView();
  const promise=(async()=>{try{
   const connection=await openHostedCloud(config,credentials);
-  if(!connection){cloudConnectError='No Firebase sign-in found. A planner profile name alone cannot authenticate cloud storage.';setSyncPill('Firebase sign-in needed');return null}
-  hostedCloud=connection;try{localStorage.setItem(cloudConfigKey,JSON.stringify(config))}catch(e){console.warn('Config not persisted',e)}
+  if(!connection){cloudAuthMissing=true;cloudConnectError='';setSyncPill('Sign in to Haven');return null}
+  hostedCloud=connection;cloudAuthMissing=false;try{localStorage.setItem(cloudConfigKey,JSON.stringify(config))}catch(e){console.warn('Config not persisted',e)}
   setSyncPill('Firebase connected · loading');return connection
  }catch(e){cloudConnectError=cloudErrorMessage(e);console.error('Firebase connection failed:',e);setSyncPill('Firebase connection failed');return null}
  finally{cloudConnecting=false;cloudConnectPromise=null;refreshConnectionView()}})();
@@ -5776,44 +5796,81 @@ async function connectHostedCloud(event){
  event.preventDefault();
  const form=event.currentTarget,status=form.querySelector('[role="status"]'),button=event.submitter||form.querySelector('button[type="submit"]'),create=button?.value==='create';
  if(create&&!await uiConfirm('Create a Firebase Authentication account in the configured project? Use the same account on every device.'))return;
- button.disabled=true;status.textContent='Connecting to Firebase…';
+ button.disabled=true;cloudAuthSubmitting=true;status.textContent=create?'Creating account…':'Signing in…';
  try{
-  const f=new FormData(form),config=JSON.parse(f.get('config')),url=new URL(config.databaseURL);
+  const f=new FormData(form),config=f.has('config')?JSON.parse(f.get('config')):readHostedConfig()||firebaseConfig,url=new URL(config.databaseURL);
   if(url.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(url.hostname)||url.pathname!=='/'||url.search||url.hash||url.username||url.password||!config.apiKey||!config.projectId)throw Error('Paste a valid Firebase configuration, including databaseURL.');
   const connection=await restoreHostedConnection({email:f.get('email'),password:f.get('password'),create},config);
   if(!connection)throw Error(cloudConnectError||'Sign in to Firebase.');
-  closeAccountPanel();cloudProfileRequested=true;profileEntryPending=true;
-  await initFirebaseAndStart();
+  cloudAuthSubmitting=false;closeFirebaseConnectPopup();closeAccountPanel();cloudProfileRequested=true;profileEntryPending=true;
+  if(cloudReady&&cloudDirty){if(stateRef)stateRef.off();stateRef=plannerDatabase().ref('adhdPlannerState/'+profileId);fbReady=true;attachRemoteListener();await flushCloud()}else await initFirebaseAndStart();
   if(profileEntryPending)rememberOpenedProfile();
-  if(cloudReady)toast('Firebase connected · profile loaded');else toast('Firebase connected. Retry Sync now if the profile does not load.',true)
+  if(cloudReady){closeFirebaseConnectPopup();toast('Firebase connected · profile loaded')}else showFirebaseConnectPopup(true)
  }catch(error){status.textContent=cloudErrorMessage(error);button.disabled=false}
+ finally{cloudAuthSubmitting=false}
 }
 async function disconnectHostedCloud(){
  if(!hostedCloud)return;
  if(cloudDirty){acctMsg('Save pending changes before disconnecting.',true);return}
  try{await hostedCloud.signOut();clearProfileResume();endSession();localStorage.removeItem(cloudConfigKey);sessionStorage.removeItem('soham.enter.v16');location.reload()}catch{acctMsg('Could not sign out of Firebase. Try again.',true)}
 }
+let cloudRecoveryTimer=null,cloudRecoveryDelay=3000;
+function stopCloudRecovery(){clearTimeout(cloudRecoveryTimer);cloudRecoveryTimer=null;cloudRecoveryDelay=3000}
+function scheduleCloudRecovery(){
+ if(cloudRecoveryTimer||cloudAuthMissing||cloudReady||!cloudProfileRequested||profileId===GUEST_ID)return;
+ const wait=cloudRecoveryDelay;cloudRecoveryDelay=Math.min(wait*2,60000);
+ cloudRecoveryTimer=setTimeout(()=>{cloudRecoveryTimer=null;if(!cloudAuthMissing&&!cloudReady&&cloudProfileRequested)cloudResyncNow(false)},wait);
+}
 function launchSoham(){
- if(pendingSpace)confirmProfile(profileId,!explicitSpace);else welcomeHome();
+ if(pendingSpace){confirmProfile(profileId,!explicitSpace);return}
+ welcomeHome();
  if(profileId!==GUEST_ID)restoreHostedConnection().then(connection=>{
   if(connection&&cloudProfileRequested&&!cloudReady)return initFirebaseAndStart();
   if(cloudProfileRequested&&!appLocked&&!cloudReady)render()
  })
 }
 
+function havenLoginForm(advanced=false){
+ const config=readHostedConfig()||firebaseConfig;
+ const rules=escapeHtml(JSON.stringify({rules:{soham:{users:{"$uid":{".read":"auth != null && auth.uid === $uid",".write":"auth != null && auth.uid === $uid"}}}}},null,2));
+ return `<form class="cloudSetup" onsubmit="connectHostedCloud(event)">
+ <label>Username (email)<input name="email" type="email" autocomplete="username" required></label>
+ <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+ <button type="submit" class="btn">Connect</button>
+ <p class="small" role="status"></p>
+ ${advanced?`<details class="cloud-config"><summary>Advanced connection settings</summary><label>Firebase web app configuration (JSON)<textarea name="config" rows="4" required>${escapeHtml(JSON.stringify(config,null,2))}</textarea></label><p class="small">Enable Email/Password in Firebase Authentication and restrict access to the authenticated owner.</p><pre class="cloudRules">${rules}</pre></details>`:''}
+ </form>`;
+}
+function closeFirebaseConnectPopup(){document.getElementById('firebaseConnectOverlay')?.remove()}
+const firebasePromptDayKey='haven.firebasePromptDay.v50';
+function firebasePromptDay(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function allowAutomaticFirebasePrompt(){
+ try{if(localStorage.getItem(firebasePromptDayKey)===firebasePromptDay())return false;localStorage.setItem(firebasePromptDayKey,firebasePromptDay());return true}catch{return !firebasePromptShownInMemory}
+}
+let firebasePromptShownInMemory=false;
+function showFirebaseConnectPopup(force=false){
+ if(profileId===GUEST_ID||appLocked||cloudAuthSubmitting||(!force&&document.getElementById('profileOverlay')))return;
+ const existing=document.getElementById('firebaseConnectOverlay');
+ const mode=cloudAuthMissing?'login':'retry';
+ if(existing?.dataset.mode===mode)return;
+ if(!force&&(mode!=='login'||!allowAutomaticFirebasePrompt()))return;
+ if(!force)firebasePromptShownInMemory=true;
+ closeFirebaseConnectPopup();closeAccountPanel();
+ const el=document.createElement('div');el.id='firebaseConnectOverlay';el.className='pc-overlay';el.dataset.mode=mode;
+ el.innerHTML=`<div class="pc-box" role="dialog" aria-modal="true" aria-label="Connect Firebase">
+ <h3>Connect to Firebase</h3>
+ <p class="small">${mode==='login'?'Sign in to access your cloud planner and sync across devices.':escapeHtml(cloudConnectError||'Cloud sync was interrupted. Reconnect to continue syncing.')}</p>
+ ${mode==='login'?havenLoginForm(false):'<button class="btn" onclick="retryFirebasePopup()">Reconnect</button>'}
+ <button class="btn secondary" onclick="closeFirebaseConnectPopup()">Not now</button>
+ </div>`;
+ document.body.appendChild(el);setTimeout(()=>el.querySelector('input,button')?.focus(),0);
+}
+async function retryFirebasePopup(){closeFirebaseConnectPopup();await cloudResyncNow(false);if(!cloudReady||cloudDirty)showFirebaseConnectPopup(false)}
 function renderHostedCloudSetup(){
- if(profileId===GUEST_ID)return '<p class="small">Guest is a temporary testing space. Use a personal profile for Firebase storage.</p>'
- if(hostedCloud)return '<details><summary>Cross-device sync settings</summary><p class="small">This profile checks Firebase every 15 minutes while Haven is open. All planner data, including Ritu, Laya and intimacy, is stored in your private Firebase profile.</p><button class="btn secondary" onclick="disconnectHostedCloud()">Disconnect this device</button></details>'
- 
- const rules=escapeHtml(JSON.stringify({rules:{soham:{users:{"$uid":{".read":"auth != null && auth.uid === $uid",".write":"auth != null && auth.uid === $uid"}}}}},null,2))
- return `<details open><summary>Connect Firebase — one-time sign-in</summary>
- <p class="small">Sign in once on each device using your Firebase account. After opening your profile, Haven skips the welcome screen on that device for two hours. A profile name alone cannot securely authenticate cloud storage.</p>
- <button type="button" class="btn secondary" onclick="cloudResyncNow(true)">Retry existing session</button><details><summary>Firebase setup and private rules</summary><p class="small">Enable Email/Password in Firebase Authentication and create your own user. Only allow the authenticated user to access their private database records.</p><pre class="cloudRules">${rules}</pre></details>
- <form class="cloudSetup" onsubmit="connectHostedCloud(event)">
- <details class="cloud-config"><summary>Firebase project configuration</summary><label>Firebase web app configuration (JSON)<textarea name="config" rows="4" required placeholder='{"apiKey":"…","projectId":"…","databaseURL":"…"}'>${escapeHtml(readHostedConfig()?JSON.stringify(readHostedConfig(),null,2):JSON.stringify(firebaseConfig,null,2))}</textarea></label></details>
- <label>Firebase email<input name="email" type="email" autocomplete="username" required></label>
- <label>Firebase password<input name="password" type="password" autocomplete="current-password" required></label>
- <button type="submit" class="btn">Sign in &amp; sync</button><button type="submit" value="create" class="btn secondary">Create sync account</button><p class="small" role="status"></p></form></details>`
+ if(profileId===GUEST_ID)return '<p class="small">Guest is temporary.</p>';
+ if(hostedCloud)return '<details><summary>Automatic cloud sync</summary><p class="small">Haven saves changes immediately, receives live updates, and checks your private cloud every five minutes while open. It also checks on reconnect and when reopened. If older Soham records are missing, import a backup from that version.</p><button class="btn secondary" onclick="disconnectHostedCloud()">Sign out of this device</button></details>';
+ if(cloudConnecting||cloudProfileLoad)return '<p class="small" role="status">Restoring your cloud connection…</p>';
+ return '<button class="btn secondary" onclick="showFirebaseConnectPopup(true)">Connect Firebase</button>';
 }
 function ensureFirebaseInit(){
 if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -6219,8 +6276,8 @@ state = loadState();
 resetSyncSession();
 if(profileId!==GUEST_ID&&!cloudReady){clearInterval(pomo.timer);pomo.timer=null;dismissPlannerReminder()}
 if(appLocked) showLockScreen();
-if(!hostedCloud||profileId===GUEST_ID){if(!appLocked)render();}
-else if(!appLocked){document.getElementById('app').innerHTML='<section class="card">Loading your Firebase profile…</section>';}
+if(profileId===GUEST_ID){if(!appLocked)render();initFirebaseAndStart();return}
+if(!appLocked)document.getElementById('app').innerHTML='<section class="card haven-connect-card" role="status">Opening your space…</section>';
 initFirebaseAndStart();
 }
 function setSyncPill(text){ const el=document.getElementById('syncPill'); if(el){el.textContent=text;el.style.display='inline-block'} }
@@ -6283,7 +6340,7 @@ async function initFirebaseAndStart(){
  if(profileId===GUEST_ID){fbReady=false;stateRef=null;setSyncPill('Guest · temporary');updateSavedLabel();return false}
  if(cloudProfileLoad)return cloudProfileLoad;
  if(cloudReady&&fbReady&&stateRef)return true;
- if(!hostedCloud){const connection=await restoreHostedConnection();if(!connection){fbReady=false;stateRef=null;setSyncPill('Firebase sign-in needed');updateSavedLabel();if(!appLocked)render();return false}}
+ if(!hostedCloud){const connection=await restoreHostedConnection();if(!connection){fbReady=false;stateRef=null;setSyncPill(cloudAuthMissing?'Sign in to Haven':'Cloud connection interrupted');updateSavedLabel();if(!appLocked)render();scheduleCloudRecovery();return false}}
  if(cloudProfileLoad)return cloudProfileLoad;
  const id=profileId;
  const pending=(async()=>{try{
@@ -6294,9 +6351,9 @@ async function initFirebaseAndStart(){
    const remoteHash=snap.val()?.passcodeHash;
    if(remoteHash){try{localStorage.setItem(pcLocalKey(),remoteHash)}catch(e){};locallyKnownPcHash=remoteHash;if(!hasValidSession()&&!appLocked){appLocked=true;localStorage.removeItem(profileResumeKey);showLockScreen()}}
    else if(locallyKnownPcHash){try{localStorage.removeItem(pcLocalKey())}catch(e){};locallyKnownPcHash=null}
-   await pullInitialState(2);if(profileEntryPending)rememberOpenedProfile();return cloudReady
-  }catch(e){console.error('Firebase profile load failed:',e);cloudConnectError=cloudErrorMessage(e);fbReady=false;cloudReady=false;setSyncPill('Firebase profile load failed');updateSavedLabel();if(!appLocked)render();return false}
-  finally{cloudProfileLoad=null}})();
+   await pullInitialState(2);if(profileEntryPending)rememberOpenedProfile();if(cloudReady){stopCloudRecovery();closeFirebaseConnectPopup()}else scheduleCloudRecovery();return cloudReady
+  }catch(e){console.error('Firebase profile load failed:',e);cloudConnectError=cloudErrorMessage(e);fbReady=false;cloudReady=false;setSyncPill('Firebase profile load interrupted');updateSavedLabel();if(!appLocked)render();scheduleCloudRecovery();return false}
+  finally{cloudProfileLoad=null;if(!cloudReady&&!appLocked)render()}})();
  cloudProfileLoad=pending;return pending
 }
 
@@ -6322,20 +6379,63 @@ function mergeLegacyData(target,base=storageKey()){
  if(!target.pomoTimer){const old=legacyRead('sohamPomo_fresh_20261105_'+profileId);if(old)target.pomoTimer=old}
  return target;
 }
-let cloudDirty=false,cloudReady=false,cloudAck=null,cloudFlight=null,cloudRevision=0,cloudRemoteStamp=null,cloudRemoteJSON='',syncingPlanner=false,cloudBlocked=false;
-function comparableState(value){const {lastSaved,...rest}=value||{};return JSON.stringify(rest)}
-function resetSyncSession(){cloudDirty=false;cloudReady=false;cloudAck=null;cloudRemoteStamp=null;cloudRemoteJSON='';cloudBlocked=false;cloudRevision=0;lastUndoJSON=JSON.stringify(state)}
-function clearLegacyAfterCloud(){if(profileId===GUEST_ID)return;for(const k of legacyKeys())try{localStorage.removeItem(k)}catch(e){}}
+let cloudDirty=false,cloudReady=false,cloudAck=null,cloudFlight=null,cloudRevision=0,cloudRemoteStamp=null,cloudRemoteJSON='',syncingPlanner=false,cloudBlocked=false,adapterMigration=null;
+let cloudEditSnapshot='{}',cloudEditTimes={},lastLocalEditTime=0;
+function comparableState(value){const {lastSaved,_syncEditTimes,...rest}=value||{};return JSON.stringify(rest)}
+function syncPath(path){return '/'+path.map(x=>String(x).replace(/~/g,'~0').replace(/\//g,'~1')).join('/')}
+function cleanEditTimes(value){
+ const out={};for(const [k,v] of Object.entries(value||{}))if(k.startsWith('/')&&Number.isFinite(v)&&v>=0)out[k]=v;return out;
+}
+function isRecordArray(a){return Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length}
+function stampChangedFields(before,after,clock,path=[]){
+ if(JSON.stringify(before)===JSON.stringify(after))return;
+ const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ if(plain(before)&&plain(after)){
+  for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(!['__proto__','constructor','prototype'].includes(k))stampChangedFields(before[k],after[k],clock,path.concat(k));return;
+ }
+ if(isRecordArray(before)&&isRecordArray(after)){
+  const b=new Map(before.map(x=>[x.id,x])),a=new Map(after.map(x=>[x.id,x]));
+  for(const id of new Set([...b.keys(),...a.keys()]))stampChangedFields(b.get(id),a.get(id),clock,path.concat('@'+id));
+  if(JSON.stringify(before.map(x=>x.id))!==JSON.stringify(after.map(x=>x.id)))cloudEditTimes[syncPath(path.concat('@order'))]=clock;
+  return;
+ }
+ cloudEditTimes[syncPath(path)]=clock;
+}
+function recordCloudEdit(){
+ const current=comparableState(state),clock=Math.max(Date.now(),lastLocalEditTime+1);
+ if(current!==cloudEditSnapshot){stampChangedFields(JSON.parse(cloudEditSnapshot),JSON.parse(current),clock);lastLocalEditTime=clock;cloudEditSnapshot=current}
+ state._syncEditTimes={...cloudEditTimes};
+}
+function restoreCloudEditTracking(value){
+ cloudEditTimes=cleanEditTimes(value?._syncEditTimes);cloudEditSnapshot=comparableState(value);lastLocalEditTime=0;
+}
+function editTimeAt(times,path,fallback){
+ const key=syncPath(path);let t=0,found=false;
+ for(const [k,v] of Object.entries(times||{}))if(k===key||k.startsWith(key+'/')||key.startsWith(k+'/')){t=Math.max(t,v);found=true}
+ return found?t:fallback;
+}
+function resetSyncSession(){restoreCloudEditTracking(state);adapterMigration=null;cloudDirty=false;cloudReady=false;cloudAck=null;cloudRemoteStamp=null;cloudRemoteJSON='';cloudBlocked=false;cloudRevision=0;lastUndoJSON=JSON.stringify(state)}
+function clearLegacyAfterCloud(){
+ if(profileId===GUEST_ID)return;
+ for(const k of legacyKeys())try{localStorage.removeItem(k)}catch(e){}
+ const saved=adapterMigration;
+ if(saved&&saved.id===profileId){
+  try{const head=legacyRead(saved.key);if(head?.rev===saved.rev)for(const k of saved.keys)localStorage.removeItem(k)}catch{}
+  adapterMigration=null;
+ }
+}
 function loadCloudState(remote){
- state=normalizeStateArrays({...defaultState(),...remote});cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(plannerNow().iso));calMonthOffset=0;restorePomoState();renderUndoToast()
+ state=normalizeStateArrays({...defaultState(),...remote});restoreCloudEditTracking(state);cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(plannerNow().iso));calMonthOffset=0;restorePomoState();renderUndoToast()
 }
 async function pullInitialState(retriesLeft){
  const ref=stateRef;
  try {
   const remote=(await ref.once('value')).val();if(ref!==stateRef)return;
-  const legacy=loadState(),localExists=!!legacyRead(storageKey()),remoteExists=!!remote;
+  const adapter=readSoham41Snapshot(),local=legacyRead(storageKey()),legacy=loadState(),localExists=!!local||!!adapter,remoteExists=!!remote;
   const candidate=remoteExists?normalizeStateArrays({...defaultState(),...remote}):legacy;
-  if(localExists&&(!remoteExists||legacy.lastSaved&&legacy.lastSaved>remote.lastSaved))Object.assign(candidate,legacy);
+  const useLegacy=localExists&&(!remoteExists||(Date.parse(legacy.lastSaved)||0)>(Date.parse(remote.lastSaved)||0));
+  if(useLegacy)Object.assign(candidate,legacy);
+  if(useLegacy&&adapter&&(!local||(Date.parse(adapter.value.lastSaved)||0)>(Date.parse(local.lastSaved)||0)))adapterMigration={...adapter,id:profileId};
   const before=comparableState(candidate);mergeLegacyData(candidate);
   loadCloudState(remote||candidate);state=candidate;restorePomoState();cloudReady=true;cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;
   cloudRemoteJSON=remote?comparableState(normalizeStateArrays({...defaultState(),...remote})):'';
@@ -6352,14 +6452,14 @@ function attachRemoteListener(){
   const remote=snap.val();
   if(!remote){if(profileHadCloudState&&!cloudDirty&&!cloudFlight){cloudReady=false;setSyncPill('Profile removed · reopen profile')}return}
   if(remote.lastSaved===cloudRemoteStamp||JSON.stringify(remote)===lastPushedJSON)return;
-  if(cloudDirty||cloudFlight){setSyncPill('Cloud changed · sync pending');return}
+  if(cloudDirty||cloudFlight){setSyncPill('Cloud changed · sync pending');if(cloudDirty&&!cloudFlight)pushToFirebase();return}
   if(remote.lastSaved&&cloudRemoteStamp&&remote.lastSaved<cloudRemoteStamp)return;
   loadCloudState(remote);profileHadCloudState=true;setSyncPill('Firebase synced');updateSavedLabel();if(!appLocked)render()
- },err=>{console.error(err);setSyncPill('Firebase connection error')})
+ },err=>{console.error(err);setSyncPill('Firebase connection interrupted');updateSavedLabel()})
 }
 function markCloudChange(history=true){
  if(profileId!==GUEST_ID&&!cloudReady){updateSavedLabel();return false}
- if(history)recordUnsnapshottedChange();
+ recordCloudEdit();if(history)recordUnsnapshottedChange();
  const previous=Date.parse(state.lastSaved)||0;state.lastSaved=new Date(Math.max(Date.now(),previous+1)).toISOString();
  cloudDirty=true;cloudRevision++;lastUndoJSON=JSON.stringify(state);updateSavedLabel()
 }
@@ -6367,32 +6467,96 @@ function pushToFirebase(){
  if(!hostedCloud||!fbReady||!stateRef||!cloudReady||cloudBlocked){setSyncPill(profileId===GUEST_ID?'Guest · temporary':'Unsaved · connect Firebase');return}
  clearTimeout(syncTimer);syncTimer=setTimeout(()=>flushCloud().catch(e=>console.error('Auto sync:',e)),400)
 }
-async function flushCloud(){
+function mergeCloudEdits(base,local,remote,localTimes={},remoteTimes={},localFallback=0,remoteFallback=0){
+ const conflicts=[];
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ function merge(b,l,r,path){
+  if(same(l,r))return l;
+  if(same(l,b))return r;
+  if(same(r,b))return l;
+  if(plain(l)&&plain(r)&&(plain(b)||b===undefined)){
+   const result={};for(const k of new Set([...Object.keys(b||{}),...Object.keys(l),...Object.keys(r)])){
+    if(['__proto__','constructor','prototype'].includes(k))continue;
+    const v=merge(b?.[k],l[k],r[k],path.concat(k));if(v!==undefined)result[k]=v;
+   }return result;
+  }
+  if(isRecordArray(l)&&isRecordArray(r)&&(isRecordArray(b)||b===undefined)){
+   const bm=new Map((b||[]).map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x]));
+   const localOrder=editTimeAt(localTimes,path.concat('@order'),localFallback),remoteOrder=editTimeAt(remoteTimes,path.concat('@order'),remoteFallback);
+   const order=localOrder>remoteOrder?[...lm.keys(),...rm.keys()]:[...rm.keys(),...lm.keys()];
+   const out=[];for(const id of new Set(order)){const v=merge(bm.get(id),lm.get(id),rm.get(id),path.concat('@'+id));if(v!==undefined)out.push(v)}return out;
+  }
+  if(Array.isArray(l)&&Array.isArray(r)&&(Array.isArray(b)||b===undefined)){
+   const original=b||[];
+   if(original.every((v,i)=>same(v,l[i])&&same(v,r[i]))){
+    const extra=l.slice(original.length),other=r.slice(original.length);
+    // If two devices appended different records with the same ID, keep both pending rather than duplicate.
+    const collision=extra.some(a=>a&&typeof a==='object'&&a.id!=null&&other.some(x=>x?.id===a.id&&!same(a,x)));
+    if(!collision)return [...original,...other,...extra.filter(a=>!other.some(x=>same(a,x)))];
+   }
+  }
+  conflicts.push(path.join('.')||'profile');return editTimeAt(localTimes,path,localFallback)>editTimeAt(remoteTimes,path,remoteFallback)?l:r;
+ }
+ return {value:merge(base,local,remote,[]),conflicts};
+}
+async function reconcileCloudBeforeSave(remote,manual,ref){
+ if(ref!==stateRef)throw Error('Profile changed during sync.');
+ if(!remote&&profileHadCloudState)throw Error('Cloud profile was removed; reopen it before saving.');
+ const stamp=remote?.lastSaved||null;
+ if(stamp===cloudRemoteStamp)return;
+ if(!remote)throw Error('Cloud profile changed; reload before saving.');
+ const normalized=normalizeStateArrays({...defaultState(),...remote});
+ const base=cloudRemoteJSON?JSON.parse(cloudRemoteJSON):{};
+ const local=JSON.parse(comparableState(state)),other=JSON.parse(comparableState(normalized));
+ const remoteTimes=cleanEditTimes(normalized._syncEditTimes);
+ const merged=mergeCloudEdits(base,local,other,cloudEditTimes,remoteTimes,Date.parse(state.lastSaved)||0,Date.parse(stamp)||0);
+ for(const [k,v] of Object.entries(remoteTimes))cloudEditTimes[k]=Math.max(cloudEditTimes[k]||0,v);
+ state=normalizeStateArrays({...defaultState(),...merged.value,_syncEditTimes:{...cloudEditTimes},lastSaved:new Date(Math.max(Date.now(),(Date.parse(stamp)||0)+1,(Date.parse(state.lastSaved)||0)+1)).toISOString()});
+ cloudEditSnapshot=comparableState(state);
+ cloudRemoteStamp=stamp;cloudAck=stamp;cloudRemoteJSON=comparableState(normalized);cloudRevision++;cloudDirty=true;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];
+ if(!appLocked)render();
+}
+async function flushCloud(manual=false){
  clearTimeout(syncTimer);
  if(!hostedCloud||!fbReady||!stateRef||!cloudReady||cloudBlocked)throw Error('Firebase is not connected or has not finished loading.');
- if(cloudFlight){await cloudFlight;if(cloudDirty)return flushCloud();return true}
- if(!cloudDirty){const snapshot=await stateRef.once('value');const remote=snapshot.val();if(!remote||remote.lastSaved!==cloudRemoteStamp)throw Error('Cloud profile changed; use Sync now before saving.');return true;}
- const ref=stateRef,revision=cloudRevision,copy=structuredClone(state);normalizeStateArrays(copy);
- const json=JSON.stringify(copy);lastPushedJSON=json;setSyncPill('Saving to Firebase…');
+ if(cloudFlight){await cloudFlight;if(cloudDirty)return flushCloud(manual);return true}
+ const ref=stateRef;setSyncPill('Checking Firebase…');
  cloudFlight=(async()=>{try{
+  const remote=(await ref.once('value')).val();
+  if(ref!==stateRef)throw Error('Profile changed during sync.');
+  if(!cloudDirty){
+   if(!remote&&profileHadCloudState)throw Error('Cloud profile was removed; reopen it.');
+   if(remote&&remote.lastSaved!==cloudRemoteStamp){loadCloudState(remote);if(!appLocked)render()}
+   setSyncPill('Firebase synced');updateSavedLabel();closeFirebaseConnectPopup();return true;
+  }
+  await reconcileCloudBeforeSave(remote,manual,ref);
+  const revision=cloudRevision,copy=structuredClone(state);normalizeStateArrays(copy);
+  lastPushedJSON=JSON.stringify(copy);setSyncPill('Saving to Firebase…');
   await ref.set(copy,cloudRemoteStamp);if(ref!==stateRef)throw Error('Profile changed during saving.');
   cloudAck=copy.lastSaved;cloudRemoteStamp=copy.lastSaved;cloudRemoteJSON=comparableState(copy);profileHadCloudState=true;
   if(revision===cloudRevision)cloudDirty=false;
-  clearLegacyAfterCloud();setSyncPill(cloudDirty?'Changes pending':'Firebase synced');updateSavedLabel();return true
- }catch(e){cloudDirty=true;setSyncPill('Cloud save failed · unsaved');updateSavedLabel();throw e}
+  clearLegacyAfterCloud();setSyncPill(cloudDirty?'Changes pending':'Firebase synced');updateSavedLabel();closeFirebaseConnectPopup();return true
+ }catch(e){setSyncPill(cloudDirty?'Cloud save failed · unsaved':'Cloud sync interrupted');updateSavedLabel();if(!checkMissingFirebaseAuth()&&!appLocked&&cloudProfileRequested)showFirebaseConnectPopup(false);throw e}
  finally{cloudFlight=null}})();
  return cloudFlight
 }
+function checkMissingFirebaseAuth(){
+ if(hostedCloud?.isSignedIn&&!hostedCloud.isSignedIn()){
+  if(stateRef)try{stateRef.off()}catch{}
+  hostedCloud=null;fbReady=false;cloudAuthMissing=true;setSyncPill('Sign in to Haven');showFirebaseConnectPopup(false);return true;
+ }
+ return false;
+}
 async function cloudResyncNow(manual){
+ if(checkMissingFirebaseAuth())return;
  if(profileId===GUEST_ID){if(manual)acctMsg('Guest is temporary. Enter a personal profile to sync.',true);return}
- if(!hostedCloud||!fbReady||!stateRef||!cloudReady){if(!manual&&!cloudProfileRequested)return;const ok=await initFirebaseAndStart();if(!ok&&manual){await openAccountPanel();acctMsg(cloudConnectError||'Sign in to Firebase to load your profile.',true)}else if(ok&&manual){await openAccountPanel();acctMsg('Connected and loaded ✓',false)}return}
+ if(!hostedCloud||!fbReady||!stateRef||!cloudReady){if(!manual&&(!cloudProfileRequested||cloudAuthMissing||cloudAuthSubmitting))return;const ok=await initFirebaseAndStart();if(!ok&&manual){if(document.getElementById('acctOverlay')){await openAccountPanel();acctMsg(cloudConnectError||'Sign in to Haven to load your profile.',true)}}else if(ok&&manual){await openAccountPanel();acctMsg('Connected and loaded ✓',false)}return}
  if(syncingPlanner||cloudBlocked)return;syncingPlanner=true;
  try{
-  if(cloudDirty||cloudFlight)await flushCloud();
-  const remote=(await stateRef.once('value')).val();
-  if(remote&&!cloudDirty&&remote.lastSaved!==cloudRemoteStamp){loadCloudState(remote);if(!appLocked)render()}
-  setSyncPill('Firebase synced');updateSavedLabel();if(manual)acctMsg('Synced with Firebase ✓',false)
- }catch(e){console.error('Sync failed:',e);setSyncPill('Cloud sync failed · unsaved');if(manual)acctMsg('Sync failed. Keep the app open and retry.',true)}
+  await flushCloud(manual);
+  if(manual)acctMsg(cloudDirty?'New changes pending; will sync automatically.':'Synced with Firebase ✓',false)
+ }catch(e){console.error('Sync failed:',e);if(manual)acctMsg(e.message||'Sync failed. Keep the app open and retry.',true)}
  finally{syncingPlanner=false}
 }
 // Planner records are never written to browser storage in V42.
@@ -6401,7 +6565,7 @@ function save(){if(profileId!==GUEST_ID&&!cloudReady){toast('Connect Firebase be
 function saveQuiet(){if(profileId!==GUEST_ID&&!cloudReady)return;markCloudChange();pushToFirebase()}
 async function manualSaveHeader(){
  if(profileId===GUEST_ID){toast('Guest is temporary. Enter your Firebase profile to save.',true);return false}
- if(!hostedCloud||!cloudReady){toast('Connect Firebase and wait for the profile to load before saving.',true);return false}
+ if(!hostedCloud||!cloudReady){showFirebaseConnectPopup(true);return false}
  const btn=document.getElementById('saveBtnHeader'),old=btn?.innerHTML;
  if(btn){btn.disabled=true;btn.innerHTML='⏳'}
  try{if(comparableState(state)!==cloudRemoteJSON&&!cloudDirty)markCloudChange();await flushCloud();if(cloudDirty)await flushCloud();if(cloudDirty)throw Error('More changes are pending.');toast('Saved to Firebase ✓');return true}
@@ -14923,9 +15087,13 @@ const prWeekLeft=prTop!=null&&prevGrid.classList.contains('weekGrid')?prevGrid.s
 if(appLocked) return; // hold off touching the page while the lock screen is up
 if(profileId!==GUEST_ID&&!cloudReady){
  dismissPlannerReminder();updateSavedLabel();
- const title=cloudConnecting||cloudProfileLoad?'Connecting to Firebase':hostedCloud?'Load your Firebase profile':'Connect your Firebase account';
- const detail=cloudConnectError||(cloudConnecting||cloudProfileLoad?'Please wait while Haven restores your profile.':'Your Haven profile name is remembered. Sign into Firebase once to sync it securely across devices.');
- document.getElementById('app').innerHTML='<section class="card haven-connect-card"><h3>'+escapeHtml(title)+'</h3><p class="small">'+escapeHtml(detail)+'</p><div class="haven-connect-actions"><button class="btn" onclick="openAccountPanel()">Account &amp; sync</button><button class="btn secondary" onclick="cloudResyncNow(true)">Retry connection</button></div></section>';
+ if(cloudAuthSubmitting)return;
+ const waiting=cloudConnecting||cloudProfileLoad||(!cloudAuthMissing&&!cloudConnectError&&!hostedCloud);
+ const title=waiting?'Opening your space…':cloudAuthMissing?'Sign in to Haven':'Unable to load your space';
+ const detail=waiting?'Connecting automatically to your private cloud.':cloudAuthMissing?'Use your Haven account to access the same planner on every device.':cloudConnectError||'Check your connection and try again.';
+ const actions=waiting?'':'<button class="btn" onclick="showFirebaseConnectPopup(true)">Connect Firebase</button>';
+ document.getElementById('app').innerHTML='<section class="card haven-connect-card"><h3>'+escapeHtml(title)+'</h3><p class="small">'+escapeHtml(detail)+'</p>'+actions+'</section>';
+ if(!waiting)showFirebaseConnectPopup(false);
  return;
 }
 applyAccessibility();
@@ -15298,9 +15466,12 @@ async function renameProfileFromSettings(){
 }
 
 launchSoham()
-setInterval(()=>cloudResyncNow(false), 15*60*1000);
+const CLOUD_SYNC_INTERVAL_MS=5*60*1000;
+setInterval(()=>cloudResyncNow(false), CLOUD_SYNC_INTERVAL_MS);
 window.addEventListener('online',()=>{if(cloudProfileRequested)cloudResyncNow(false)})
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudProfileRequested)cloudResyncNow(false)})
+window.addEventListener('pageshow',()=>{if(cloudProfileRequested)cloudResyncNow(false)});
+window.addEventListener('focus',()=>{if(cloudProfileRequested)cloudResyncNow(false)});
 if(profileId===GUEST_ID||cloudReady)restorePomoState(); // restore after secure profile data loads
 
 // V3: explicit globally accessible scroll handler for the activity-strip arrows.
