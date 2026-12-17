@@ -10002,8 +10002,8 @@ const SOHAM_GROUPS=[
  {g:'arogya',label:'Vita',sub:'Health & Wellbeing',icon:'leaf',pages:[['arogya','ritu','Ritu'],['arogya','laya','Laya'],['arogya','workouts','Workouts'],['arogya','meals','Meals']]},
  {g:'journal',label:'Sthira',sub:'Personal Growth',icon:'lamp',pages:[['journal','sankalp','Vows'],['journal','journal','Reflections'],['journal','keepsakes','Keepsakes']]},
  {g:'business',label:'Artha',sub:'Business & Wealth',icon:'coin',pages:[['business','business','Business'],['business','clients','Clients'],['business','projects','Projects'],['business','money','Money']]},
- {g:'learning',label:'Vidya',sub:'Knowledge & Development',icon:'book',pages:[['learning','career','Career'],['learning','learn','Learning'],['learning','notes','Notes']]}]
-const ROUTE_INDEX={arogya:['ritu','laya','workouts','meals'],business:['business','clients','projects','money'],learning:['career','learn','notes']}
+ {g:'learning',label:'Vidya',sub:'Knowledge & Development',icon:'book',pages:[['learning','career','Career'],['learning','learn','Learning'],['learning','notes','Notes'],['learning','hobbies','Hobbies']]}]
+const ROUTE_INDEX={arogya:['ritu','laya','workouts','meals'],business:['business','clients','projects','money'],learning:['career','learn','notes','hobbies']}
 function routeKey(){
  if(currentNest==='dashboard')return 'dashboard:core'
  if(currentNest==='sankshepa')return 'sankshepa:sankshepa'
@@ -10293,7 +10293,7 @@ const PAGES=[['business','Business','briefcase'],['clients','Clients','people'],
 const KCOLS=[['todo','To Do'],['doing','In Progress'],['review','Under Review'],['blocked','Blocked'],['done','Completed']]
 const PRIOS=['Low','Medium','High','Critical']
 const COVERS=['linear-gradient(135deg,#1d3253,#3b5f92 60%,#8fb5dc)','linear-gradient(135deg,#16313a,#2f6b6a 55%,#8fd3b6)','linear-gradient(135deg,#271f3f,#5a4a8a 55%,#b9a6e6)','linear-gradient(135deg,#2e2416,#7a5f2e 55%,#d7bf8c)','linear-gradient(135deg,#2f1c26,#7a4258 55%,#c98a9b)','linear-gradient(160deg,#0f1a2c,#24406a 50%,#d7bf8c)','radial-gradient(circle at 30% 20%,#8fb5dc55,transparent 40%),linear-gradient(135deg,#101a2c,#2b4a73)','radial-gradient(circle at 70% 30%,#b9a6e655,transparent 45%),linear-gradient(135deg,#141a2e,#3b3560)']
-let ui={detail:null,ptab:'overview',client:null,drawer:false,pf:'all',ps:'due',cf:'all',cq:'',open:{}}
+let ui={detail:null,ptab:'overview',client:null,pf:'all',ps:'due',cf:'all',cq:'',open:{}}
 ui.collapsed=state.uiPrefs?.arthaCollapsed??(innerWidth>700&&innerWidth<=1100)
 const today=()=>todayISO()
 const shift=(d,n)=>addDaysISO(d,n)
@@ -10363,15 +10363,13 @@ function render(){
  if(k==='projects')record()
  const counts={business:L('pipeline').filter(l=>!['Won','Lost'].includes(l.stage)).length,clients:L('clients').filter(c=>c.status==='Active').length,projects:L('projects').filter(p=>!isDone(p)).length,money:L('invoices').filter(late).length}
  const body=k==='clients'?clients():k==='projects'?(ui.detail&&P(ui.detail)?detail(P(ui.detail)):projects()):k==='money'?moneyPage():business()
- const cur=PAGES.find(x=>x[0]===k)
- return `<div class="hb ar${ui.collapsed?' is-collapsed':''}${ui.drawer?' drawer-open':''}" data-page="${k}">
- <button type="button" class="ar-menubtn" onclick="AR.drawer(true)" aria-label="Open Artha menu" aria-expanded="${ui.drawer}"><span aria-hidden="true">☰</span> Artha <b>· ${cur[1]}</b></button>
- <div class="ar-scrim" onclick="AR.drawer(false)" aria-hidden="true"></div>
- <nav class="ar-nav hb-card" aria-label="Artha pages"><div class="ar-navhead"><span class="hb-kicker">Artha</span><button type="button" class="ar-col" onclick="AR.collapse()" aria-label="${ui.collapsed?'Expand':'Collapse'} Artha menu" title="${ui.collapsed?'Expand':'Collapse'}">${ui.collapsed?'»':'«'}</button><button type="button" class="ar-x" onclick="AR.drawer(false)" aria-label="Close menu">✕</button></div>
+ return `<div class="hb ar${ui.collapsed?' is-collapsed':''}" data-page="${k}">
+ <nav class="todaytabs sthiraTabs haven-mobile-subtabs ar-mobile-tabs" aria-label="Artha">${PAGES.map(([pk,l])=>`<button type="button" class="${pk===k?'on':''}" aria-pressed="${pk===k}" ${pk===k?'aria-current="page"':''} onclick="AR.go('${pk}')"><span>${l}</span></button>`).join('')}</nav>
+ <nav class="ar-nav hb-card" aria-label="Artha pages"><div class="ar-navhead"><span class="hb-kicker">Artha</span><button type="button" class="ar-col" onclick="AR.collapse()" aria-label="${ui.collapsed?'Expand':'Collapse'} Artha menu" title="${ui.collapsed?'Expand':'Collapse'}">${ui.collapsed?'»':'«'}</button></div>
  ${PAGES.map(([pk,l,ic])=>`<button type="button" class="ar-nb" ${pk===k?'aria-current="page"':''} onclick="AR.go('${pk}')" title="${l}">${icon(ic,17)}<span class="ar-nl">${l}</span>${counts[pk]?`<em class="${pk==='money'?'warn':''}">${counts[pk]}</em>`:''}</button>`).join('')}</nav>
  <div class="ar-main">${body}</div></div>`
 }
-function go(k){ui.drawer=false;$('arDrawer')?.remove();if(k!=='projects')ui.detail=null;if(k!=='clients')ui.client=null;openRoute('business',k)}
+function go(k){if(k!=='projects')ui.detail=null;if(k!=='clients')ui.client=null;openRoute('business',k)}
 /* ============================= BUSINESS ============================= */
 function monthTotals(m){
  const inv=L('invoices').filter(i=>paid(i)&&(i.paidAt||i.date||'').slice(0,7)===m).reduce((s,i)=>s+num(i.amount),0)
@@ -10612,7 +10610,6 @@ function reschedule(p,t,due){
 }
 const api={
  render,go,close,rerender(){render2()},
- drawer(v){ui.drawer=v;$('arDrawer')?.remove();if(!v)return;const nav=document.querySelector('.ar .ar-nav');if(!nav)return;const d=document.createElement('div');d.id='arDrawer';d.innerHTML=`<div class="ar-dscrim" onclick="AR.drawer(false)"></div><nav class="ar-dnav" aria-label="Artha pages">${nav.innerHTML}</nav>`;document.body.append(d);requestAnimationFrame(()=>d.classList.add('open'));setTimeout(()=>d.querySelector('.ar-nb[aria-current]')?.focus(),60)},
  collapse(){ui.collapsed=!ui.collapsed;(state.uiPrefs??={}).arthaCollapsed=ui.collapsed;saveQuiet();render2()},
  set(k,v){ui[k]=v;render2()},
  cq(v){ui.cq=v;clearTimeout(api._t);api._t=setTimeout(()=>{render2();const s=document.querySelector('.ar-filt input');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length)}},250)},
@@ -10698,7 +10695,6 @@ document.addEventListener('pointermove',e=>{if(!kd)return;if(!kd.active){const d
 document.addEventListener('touchmove',e=>{if(kd?.active)e.preventDefault()},{passive:false})
 const kup=e=>{if(!kd)return;const k=kd;kd=null;clearTimeout(k.t);if(!k.active)return;k.g.remove();k.c.classList.remove('is-drag');document.querySelectorAll('.ar-kcol.over').forEach(x=>x.classList.remove('over'));if(e.type!=='pointerup'||!k.col)return;const pid=k.c.closest('.ar-board').dataset.pid,p=P(pid),t=tasks(p).find(x=>x.id===k.c.dataset.tid);if(tStatus(p,t)!==k.col.dataset.col)setStatusChecked(p,t,k.col.dataset.col)}
 document.addEventListener('pointerup',kup);document.addEventListener('pointercancel',kup)
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.drawer){ui.drawer=false;render2()}})
 function render2(){if(currentNest==='business')render_()}
 const render_=()=>window.render()
 return api
@@ -10937,7 +10933,7 @@ const NESTS = [
 ];
 const sections={
  dashboard:['Today','Calendar','Kala'],arogya:['Ritu','Laya','Workouts','Meals'],
- business:['Business','Clients','Projects','Money'],learning:['Career','Learning','Notes']
+ business:['Business','Clients','Projects','Money'],learning:['Career','Learning','Notes','Hobbies']
 }
 const sectionIndex={dashboard:0,arogya:0,business:0,learning:0}
 function sectionNav(){
@@ -14846,7 +14842,7 @@ const LC=(()=>{
  const STATUSES=['Not started','In progress','Paused','Completed'],FORMATS=['Online','In person']
  let owner=null,view=null,homeScroll=0,returnScroll=false
  const icon=(v,def='📘')=>esc(v||def)
- const newSkill=(name,emoji='📘',focus='',id=uid('skill'))=>({id,name,icon:emoji,focus,kind:'other',notes:'',resource:'',steps:[],practice:{},logs:{},resources:[],wins:'',winLinks:[],archived:false,created:today()})
+ const newSkill=(name,emoji='📘',focus='',id=uid('skill'))=>({id,name,icon:emoji,focus,kind:'other',notes:'',resource:'',steps:[],practice:{},logs:{},resources:[],wins:'',winLinks:[],archived:false,created:today(),startDate:today()})
  const newCourse=(name,emoji='🎓',provider='',id=uid('course'))=>({id,name,icon:emoji,provider,status:'Not started',format:'Online',modules:[],targetDate:'',cost:'',notes:'',links:[],certificate:'',completedDate:'',created:today()})
  function init(){
   if(owner!==profileId){owner=profileId;view=null;homeScroll=0}
@@ -14857,14 +14853,26 @@ const LC=(()=>{
    }
    state.learningV2Initialized=true;saveQuiet()
   }
+  let migrated=false;for(const x of S())if(!x.startDate){x.startDate=startOf(x);migrated=true}if(migrated)saveQuiet()
  }
  function logs(s){
   const map={}
   for(const [d,v] of Object.entries(s.practice||{}))if(typeof v==='string'&&v.trim())map[d]={minutes:0,note:v==='Practised'?'':v,rating:0}
   for(const x of arr(s.plan?.sessions))if(x.date&&arr(x.tasks).length&&arr(x.tasks).every(t=>t.done)){const prev=map[x.date]||{};map[x.date]={minutes:(prev.minutes||0)+(+x.minutes||0),note:prev.note||x.evidence||x.title||'',rating:prev.rating||0}}
-  for(const [d,v] of Object.entries(s.logs||{}))if(v&&typeof v==='object'){if(v.removed)delete map[d];else map[d]={minutes:Math.max(0,+v.minutes||0),note:v.note||'',rating:+v.rating||0}}
+  for(const [d,v] of Object.entries(s.logs||{}))if(v&&typeof v==='object'){if(v.removed)delete map[d];else map[d]={minutes:Math.max(0,+v.minutes||0),note:v.note||'',takeaways:v.takeaways||'',rating:+v.rating||0}}
   return Object.fromEntries(Object.entries(map).filter(([d])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today()))
  }
+ function startOf(s,m=logs(s)){
+  const iso=today(),valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&d<=iso;
+  const created=typeof s.created==='number'?fmtLocal(new Date(s.created)):String(s.created||'').slice(0,10);
+  const choices=[...(valid(s.startDate)?[s.startDate]:[created,s.plan?.startDate]),...Object.keys(m)].filter(valid).sort();
+  // Explicit start dates can be edited, but never hide earlier saved practice history.
+  return choices[0]||iso
+ }
+ function loggedCount(s,m=logs(s)){const start=startOf(s,m),end=today(),total=Math.max(1,Math.round((Date.parse(end)-Date.parse(start))/86400000)+1);return {count:Object.keys(m).filter(d=>d>=start&&d<=end).length,total,start}}
+ function loggedLine(s,m){const n=loggedCount(s,m);return `<div class="lc-days lc-success-days">Successfully logged <strong>${n.count}/${n.total}</strong> days</div>`}
+ function takeawayList(text){return String(text||'').split(/\n/).map(x=>x.trim()).filter(Boolean)}
+ function takeawayHTML(text){const points=takeawayList(text);return points.length?`<span class="lc-take-summary"><b>Takeaways</b>${points.map(x=>`<span>• ${esc(x.replace(/^[-•]\s*/,''))}</span>`).join('')}</span>`:''}
  function stats(s){
   const m=logs(s),days=Object.keys(m).sort(),set=new Set(days),now=today(),year=now.slice(0,4),last=set.has(now)?now:day(now,-1)
   let current=0,best=0,run=0,prev='';while(set.has(day(last,-current)))current++
@@ -14879,40 +14887,41 @@ const LC=(()=>{
  function progress(c){const mods=arr(c.modules),done=mods.filter(m=>m.done).length;return {mods,done,pct:mods.length?Math.round(done/mods.length*100):0,next:mods.find(m=>!m.done)}}
  function bar(pct){return `<div class="lc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`}
  function monthDate(offset){const d=new Date(today()+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+offset);return d}
- function calendar(s,n,full=false){
-  const map=logs(s),iso=today(),id=enc(s.id),start=n===2&&!full?day(iso,-55):null;
-  let months=full?Array.from({length:12},(_,i)=>new Date(+iso.slice(0,4),i,1,12)):Array.from({length:n},(_,i)=>monthDate(i-n+1))
-  if(start){months=[];let m=new Date(+start.slice(0,4),+start.slice(5,7)-1,1,12);while(fmtLocal(m)<=iso){months.push(new Date(m));m.setMonth(m.getMonth()+1)}}
-  return `<div class="lc-cal${full?' lc-full-cal':''}" aria-label="${full?'Practice calendar for '+iso.slice(0,4):'Recent practice calendar'}">${months.map(m=>{
-    const yr=m.getFullYear(),mo=m.getMonth(),first=(m.getDay()+6)%7,count=new Date(yr,mo+1,0).getDate(),cols=Math.ceil((first+count)/7)
-    const cells=Array.from({length:cols*7},(_,i)=>{const num=i-first+1;if(num<1||num>count)return '<span class="lc-dot blank"></span>';const d=fmtLocal(new Date(yr,mo,num,12));const v=map[d],label=d+(v?' · Practised '+v.minutes+' min':' · Not practised');return d>iso||(start&&d<start)?`<span class="lc-dot future" title="${d}"></span>`:`<button type="button" class="lc-dot ${v?'filled':''}${d===iso?' today':''}" aria-label="${esc(label)}" title="${esc(label)}" onclick="event.stopPropagation();LC.logDialog('${id}','${d}')"></button>`})
-    return `<div class="lc-month"><div class="lc-dots" style="--lc-cols:${cols}">${cells.join('')}</div><span>${m.toLocaleString(undefined,{month:'short'})}</span></div>`
+ function hobbyCalendar(s){
+  const map=logs(s),now=today(),id=enc(s.id)
+  return `<div class="lc-hobby-months" aria-label="Previous, current and next month">${[-1,0,1].map(offset=>{
+   const m=monthDate(offset),year=m.getFullYear(),mo=m.getMonth(),start=(m.getDay()+6)%7,count=new Date(year,mo+1,0).getDate(),cells=Math.ceil((start+count)/7)*7;
+   return `<section class="lc-hobby-month${offset===0?' current':''}"><h4>${esc(m.toLocaleString(undefined,{month:'short',year:'numeric'}))}</h4><div class="lc-hobby-days">${['M','T','W','T','F','S','S'].map(d=>`<span class="lc-hobby-weekday">${d}</span>`).join('')}${Array.from({length:cells},(_,i)=>{const no=i-start+1;if(no<1||no>count)return '<span class="lc-hobby-blank"></span>';const d=fmtLocal(new Date(year,mo,no,12)),logged=!!map[d];return `<button type="button" class="lc-hobby-day${logged?' logged':''}${d===now?' today':''}" aria-label="${d}${logged?' · Logged':' · Not logged'}" ${d>now?'disabled':''} onclick="LC.logDialog('${id}','${d}')">${no}</button>`}).join('')}</div></section>`
   }).join('')}</div>`
  }
- function menu(s,kind){const id=enc(s.id);return `<details class="lc-menu" onclick="event.stopPropagation()"><summary aria-label="${kind==='skill'?'Skill':'Course'} options">⋯</summary><div><button type="button" onclick="LC.${kind==='skill'?'skillForm':'courseForm'}('${id}')">Edit</button>${kind==='skill'?`<button type="button" onclick="LC.archive('${id}')">${s.archived?'Restore from archive':'Archive'}</button>`:''}<button type="button" class="lc-danger" onclick="LC.remove('${kind}','${id}')">Delete…</button></div></details>`}
+ function hobbies(){
+  init();const active=S().filter(s=>s.kind==='hobby'&&!s.archived),arch=S().filter(s=>s.kind==='hobby'&&s.archived)
+  return `<div class="hb lc lc-hobbies"><header class="lc-header"><div><h2>Hobbies</h2></div><button type="button" class="hb-btn" onclick="LC.skillForm(null,true)">+ Add hobby</button></header>${active.map(s=>`<section class="hb-card lc-hobby-card"><div class="lc-section-head"><h3>${icon(s.icon,'🎨')} ${esc(s.name)}</h3>${menu(s,'skill')}</div>${hobbyCalendar(s)}</section>`).join('')||'<section class="hb-card lc-hobby-empty"><p class="lc-muted">Add a hobby to start tracking your practice.</p></section>'}${arch.length?`<details class="hb-card lc-arch"><summary>Archived hobbies · ${arch.length}</summary>${arch.map(s=>`<div class="lc-list-row"><span>${esc(s.name)}</span><button type="button" class="hb-btn" onclick="LC.archive('${enc(s.id)}')">Restore</button></div>`).join('')}</details>`:''}</div>`
+ }
+ function menu(s,kind){const id=enc(s.id);return `<details class="lc-menu" onclick="event.stopPropagation()"><summary aria-label="${kind==='skill'?(s.kind==='hobby'?'Hobby':'Skill'):'Course'} options">⋯</summary><div><button type="button" onclick="LC.${kind==='skill'?'skillForm':'courseForm'}('${id}')">Edit</button>${kind==='skill'?`<button type="button" onclick="LC.archive('${id}')">${s.archived?'Restore from archive':'Archive'}</button>`:''}<button type="button" class="lc-danger" onclick="LC.remove('${kind}','${id}')">Delete…</button></div></details>`}
  function logButton(s,large=false){const yes=!!logs(s)[today()],id=enc(s.id);return `<button class="lc-log${yes?' logged':''}${large?' lc-big':''}" aria-pressed="${yes}" type="button" onclick="event.stopPropagation();LC.toggleToday('${id}')">${yes?'✓ Logged today':'+ Log today'}</button>` }
  function skillCard(s){
   const x=stats(s),id=enc(s.id)
-  return `<article class="lc-card lc-skill" onclick="LC.open('skill','${id}')"><div class="lc-card-top"><span class="lc-emoji">${icon(s.icon)}</span>${menu(s,'skill')}</div><button class="lc-card-name" type="button" onclick="event.stopPropagation();LC.open('skill','${id}')">${esc(s.name||'Untitled skill')}</button><label class="lc-focus" onclick="event.stopPropagation()"><input aria-label="Current focus for ${esc(s.name)}" value="${esc(s.focus??s.practicePlan??'')}" placeholder="Current focus…" onchange="LC.skillSet('${id}','focus',this.value)"></label><div class="lc-days"><strong>${x.daysYear}</strong> days this year</div><div class="lc-log-row">${logButton(s)}<button type="button" class="lc-quiet" onclick="event.stopPropagation();LC.logDialog('${id}','${today()}')">Minutes</button></div><div class="lc-wide">${calendar(s,4)}</div><div class="lc-narrow">${calendar(s,2)}<button type="button" class="lc-text-btn" onclick="event.stopPropagation();LC.open('skill','${id}')">See all</button></div><div class="lc-streak"><span>Current <b>${x.current}d</b></span><span>Best <b>${x.best}d</b></span></div></article>`
+  return `<article class="lc-card lc-skill" onclick="LC.open('skill','${id}')"><div class="lc-card-top"><span class="lc-emoji">${icon(s.icon)}</span>${menu(s,'skill')}</div><button class="lc-card-name" type="button" onclick="event.stopPropagation();LC.open('skill','${id}')">${esc(s.name||'Untitled skill')}</button><label class="lc-focus" onclick="event.stopPropagation()"><input aria-label="Current focus for ${esc(s.name)}" value="${esc(s.focus??s.practicePlan??'')}" placeholder="Current focus…" onchange="LC.skillSet('${id}','focus',this.value)"></label>${loggedLine(s,x.m)}<div class="lc-log-row">${logButton(s)}<button type="button" class="lc-quiet" onclick="event.stopPropagation();LC.logDialog('${id}','${today()}')">Log notes</button></div></article>`
  }
  function courseCard(c){
   const {mods,done,pct,next}=progress(c),id=enc(c.id)
-  return `<article class="lc-card lc-course" onclick="LC.open('course','${id}')"><div class="lc-card-top"><span class="lc-emoji">${icon(c.icon,'🎓')}</span>${menu(c,'course')}</div><button class="lc-card-name" type="button" onclick="event.stopPropagation();LC.open('course','${id}')">${esc(c.name||'Untitled course')}</button><p class="lc-provider">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill status-${STATUSES.indexOf(c.status)}">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}${next?`<label class="lc-next" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Complete ${esc(next.name)}" onchange="LC.moduleToggle('${id}','${enc(next.id)}')"><span><small>Next module</small>${esc(next.name)}</span></label>`:`<p class="lc-provider">${mods.length?'All modules complete':'Add your course modules'}</p>`}<div class="lc-course-meta">${c.targetDate?`<span>Target ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>$${esc(c.cost)}</span>`:''}</div></article>`
+  return `<article class="lc-card lc-course" onclick="LC.open('course','${id}')"><div class="lc-card-top"><span class="lc-emoji">${icon(c.icon,'🎓')}</span>${menu(c,'course')}</div><button class="lc-card-name" type="button" onclick="event.stopPropagation();LC.open('course','${id}')">${esc(c.name||'Untitled course')}</button><p class="lc-provider">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill status-${STATUSES.indexOf(c.status)}">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}${next?`<label class="lc-next" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Complete ${esc(next.name)}" onchange="LC.moduleToggle('${id}','${enc(next.id)}')"><span><small>Next module</small>${esc(next.name)}</span></label><button type="button" class="lc-text-btn lc-module-link" onclick="event.stopPropagation();LC.moduleNotes('${id}','${enc(next.id)}')">Module notes ›</button>`:`<p class="lc-provider">${mods.length?'All modules complete':'Add your course modules'}</p>`}<div class="lc-course-meta">${c.targetDate?`<span>Target ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>$${esc(c.cost)}</span>`:''}</div></article>`
  }
  function header(){return `<header class="lc-header"><details class="lc-mobile-menu"><summary aria-label="Open navigation menu">☰</summary><nav aria-label="Haven pages">${SOHAM_GROUPS.map(g=>`<strong>${esc(g.label)}</strong>${g.pages.map(([n,k,l])=>`<button type="button" onclick="openRoute('${n}','${k}')">${esc(l)}</button>`).join('')}`).join('')}</nav></details><div><h2>Learning</h2><p>What you practise and the courses you take – a little at a time.</p></div></header>`}
  function home(){
-  const w=week(),active=S().filter(s=>!s.archived),arch=S().filter(s=>s.archived),courses=C().filter(c=>c.status!=='Completed'),completed=C().filter(c=>c.status==='Completed').sort((a,b)=>String(b.completedDate||'').localeCompare(a.completedDate||''))
+  const w=week(),active=S().filter(s=>!s.archived&&s.kind!=='hobby'),arch=S().filter(s=>s.archived&&s.kind!=='hobby'),courses=C().filter(c=>c.status!=='Completed'),completed=C().filter(c=>c.status==='Completed').sort((a,b)=>String(b.completedDate||'').localeCompare(a.completedDate||''))
   return `${header()}<form class="lc-capture hb-card" onsubmit="event.preventDefault();LC.capture(this.elements.thought.value)"><input name="thought" required placeholder="Catch a thought – sort it later" aria-label="Catch a thought"><button class="hb-btn" type="submit">Capture</button></form>
   <section class="lc-week hb-card"><h3>This week</h3><div>${['Days practised','Modules completed','Courses in progress'].map((label,i)=>`<div class="lc-stat"><b>${w[i]}</b><span>${label}</span></div>`).join('')}</div></section>
   <section class="lc-section"><div class="lc-section-head"><h3>Practising</h3><span>${active.length} skills</span></div><div class="lc-grid">${active.map(skillCard).join('')}<button type="button" class="lc-add-card" onclick="LC.skillForm()"><span>＋</span> Add skill</button></div>${arch.length?`<details class="lc-arch hb-card"><summary>Archived skills · ${arch.length}</summary>${arch.map(s=>`<div class="lc-list-row"><button type="button" class="lc-text-btn" onclick="LC.open('skill','${enc(s.id)}')">${icon(s.icon)} ${esc(s.name)}</button><button class="hb-btn" type="button" onclick="LC.archive('${enc(s.id)}')">Restore</button></div>`).join('')}</details>`:''}</section>
   <section class="lc-section"><div class="lc-section-head"><h3>Courses</h3><span>${courses.length} active</span></div><div class="lc-grid">${courses.map(courseCard).join('')}<button type="button" class="lc-add-card" onclick="LC.courseForm()"><span>＋</span> Add course</button></div></section>
   ${completed.length?`<section class="lc-completed hb-card"><h3>Completed</h3>${completed.map(c=>`<div class="lc-list-row"><button type="button" class="lc-text-btn" onclick="LC.open('course','${enc(c.id)}')">${icon(c.icon,'🎓')} ${esc(c.name)}</button><span>${c.completedDate?esc(dt(c.completedDate)):'Completed'}</span></div>`).join('')}</section>`:''}
-  <details class="lc-legacy hb-card"><summary>AI learning plan builder</summary>${renderLearningAIBuilder()}</details>`
+  `
  }
  function detailHead(s,kind){return `<div class="lc-detail-nav"><button type="button" class="hb-btn" onclick="LC.back()">‹ Learning</button><span></span>${menu(s,kind)}</div><div class="lc-detail-title"><span class="lc-emoji">${icon(s.icon,kind==='course'?'🎓':'📘')}</span><h2>${esc(s.name||'Untitled')}</h2></div>`}
  function field(label,html){return `<label class="lc-field"><span>${label}</span>${html}</label>`}
  function listOrder(kind,id,items){
-  return items.map((m,i)=>`<div class="lc-order"><input type="checkbox" aria-label="Complete ${esc(m.name??m.text)}" ${m.done?'checked':''} onchange="LC.${kind==='module'?'moduleToggle':'stepToggle'}('${id}','${enc(m.id)}')"><input aria-label="${kind==='module'?'Module':'Milestone'} name" value="${esc(m.name??m.text??'')}" onchange="LC.rename('${kind}','${id}','${enc(m.id)}',this.value)"><button type="button" aria-label="Move up" ${i===0?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',-1)">↑</button><button type="button" aria-label="Move down" ${i===items.length-1?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',1)">↓</button></div>`).join('')
+  return items.map((m,i)=>`<div class="lc-order${kind==='module'?' lc-module-row':''}"><input type="checkbox" aria-label="Complete ${esc(m.name??m.text)}" ${m.done?'checked':''} onchange="LC.${kind==='module'?'moduleToggle':'stepToggle'}('${id}','${enc(m.id)}')">${kind==='module'?`<button type="button" class="lc-module-open" onclick="LC.moduleNotes('${id}','${enc(m.id)}')"><b>${esc(m.name||'Untitled module')}</b><span>${m.notes||m.takeaways?'Notes & takeaways':'Add notes'} ›</span></button>`:`<input aria-label="Milestone name" value="${esc(m.text||'')}" onchange="LC.rename('step','${id}','${enc(m.id)}',this.value)">`}<button type="button" aria-label="Move up" ${i===0?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',-1)">↑</button><button type="button" aria-label="Move down" ${i===items.length-1?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',1)">↓</button></div>`).join('')
  }
  const safeURL=v=>learningResourceURL(v)
  function resourceRows(s){const id=enc(s.id);return arr(s.resources).map(r=>{const linked=r.courseId?find('course',r.courseId):null,url=safeURL(r.url);return `<div class="lc-resource"><div><b>${esc(r.name||'Resource')}</b><small>${esc(r.type||'Link')}</small>${linked?`<button type="button" class="lc-text-btn" onclick="LC.open('course','${enc(linked.id)}')">${esc(linked.name)}</button>`:url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`:''}</div><button type="button" class="lc-pill" onclick="LC.resourceToggle('${id}','${enc(r.id)}')">${r.done?'✓ Done':'To do'}</button></div>`}).join('')}
@@ -14920,8 +14929,8 @@ const LC=(()=>{
  function linkRows(items){return arr(items).map(l=>{const url=safeURL(l.url);return `<div class="lc-link-row">${photoOK(l.photo)?`<img class="lc-photo" src="${esc(l.photo)}" alt="${esc(l.name||'Practice photo')}">`:''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(l.name||url)} ↗</a>`:`<span>${esc(l.name||'Attachment')}</span>`}</div>`}).join('')}
  function skillDetail(s){
   const id=enc(s.id),x=stats(s),steps=arr(s.steps),done=steps.filter(m=>m.done).length, pct=steps.length?Math.round(done/steps.length*100):0,oldURL=safeURL(s.resource)
-  return `<section class="lc-detail hb-card">${detailHead(s,'skill')}${field('Current focus',`<input value="${esc(s.focus??s.practicePlan??'')}" oninput="LC.skillSet('${id}','focus',this.value)" placeholder="What are you working on?">`)}<div class="lc-detail-stats"><div class="lc-stat"><b>${x.daysYear}</b><span>Days this year</span></div><div class="lc-stat"><b>${x.current}</b><span>Current streak</span></div><div class="lc-stat"><b>${(x.minutes/60).toFixed(1)}h</b><span>Total hours</span></div></div><div class="lc-sticky-log">${logButton(s,true)}<button type="button" class="hb-btn" onclick="LC.logDialog('${id}','${today()}')">Edit log</button></div><h3>Practice calendar · ${today().slice(0,4)}</h3>${calendar(s,12,true)}<p class="lc-legend"><span class="lc-dot filled"></span> Practised <span class="lc-dot"></span> Not logged</p></section>
-  <div class="lc-detail-grid"><section class="lc-detail hb-card"><div class="lc-section-head"><h3>Practice log</h3><button type="button" class="hb-btn" onclick="LC.logDialog('${id}','${today()}')">+ Log</button></div>${Object.entries(x.m).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,v])=>`<button type="button" class="lc-log-entry" onclick="LC.logDialog('${id}','${d}')"><b>${esc(dt(d))}</b><span>${v.minutes} min ${v.rating?'· '+v.rating+'/3':''}</span><span>${esc(v.note||'Practised')}</span></button>`).join('')||'<p class="lc-muted">No practice logged yet.</p>'}</section>
+  return `<section class="lc-detail hb-card">${detailHead(s,'skill')}${field('Current focus',`<input value="${esc(s.focus??s.practicePlan??'')}" oninput="LC.skillSet('${id}','focus',this.value)" placeholder="What are you working on?">`)}${loggedLine(s,x.m)}<div class="lc-sticky-log">${logButton(s,true)}<button type="button" class="hb-btn" onclick="LC.logDialog('${id}','${today()}')">Log notes</button></div></section>
+  <div class="lc-detail-grid"><section class="lc-detail hb-card"><div class="lc-section-head"><h3>Practice log</h3><button type="button" class="hb-btn" onclick="LC.logDialog('${id}','${today()}')">+ Log</button></div>${Object.entries(x.m).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,v])=>`<button type="button" class="lc-log-entry" onclick="LC.logDialog('${id}','${d}')"><b>${esc(dt(d))}</b><span>${v.minutes} min ${v.rating?'· '+v.rating+'/3':''}</span><span>${esc(v.note||'Practised')}</span>${takeawayHTML(v.takeaways)}</button>`).join('')||'<p class="lc-muted">No practice logged yet.</p>'}</section>
   <div class="lc-detail-stack"><section class="lc-detail hb-card"><div class="lc-section-head"><h3>Milestones</h3><span>${done} of ${steps.length}</span></div>${bar(pct)}${listOrder('step',id,steps)}<button type="button" class="hb-btn" onclick="LC.addItem('step','${id}')">+ Add milestone</button></section>
   <section class="lc-detail hb-card"><h3>Resources</h3>${resourceRows(s)}${s.resource?`<div class="lc-resource"><div><small>Previous resource</small>${oldURL?`<a href="${esc(oldURL)}" target="_blank" rel="noopener noreferrer">${esc(s.resource)}</a>`:`<span>${esc(s.resource)}</span>`}</div></div>`:''}<button type="button" class="hb-btn" onclick="LC.resourceForm('${id}')">+ Add resource</button></section>
   <section class="lc-detail hb-card"><h3>Notes &amp; wins</h3><textarea rows="5" aria-label="Notes and wins" placeholder="What have you learnt or made?" oninput="LC.skillSet('${id}','wins',this.value)">${esc(s.wins??s.notes??'')}</textarea>${linkRows(s.winLinks)}<div class="lc-actions"><button type="button" class="hb-btn" onclick="LC.linkForm('skill','${id}')">+ Add link</button><label class="hb-btn lc-upload">+ Photo<input type="file" accept="image/jpeg,image/png,image/webp" onchange="LC.photo('${id}',this.files[0]);this.value=''"></label></div></section></div></div>
@@ -14930,7 +14939,7 @@ const LC=(()=>{
  function courseDetail(c){
   const id=enc(c.id),{mods,done,pct}=progress(c),cert=safeURL(c.certificate)
   return `<section class="lc-detail hb-card">${detailHead(c,'course')}<p class="lc-muted">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}<div class="lc-course-meta">${c.targetDate?`<span>Target: ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>Cost: $${esc(c.cost)}</span>`:''}${c.completedDate?`<span>Finished: ${esc(dt(c.completedDate))}</span>`:''}</div></section>
-  <div class="lc-detail-grid"><section class="lc-detail hb-card"><h3>Modules</h3>${listOrder('module',id,mods)||'<p class="lc-muted">Add your first module.</p>'}<button type="button" class="hb-btn" onclick="LC.addItem('module','${id}')">+ Add module</button></section><div class="lc-detail-stack"><section class="lc-detail hb-card"><h3>Notes</h3><textarea rows="6" aria-label="Course notes" oninput="LC.courseSet('${id}','notes',this.value)">${esc(c.notes||'')}</textarea></section><section class="lc-detail hb-card"><h3>Links</h3>${linkRows(c.links)}<button type="button" class="hb-btn" onclick="LC.linkForm('course','${id}')">+ Add link</button></section>${c.status==='Completed'?`<section class="lc-detail hb-card"><h3>Certificate</h3>${field('Certificate link',`<input type="url" value="${esc(c.certificate||'')}" placeholder="https://…" onchange="LC.courseSet('${id}','certificate',this.value)">`)}${cert?`<a href="${esc(cert)}" target="_blank" rel="noopener noreferrer">Open certificate ↗</a>`:''}</section>`:''}</div></div>`
+  <div class="lc-detail-grid"><section class="lc-detail hb-card"><h3>Modules</h3>${listOrder('module',id,mods)||'<p class="lc-muted">Add your first module.</p>'}<button type="button" class="hb-btn" onclick="LC.addItem('module','${id}')">+ Add module</button></section><div class="lc-detail-stack"><section class="lc-detail hb-card"><h3>Notes</h3><textarea rows="6" aria-label="Course notes" oninput="LC.courseSet('${id}','notes',this.value)">${esc(c.notes||'')}</textarea>${field('Points to take home (one per line)',`<textarea rows="5" oninput="LC.courseSet('${id}','takeaways',this.value)">${esc(c.takeaways||'')}</textarea>`)}<div id="lcCourseTakeaways">${takeawayHTML(c.takeaways)}</div></section><section class="lc-detail hb-card"><h3>Links</h3>${linkRows(c.links)}<button type="button" class="hb-btn" onclick="LC.linkForm('course','${id}')">+ Add link</button></section>${c.status==='Completed'?`<section class="lc-detail hb-card"><h3>Certificate</h3>${field('Certificate link',`<input type="url" value="${esc(c.certificate||'')}" placeholder="https://…" onchange="LC.courseSet('${id}','certificate',this.value)">`)}${cert?`<a href="${esc(cert)}" target="_blank" rel="noopener noreferrer">Open certificate ↗</a>`:''}</section>`:''}</div></div>`
  }
  function page(){init();const item=view&&find(view.kind,view.id);if(!item)view=null;if(returnScroll&&!view){returnScroll=false;setTimeout(()=>window.scrollTo({top:homeScroll,behavior:'instant'}),0)}return `<div class="hb lc${item?' lc-detail-view':''}">${item?(view.kind==='skill'?skillDetail(item):courseDetail(item)):home()}${item&&view.kind==='skill'?`<div class="lc-mobile-log">${logButton(item,true)}<button type="button" class="hb-btn" onclick="LC.logDialog('${enc(item.id)}','${today()}')">Edit log</button></div>`:''}</div>`}
  function open(kind,id){const x=find(kind,dec(id));if(!x)return;if(!view)homeScroll=scrollY;view={kind,id:x.id};render();window.scrollTo({top:0,behavior:'instant'})}
@@ -14942,20 +14951,22 @@ const LC=(()=>{
   document.body.append(d);d.showModal()
  }
  function input(name,v='',type='text',attr=''){return `<input name="${name}" type="${type}" value="${esc(v??'')}" ${attr}>`}
+ function textarea(name,v='',rows=5){return `<textarea name="${name}" rows="${rows}">${esc(v??'')}</textarea>`}
  function select(name,opts,v){return `<select name="${name}">${opts.map(x=>{const [k,l]=Array.isArray(x)?x:[x,x];return `<option value="${esc(k)}" ${v===k?'selected':''}>${esc(l)}</option>`}).join('')}</select>`}
- function setLog(s,d,v){if(!s||d>today()||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;s.logs??={};s.practice??={};if(v){s.logs[d]={minutes:Math.min(1440,Math.max(0,Math.round(+v.minutes||0))),note:String(v.note||''),rating:Math.min(3,Math.max(0,+v.rating||0)),editedAt:new Date().toISOString()};s.practice[d]=String(v.note||'Practised')}else{s.logs[d]={removed:true};delete s.practice[d]}}
+ function setLog(s,d,v){if(!s||d>today()||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;s.logs??={};s.practice??={};if(!s.startDate)s.startDate=[startOf(s),d].sort()[0];if(v){s.logs[d]={minutes:Math.min(1440,Math.max(0,Math.round(+v.minutes||0))),note:String(v.note||''),takeaways:String(v.takeaways||''),rating:Math.min(3,Math.max(0,+v.rating||0)),editedAt:new Date().toISOString()};s.practice[d]=String(v.note||'Practised')}else{const prev=logs(s)[d]||s.logs[d]||{};s.logs[d]={...prev,removed:true};delete s.practice[d]}}
  function statusUpdate(c,auto=true){const mods=arr(c.modules);if(auto&&mods.length&&mods.every(m=>m.done)){c.status='Completed';c.completedDate=c.completedDate||today()}else if(auto){if(c.status==='Completed'){c.status='In progress';c.completedDate=''}else if(c.status==='Not started'&&mods.some(m=>m.done))c.status='In progress'}else if(c.status==='Completed')c.completedDate=c.completedDate||today();else c.completedDate=''}
  async function addItem(kind,id){const p=kind==='step'?skill(id):course(id),who=profileId;if(!p)return;const name=await uiPrompt(kind==='step'?'Milestone name':'Module name','');if(profileId!==who||!name?.trim())return;const cur=kind==='step'?skill(id):course(id);if(!cur)return;snapshotForUndo('Learning item added');const k=kind==='step'?'steps':'modules';cur[k]=arr(cur[k]);cur[k].push(kind==='step'?{id:uid('step'),text:name.trim(),done:false}:{id:uid('module'),name:name.trim(),done:false,doneAt:''});if(kind==='module')statusUpdate(cur);save()}
- return {page,open,back,addItem,
-  skillForm(id){const p=id?skill(id):null,who=profileId;dialog(p?'Edit skill':'Add skill',field('Skill name',input('name',p?.name,'text','required'))+field('Emoji icon',input('icon',p?.icon||'📘','text','maxlength="12"'))+field('Current focus',input('focus',p?.focus??p?.practicePlan??'')),v=>{if(profileId!==who)return false;if(!v.name.trim())return false;snapshotForUndo(p?'Skill edited':'Skill added');const s=p?skill(id):newSkill(v.name.trim());if(!s)return false;Object.assign(s,{name:v.name.trim(),icon:v.icon.trim()||'📘',focus:v.focus});if(!p)S().push(s);save()})},
+ return {page,hobbies,open,back,addItem,loggedCount,
+  skillForm(id,hobby=false){const p=id?skill(id):null,who=profileId,isHobby=hobby||p?.kind==='hobby',kind=p?.kind||'other';dialog(p?'Edit '+(isHobby?'hobby':'skill'):'Add '+(isHobby?'hobby':'skill'),field(isHobby?'Hobby name':'Skill name',input('name',p?.name,'text','required'))+field('Emoji icon',input('icon',p?.icon||(isHobby?'🎨':'📘'),'text','maxlength="12"'))+field('Current focus',input('focus',p?.focus??p?.practicePlan??''))+field('Start date',input('startDate',p?startOf(p):today(),'date','required max="'+today()+'"'))+field('Category',select('kind',[['other','Skill'],['software','Software'],['language','Language'],['hobby','Hobby']],isHobby?'hobby':kind)),v=>{if(profileId!==who||!v.name.trim()||!v.startDate||v.startDate>today())return false;snapshotForUndo(p?'Skill edited':'Skill added');const x=p?skill(id):newSkill(v.name.trim());if(!x)return false;Object.assign(x,{name:v.name.trim(),icon:v.icon.trim()||(isHobby?'🎨':'📘'),focus:v.focus,startDate:v.startDate,kind:v.kind});if(!p)S().push(x);if(view?.id===x.id&&x.kind==='hobby')view=null;save()})},
   courseForm(id){const p=id?course(id):null,who=profileId;dialog(p?'Edit course':'Add course',field('Course name',input('name',p?.name,'text','required'))+field('Emoji icon',input('icon',p?.icon||'🎓','text','maxlength="12"'))+field('Provider',input('provider',p?.provider))+field('Status',select('status',STATUSES,p?.status||'Not started'))+field('Format',select('format',FORMATS,p?.format||'Online'))+field('Target finish date',input('targetDate',p?.targetDate,'date'))+field('Cost ($)',input('cost',p?.cost,'number','min="0" step="0.01"')),v=>{if(profileId!==who||!v.name.trim())return false;snapshotForUndo(p?'Course edited':'Course added');const c=p?course(id):newCourse(v.name.trim());if(!c)return false;Object.assign(c,{...v,name:v.name.trim(),icon:v.icon.trim()||'🎓'});statusUpdate(c,false);if(!p)C().push(c);save()})},
   skillSet(id,k,v){const s=skill(id);if(s&&['focus','wins','notes','practicePlan','evidenceNotes','blockers','nextAction'].includes(k)){s[k]=v;saveQuiet()}},
-  courseSet(id,k,v){const c=course(id);if(c&&['notes','certificate'].includes(k)){c[k]=v;saveQuiet()}},
-  toggleToday(id){const s=skill(id),d=today();if(!s)return;snapshotForUndo('Practice log changed');setLog(s,d,logs(s)[d]?null:{minutes:0,note:'',rating:0});save()},
-  logDialog(id,date){const s=skill(id),who=profileId;if(!s)return;const v=logs(s)[date];dialog('Practice log',field('Date',input('date',date,'date','required max="'+today()+'"'+(v?' readonly':'')))+field('Minutes (optional)',input('minutes',v?.minutes||'','number','min="0" max="1440"'))+field('One-line note',input('note',v?.note||''))+field('How it went',select('rating',[['0','No rating'],['1','1 · Difficult'],['2','2 · Okay'],['3','3 · Great']],String(v?.rating||0))),f=>{if(profileId!==who||!f.date||f.date>today())return false;const cur=skill(id);if(!cur)return false;snapshotForUndo('Practice logged');setLog(cur,f.date,f);save()},v?()=>{if(profileId!==who)return;const cur=skill(id);if(cur){snapshotForUndo('Practice log removed');setLog(cur,date,null);save()}}:null)},
+  courseSet(id,k,v){const c=course(id);if(c&&['notes','certificate','takeaways'].includes(k)){c[k]=v;saveQuiet();if(k==='takeaways'){const e=document.getElementById('lcCourseTakeaways');if(e)e.innerHTML=takeawayHTML(v)}}},
+  toggleToday(id){const s=skill(id),d=today();if(!s)return;snapshotForUndo('Practice log changed');setLog(s,d,logs(s)[d]?null:(s.logs?.[d]?.removed?s.logs[d]:{minutes:0,note:'',takeaways:'',rating:0}));save()},
+  logDialog(id,date){const s=skill(id),who=profileId;if(!s)return;const v=logs(s)[date];dialog('Practice log',field('Date',input('date',date,'date','required max="'+today()+'"'+(v?' readonly':'')))+field('Minutes (optional)',input('minutes',v?.minutes||'','number','min="0" max="1440"'))+field('Practice notes',textarea('note',v?.note||'',6))+field('Points to take home (one per line)',textarea('takeaways',v?.takeaways||'',4))+field('How it went',select('rating',[['0','No rating'],['1','1 · Difficult'],['2','2 · Okay'],['3','3 · Great']],String(v?.rating||0))),f=>{if(profileId!==who||!f.date||f.date>today())return false;const cur=skill(id);if(!cur)return false;snapshotForUndo('Practice logged');setLog(cur,f.date,f);save()},v?()=>{if(profileId!==who)return;const cur=skill(id);if(cur){snapshotForUndo('Practice log removed');setLog(cur,date,null);save()}}:null)},
   archive(id){const s=skill(id);if(!s)return;snapshotForUndo('Skill archive changed');s.archived=!s.archived;save()},
   remove(kind,id){const x=find(kind,dec(id)),who=profileId;if(!x)return;openAppConfirmation('Delete “'+x.name+'”?','Its history will be removed only if you confirm. Undo is available.',()=>{if(profileId!==who)return;snapshotForUndo('Learning record removed');if(kind==='skill')state.learningSkills=S().filter(s=>s.id!==x.id);else state.learningCourses=C().filter(c=>c.id!==x.id);if(view?.id===x.id)view=null;save()},'Delete')},
   stepToggle(id,mid){const s=skill(id),m=arr(s?.steps).find(x=>String(x.id)===dec(mid));if(m){snapshotForUndo('Milestone changed');m.done=!m.done;save()}},
+  moduleNotes(id,mid){const c=course(id),m=arr(c?.modules).find(x=>String(x.id)===dec(mid)),who=profileId;if(!m)return;dialog(m.name||'Module notes',field('Module name',input('name',m.name,'text','required'))+field('Notes',textarea('notes',m.notes||'',12))+field('Points to take home (one per line)',textarea('takeaways',m.takeaways||'',6)),v=>{if(profileId!==who||!v.name.trim())return false;const target=arr(course(id)?.modules).find(x=>String(x.id)===dec(mid));if(!target)return false;snapshotForUndo('Module notes saved');Object.assign(target,{name:v.name.trim(),notes:v.notes,takeaways:v.takeaways,notesEditedAt:new Date().toISOString()});save()});const d=document.querySelector('.lc-dialog[open]');if(d)d.classList.add('lc-module-dialog')},
   moduleToggle(id,mid){const c=course(id),m=arr(c?.modules).find(x=>String(x.id)===dec(mid));if(m){snapshotForUndo('Module changed');m.done=!m.done;m.doneAt=m.done?today():'';statusUpdate(c);save()}},
   rename(kind,id,mid,v){const p=kind==='step'?skill(id):course(id),m=arr(p?.[kind==='step'?'steps':'modules']).find(x=>String(x.id)===dec(mid));if(m&&v.trim()){m[kind==='step'?'text':'name']=v.trim();saveQuiet()}},
   reorder(kind,id,mid,by){const p=kind==='step'?skill(id):course(id);if(!p)return;const k=kind==='step'?'steps':'modules',a=arr(p[k]),i=a.findIndex(x=>String(x.id)===dec(mid)),j=i+by;if(i<0||j<0||j>=a.length)return;snapshotForUndo('Learning order changed');[a[i],a[j]]=[a[j],a[i]];p[k]=a;save()},
@@ -14970,8 +14981,10 @@ const LC=(()=>{
 
 function renderLearning(){
 if(sectionIndex.learning===0)return sectionNav()+renderCareer()
-if(sectionIndex.learning===2)return NT.page()
-return LC.page()
+const mobileNav=sectionNav().replace('todaytabs sthiraTabs','todaytabs sthiraTabs haven-mobile-subtabs')
+if(sectionIndex.learning===2)return mobileNav+NT.page()
+if(sectionIndex.learning===3)return mobileNav+LC.hobbies()
+return mobileNav+LC.page()
 }
 
 let lastPaintedRoute='',routeScrollPositions=new Map();
@@ -15024,7 +15037,7 @@ else if(currentNest==="journal") app.innerHTML = safeRender(renderJournal, "Refl
 else if(currentNest==="sankshepa") app.innerHTML = safeRender(SK.page, "Sankshepa");
 else if(currentNest==="reset") app.innerHTML = safeRender(RR.page, "Reset Rituals");
 if(currentNest==="dashboard") app.insertAdjacentHTML("afterbegin",RR.coreTabs());
-const noStrip=currentNest==="dashboard"||currentNest==="sankshepa"||currentNest==="reset"||currentNest==="business"&&[1,2].includes(sectionIndex.business)||currentNest==="today"&&Pr.kit.panel()!=='brain'&&!(Pr.kit.panel()==='routine'&&HB.tab==='routine')||currentNest==="learning"&&sectionIndex.learning===2;
+const noStrip=currentNest==="dashboard"||currentNest==="sankshepa"||currentNest==="reset"||currentNest==="business"&&[1,2].includes(sectionIndex.business)||currentNest==="today"&&Pr.kit.panel()!=='brain'&&!(Pr.kit.panel()==='routine'&&HB.tab==='routine')||currentNest==="learning"&&[2,3].includes(sectionIndex.learning);
 app.insertAdjacentHTML("afterbegin",(noStrip?"":renderDaySelector())+renderPageSanctuary());
 try{PMD.after(pmdKeep)}catch(e){console.warn(e)}
 queueMicrotask(plannerReminderTick)
@@ -17266,18 +17279,10 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 .ar-nb em.warn{background:#c98a9b44;color:#f6d4dc}
 .ar.is-collapsed .ar-nl,.ar.is-collapsed .ar-navhead .hb-kicker,.ar.is-collapsed .ar-nb em{display:none}
 .ar.is-collapsed .ar-nb{justify-content:center;padding:9px 0}
-.ar-menubtn,.ar-scrim{display:none}
 @media(min-width:701px) and (max-width:1100px){.ar:not(.is-collapsed){grid-template-columns:168px minmax(0,1fr)}}
 @media(max-width:700px){
- .ar,.ar.is-collapsed{grid-template-columns:minmax(0,1fr)}
- .ar-menubtn{display:inline-flex;align-items:center;gap:8px;justify-self:start;padding:8px 14px;min-height:38px;border-radius:12px;border:1px solid #a4c7ec33;background:#0f1a2bcc;color:#e8eef7;font:600 13px Manrope,system-ui;cursor:pointer}
- .ar-menubtn b{font-weight:500;color:#b9c8dc}
- .ar-nav{position:fixed;top:0;left:0;bottom:0;width:min(78vw,280px);z-index:2147483000!important;border-radius:0 18px 18px 0!important;padding:16px 10px!important;transform:translateX(-105%);transition:transform .28s cubic-bezier(.22,1,.36,1);align-content:start;background:linear-gradient(160deg,#17243af8,#0d1626fb)!important}
- .ar.drawer-open .ar-nav{transform:none}
- .ar-scrim{position:fixed;inset:0;z-index:2147482999;background:#050a12a6;backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s;display:block}
- .ar.drawer-open .ar-scrim{opacity:1;pointer-events:auto}
- .ar-col{display:none}.ar-x{display:block}
- .ar.is-collapsed .ar-nl,.ar.is-collapsed .ar-nb em{display:initial}.ar.is-collapsed .ar-nb{justify-content:flex-start;padding:9px 10px}
+ .ar,.ar.is-collapsed{grid-template-columns:minmax(0,1fr);gap:10px}
+ .ar>.ar-nav{display:none!important}
 }
 .ar-sec{padding:0!important}
 .ar-sec>summary{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;font:600 13.5px Manrope,system-ui;list-style:none}
@@ -17436,14 +17441,6 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 .rr-er select{max-width:140px}
 @media(max-width:700px){.rr-er{grid-template-columns:1fr auto auto auto}.rr-er select{grid-column:1/-1;max-width:none;order:5}}
 
-#arDrawer{position:fixed;inset:0;z-index:2147483000;font-family:Manrope,system-ui,sans-serif}
-#arDrawer .ar-dscrim{position:absolute;inset:0;background:#050a12b3;backdrop-filter:blur(3px);opacity:0;transition:opacity .25s}
-#arDrawer .ar-dnav{position:absolute;top:0;left:0;bottom:0;width:min(78vw,280px);display:grid;align-content:start;gap:3px;padding:18px 10px;border-radius:0 18px 18px 0;border:1px solid #a4c7ec2e;background:linear-gradient(160deg,#17243afa,#0d1626fc);box-shadow:20px 0 60px #0009;transform:translateX(-105%);transition:transform .28s cubic-bezier(.22,1,.36,1);--mut:#9fb0c9}
-#arDrawer.open .ar-dscrim{opacity:1}#arDrawer.open .ar-dnav{transform:none}
-#arDrawer .ar-col{display:none}#arDrawer .ar-x{display:block}#arDrawer .ar-nl{display:initial!important}#arDrawer .ar-nb{justify-content:flex-start!important;padding:11px 12px!important}
-#arDrawer .ar-navhead{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px}
-@media(max-width:700px){.ar>.ar-nav,.ar>.ar-scrim{display:none!important}}
-@media(prefers-reduced-motion:reduce){#arDrawer *{transition:none!important}}
 </style>
 <style id="haven-branding">@font-face{font-family:'Michroma';font-style:normal;font-weight:400;font-display:swap;src:url(https://fonts.gstatic.com/s/michroma/v21/PN_zRfy9qWD8fEagAPg9pTn5_PDb.woff2) format('woff2')}.personalHome .arrival .bloom svg{width:76px!important;height:76px!important;stroke:none!important;filter:none!important;background:transparent!important}.personalHome .arrival .nameplate{text-transform:none!important}.sky #omGlyph{background:transparent!important}.sky #omGlyph svg{background:transparent!important}</style>
 <style id="haven-title-mobile">@layer controls{@media(max-width:420px){#sohamBanner .sky .identity b{font-size:clamp(14px,4.3vw,19px)!important;letter-spacing:.055em!important}}}</style>
@@ -17483,7 +17480,7 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 }</style>
 <style>
 /* ---------- VIDYA / Learning, scoped ---------- */
-#app .lc{width:100%;min-width:0;--lc-paper:#f3eee3;--lc-text:#24313e;--lc-muted:#526170;--lc-line:#d8d2c6;--lc-green:#385e55;--lc-cream:#faf6ed;--lc-blue:#e3e9ed}
+#app .lc{width:100%;min-width:0;--lc-paper:linear-gradient(150deg,var(--g1,rgba(24,36,57,.74)),var(--g2,rgba(12,19,32,.82)));--lc-text:var(--ink,#e8eef7);--lc-muted:var(--mut,#9fb0c9);--lc-line:var(--gb,rgba(164,199,236,.16));--lc-green:#376657;--lc-cream:#152237;--lc-blue:#243a54}
 #app .lc *{box-sizing:border-box}
 #app .lc :is(button,input,textarea,select){min-width:0}
 #app .lc .lc-header{display:flex;align-items:center;gap:12px;margin:12px 0 19px}
@@ -17505,17 +17502,17 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 #app .lc .lc-section-head span{color:var(--mut);font-size:12px}
 #app .lc .lc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
 #app .lc .lc-card,#app .lc .lc-add-card{border-radius:16px;min-width:0;box-shadow:0 6px 18px #0002}
-#app .lc .lc-card{position:relative;display:flex;flex-direction:column;gap:9px;padding:14px;background:var(--lc-paper);color:var(--lc-text)!important;border:1px solid #fff5;cursor:pointer}
+#app .lc .lc-card{position:relative;display:flex;flex-direction:column;gap:9px;padding:14px;background:var(--lc-paper);color:var(--lc-text)!important;border:1px solid var(--lc-line);backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1);box-shadow:0 10px 28px #0003,inset 0 1px #ffffff0d;cursor:pointer}
 #app .lc .lc-card :is(b,strong,p,span,small,label,input,button){color:inherit}
 #app .lc .lc-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #app .lc .lc-emoji{font-size:27px;line-height:1.2}
 #app .lc .lc-menu{position:relative;flex:none}
 #app .lc .lc-menu summary{display:grid;place-items:center;min-width:34px;min-height:34px;cursor:pointer;list-style:none;border:none;background:transparent;font-size:22px;line-height:1}
 #app .lc .lc-menu summary::-webkit-details-marker{display:none}
-#app .lc .lc-menu>div{position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:140px;background:#fff9ef;border:1px solid var(--lc-line);border-radius:10px;box-shadow:0 8px 25px #0003;padding:5px;color:var(--lc-text)!important}
+#app .lc .lc-menu>div{position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:140px;background:rgba(15,25,42,.97);border:1px solid var(--lc-line);border-radius:10px;box-shadow:0 8px 25px #0003;padding:5px;color:var(--lc-text)!important}
 #app .lc .lc-menu button{display:block;width:100%;text-align:left;background:transparent;color:var(--lc-text)!important;border:0;padding:9px;border-radius:6px;cursor:pointer;font:500 13px Manrope,system-ui!important}
-#app .lc .lc-menu button:hover{background:#e7e4d9}
-#app .lc .lc-menu button.lc-danger,.lc-dialog button.lc-danger{color:#a03b46!important}
+#app .lc .lc-menu button:hover{background:#9bbce322}
+#app .lc .lc-menu button.lc-danger,.lc-dialog button.lc-danger{color:#ed9caa!important}
 #app .lc .lc-card-name{display:block;background:none!important;border:0!important;text-align:left;font-size:16px!important;font-weight:750!important;line-height:1.25;white-space:normal;overflow-wrap:anywhere;color:var(--lc-text)!important;padding:0;cursor:pointer}
 #app .lc .lc-card .lc-focus input{display:block;width:100%;height:34px;min-height:34px!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--lc-line)!important;border-radius:0!important;padding:4px 0!important;color:var(--lc-muted)!important;font-size:12px!important;text-overflow:ellipsis}
 #app .lc .lc-focus input::placeholder{color:var(--lc-muted)!important;opacity:1}
@@ -17523,32 +17520,32 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 #app .lc .lc-days strong{font-size:24px;font-weight:700;color:var(--lc-text)}
 #app .lc .lc-log-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 #app .lc .lc-log{border:1px solid var(--lc-green);border-radius:999px;background:var(--lc-green);color:#fff!important;font:600 13px/1.2 Manrope,system-ui!important;min-height:36px;padding:8px 12px;cursor:pointer}
-#app .lc .lc-log.logged{background:#d8e5d9;color:#264d3e!important;border-color:#b5cbb6}
+#app .lc .lc-log.logged{background:#8fd3b61c;color:#8fd3b6!important;border-color:#8fd3b655}
 #app .lc .lc-quiet{border:0;background:transparent;color:var(--lc-muted)!important;cursor:pointer;padding:8px 1px;font-size:11px}
 #app .lc .lc-wide{display:block;margin-top:auto}
 #app .lc .lc-narrow{display:none}
 #app .lc .lc-cal{display:flex;gap:4px;align-items:stretch;width:100%;min-width:0;margin:4px 0 0}
 #app .lc .lc-month{min-width:0;flex:1;display:grid;align-content:end;gap:5px;text-align:center}
 #app .lc .lc-dots{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));grid-template-columns:repeat(var(--lc-cols),minmax(0,1fr));grid-auto-flow:column;gap:2px;min-width:0}
-#app .lc .lc-dot{aspect-ratio:1;display:block;width:100%;min-width:0!important;min-height:0!important;max-width:100%;padding:0!important;border:0!important;border-radius:2px!important;background:#d8d9cf!important;cursor:pointer}
-#app .lc .lc-dot.filled{background:#30594c!important}
-#app .lc .lc-dot.today{outline:1px solid #9e8157}
+#app .lc .lc-dot{aspect-ratio:1;display:block;width:100%;min-width:0!important;min-height:0!important;max-width:100%;padding:0!important;border:0!important;border-radius:2px!important;background:#a4c7ec24!important;cursor:pointer}
+#app .lc .lc-dot.filled{background:#8fd3b6!important}
+#app .lc .lc-dot.today{outline:1px solid #d7bf8c}
 #app .lc .lc-dot.blank,#app .lc .lc-dot.future{background:transparent!important;pointer-events:none}
 #app .lc .lc-month>span{font-size:10px;color:var(--lc-muted);font-weight:600}
 #app .lc .lc-streak{display:flex;gap:6px;justify-content:space-between;color:var(--lc-muted);font-size:11px;margin-top:2px}
 #app .lc .lc-streak b{color:var(--lc-text)}
-#app .lc .lc-add-card{min-height:160px;display:grid;place-content:center;justify-items:center;gap:7px;border:1px dashed #8fa5bc70;background:#1d2d44a6;color:#d9e5f2;font:600 14px Manrope,system-ui;cursor:pointer}
+#app .lc .lc-add-card{min-height:160px;display:grid;place-content:center;justify-items:center;gap:7px;border:1px dashed #8fa5bc70;background:rgba(24,36,57,.25);color:#d9e5f2;font:600 14px Manrope,system-ui;cursor:pointer}
 #app .lc .lc-add-card span{font-size:28px;color:#9dbfda}
 #app .lc .lc-provider{margin:0;font-size:12px;color:var(--lc-muted)!important;min-height:16px;overflow-wrap:anywhere}
 #app .lc .lc-pills{display:flex;gap:5px;flex-wrap:wrap}
-#app .lc .lc-pill{font-size:10px;padding:5px 8px;border:1px solid #c7cbc6;border-radius:999px;background:#e6e6dc;color:#374e4a!important;white-space:nowrap}
+#app .lc .lc-pill{font-size:10px;padding:5px 8px;border:1px solid #9bbce339;border-radius:999px;background:#9bbce314;color:#c9d9ed!important;white-space:nowrap}
 #app .lc button.lc-pill{cursor:pointer}
-#app .lc .lc-pill.status-1{background:#e3eaf2;color:#345479!important;border-color:#c5d6e7}
-#app .lc .lc-pill.status-2{background:#f2e7cc;color:#705a29!important;border-color:#dfcfaa}
+#app .lc .lc-pill.status-1{background:#9bbce323;color:#bcd9fa!important;border-color:#9bbce34d}
+#app .lc .lc-pill.status-2{background:#d7bf8c1c;color:#e9cf99!important;border-color:#d7bf8c4a}
 #app .lc .lc-progress-label{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--lc-muted);font-size:11px}
 #app .lc .lc-progress-label b{font-size:15px;font-weight:700}
-#app .lc .lc-bar{height:6px;background:#d4d9d1;border-radius:99px;overflow:hidden}
-#app .lc .lc-bar i{display:block;height:100%;background:#496b5e;transition:width .2s}
+#app .lc .lc-bar{height:6px;background:#a4c7ec26;border-radius:99px;overflow:hidden}
+#app .lc .lc-bar i{display:block;height:100%;background:#8fd3b6;transition:width .2s}
 #app .lc .lc-next{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 0;border-top:1px solid var(--lc-line);cursor:pointer;overflow-wrap:anywhere;font-size:12px}
 #app .lc .lc-next small{display:block;font-size:10px;color:var(--lc-muted)}
 #app .lc .lc-next input{width:20px;height:20px;flex:none;accent-color:var(--lc-green)}
@@ -17616,7 +17613,7 @@ body.pmd-is-dragging *{cursor:grabbing!important}
  #app .lc .lc-mobile-menu nav strong{display:block;color:#9bbce3;padding:10px 8px 3px}
  #app .lc .lc-mobile-menu nav button{display:block;width:100%;text-align:left;padding:10px;background:transparent;color:#e7eef5;border:0}
  #app .lc .lc-grid,#app .lc .lc-detail-grid{grid-template-columns:minmax(0,1fr)}
- #app .lc .lc-card{padding:17px;gap:12px}
+ #app .lc .lc-card{padding:14px;gap:9px}
  #app .lc .lc-add-card{min-height:88px}
  #app .lc .lc-wide{display:none}
  #app .lc .lc-narrow{display:grid;gap:5px}
@@ -17643,5 +17640,80 @@ body.pmd-is-dragging *{cursor:grabbing!important}
  #app .lc .lc-month>span{font-size:12px}
 }
 
+</style>
+
+<style id="haven56-theme-nav">
+html body main#app#app#app .haven-mobile-subtabs{display:none!important}
+html body main#app#app#app[data-nest="learning"] .todaytabs[aria-label="Vidya"]{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:700px){
+ html body main#app#app#app .haven-mobile-subtabs{display:grid!important;width:100%!important;max-width:100%!important;margin:4px 0 10px!important;gap:6px!important;padding:4px!important}
+ html body main#app#app#app .ar-mobile-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ html body main#app#app#app .ar-mobile-tabs button{width:100%!important;min-width:0!important;min-height:44px!important;padding:6px 3px!important;white-space:normal!important}
+ html body main#app#app#app .ar-mobile-tabs button span{font-size:clamp(10px,2.75vw,12px)!important;overflow-wrap:normal!important;white-space:nowrap!important}
+ html body main#app#app#app .ar>.ar-nav{display:none!important}
+ html body main#app#app#app .ar{grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
+}
+#app .lc .lc-pill.status-3{background:#8fd3b61c;color:#9ddbc5!important;border-color:#8fd3b64a}
+#app .lc .lc-card:focus-within{border-color:#9bbce34d}
+#app .lc .lc-card .lc-menu[open]{z-index:6}
+#app .lc .lc-card:has(.lc-menu[open]){z-index:5}
+</style>
+
+<style id="haven57-vidya">
+/* Use the pre-existing Haven heading and body typography on the newer Vidya pages. */
+@layer typography{
+ html body main#app#app#app :is(.lc,.nt) :is(.lc-header h2,.lc-detail-title h2,.lc-section-head h3,.lc-detail h3,.lc-completed h3,.lc-week h3,.lc-hobby-month h4,.nt-heading h2,.nt-title,.nt-list-head h3,.nt-kids h3){font-family:'Audiowide',system-ui,sans-serif!important;font-style:normal!important;font-weight:400!important;letter-spacing:0!important}
+ html body main#app#app#app :is(.lc,.nt) :is(.lc-card-name,.lc-stat b,.lc-days strong,.nt-row b,.nt-body,.nt-body *,.nt-tools button){font-family:'Mukta',Manrope,system-ui,sans-serif!important;font-style:normal!important}
+ html body .lc-dialog :is(input,textarea,select,button,label,span){font-family:'Mukta',Manrope,system-ui,sans-serif!important;font-style:normal!important}
+ html body .lc-dialog .lc-dialog-head h3{font-family:'Audiowide',system-ui,sans-serif!important;font-weight:400!important}
+}
+#app .lc .lc-header h2,#app .lc .lc-detail-title h2,#app .nt .nt-heading h2{font-size:clamp(20px,2.2vw,27px)!important;line-height:1.25!important}
+#app .lc .lc-section-head h3,#app .lc .lc-detail h3,#app .lc .lc-completed h3,#app .lc .lc-week h3{font-size:15px!important;line-height:1.4!important}
+#app .nt .nt-title{font-size:clamp(19px,2.4vw,25px)!important}
+#app .lc .lc-success-days{font-size:15px!important;line-height:1.45;color:var(--ink);white-space:normal}
+#app .lc .lc-success-days strong{font-size:inherit!important;color:#8fd3b6;font-weight:700!important}
+#app .lc .lc-stat b{font-size:25px!important;color:var(--ink)}
+#app .lc .lc-take-summary{display:grid;gap:3px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mut);font-size:14px;padding:7px 0 0}
+#app .lc .lc-take-summary b{color:#9bd6c6;font-size:13px}
+#app .lc .lc-log-entry .lc-take-summary{border-top:1px solid #a4c7ec26;margin-top:5px}
+#app .lc .lc-module-row .lc-module-open{display:grid;gap:2px;width:100%;height:auto;min-height:44px;justify-content:start;text-align:left;padding:7px 8px;background:rgba(115,157,193,.09);overflow-wrap:anywhere}
+#app .lc .lc-module-open b{font-size:15px;line-height:1.25;font-weight:600}
+#app .lc .lc-module-open span{font-size:12px;color:var(--mut)}
+#app .lc .lc-module-link{color:#b9d4f4;min-height:36px}
+.lc-dialog{overflow:hidden}
+.lc-dialog form{max-height:calc(100dvh - 40px);min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+.lc-dialog .lc-dialog-body{overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.lc-dialog .lc-dialog-head h3{font-size:16px!important;line-height:1.5;overflow-wrap:anywhere}
+.lc-dialog .lc-field textarea{width:100%;box-sizing:border-box;background:#0c1525;color:#e7eef5;border:1px solid #394f75;border-radius:10px;padding:10px;font:15px/1.6 Mukta,Manrope,sans-serif;resize:vertical}
+.lc-module-dialog{width:min(650px,calc(100% - 24px))}
+#app .lc .lc-hobby-card{padding:14px;margin-bottom:14px}
+#app .lc .lc-hobbies .lc-header{justify-content:space-between}
+#app .lc .lc-hobby-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+#app .lc .lc-hobby-month{display:grid;align-content:start;gap:7px;padding:9px 6px;border:1px solid var(--gb);border-radius:9px;min-width:0;background:#0d17252b}
+#app .lc .lc-hobby-month.current{border-color:#9bbce362;background:#9bbce30a}
+#app .lc .lc-hobby-month h4{font-size:12px!important;white-space:nowrap;text-align:center;margin:0;color:var(--ink)}
+#app .lc .lc-hobby-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;min-width:0}
+#app .lc .lc-hobby-weekday{font-size:10px;color:var(--mut);text-align:center;min-width:0}
+#app .lc .lc-hobby-day,#app .lc .lc-hobby-blank{display:grid;place-items:center;aspect-ratio:1;min-width:0!important;min-height:0!important}
+#app .lc .lc-hobby-day{border:1px solid #a4c7ec17;border-radius:4px;background:#a4c7ec0e;color:var(--ink);font-size:12px!important;padding:0!important;cursor:pointer}
+#app .lc .lc-hobby-day.logged{background:#8fd3b62d;border-color:#8fd3b655;color:#afebd8}
+#app .lc .lc-hobby-day.today{outline:1px solid #d7bf8c;outline-offset:-1px}
+#app .lc .lc-hobby-day:disabled{opacity:.35;cursor:default}
+#app .lc .lc-hobby-empty{padding:12px}
+@media(max-width:700px){
+ #app .lc .lc-hobby-card{padding:8px}
+ #app .lc .lc-hobby-months{gap:4px}
+ #app .lc .lc-hobby-month{padding:6px 2px;gap:4px;border-radius:6px}
+ #app .lc .lc-hobby-month h4{font-size:9px!important;letter-spacing:0!important}
+ #app .lc .lc-hobby-days{gap:1px}
+ #app .lc .lc-hobby-weekday{font-size:8px!important}
+ #app .lc .lc-hobby-day{font-size:9px!important;border-radius:3px}
+ #app .lc .lc-order.lc-module-row{grid-template-columns:40px minmax(0,1fr) 36px 36px;gap:4px}
+ #app .lc .lc-module-row .lc-module-open{padding:7px 5px;font-size:15px!important}
+ .lc-dialog{max-height:calc(100dvh - 24px)}
+ .lc-dialog form{max-height:calc(100dvh - 24px)}
+ .lc-module-dialog{width:calc(100% - 18px)}
+ .lc-dialog .lc-field textarea{font-size:16px}
+}
 </style>
 </body></html>
