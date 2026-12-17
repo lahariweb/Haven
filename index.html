@@ -4727,13 +4727,13 @@ html body header .hdr-inner .hdr-top .brand b{font-family:'Audiowide',sans-serif
 <header id="sohamBanner">
 <div class="hdr-inner">
 <section class="sky"><div class="skyRow">
-<div class="identity"><i id="omGlyph" role="img" aria-label="Haven logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="80 66 352 352" width="38" height="38" fill="none" aria-hidden="true"><g stroke="#F8EFDC" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round"><path d="M104 224 256 104 408 224"/><path d="M144 193V352H368V193"/><path d="M212 352V296a44 44 0 0 1 88 0v56"/><path d="M96 372H416"/><path d="M256 350V315"/></g><path stroke="none" fill="#F8EFDC" d="M256 330c-23 1-37-13-36-31 0-6 3-9 8-9 10 0 17 3 25 9 9-11 21-17 32-17 6 0 8 5 7 11-2 17-14 29-29 30v7z"/></svg></i><div><b>Haven</b><span id="todayPill">—</span></div></div>
+<div class="identity"><i id="omGlyph" role="img" aria-label="Haven logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="80 66 352 352" width="38" height="38" fill="none" aria-hidden="true"><g stroke="#F8EFDC" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round"><path d="M104 224 256 104 408 224"/><path d="M144 193V352H368V193"/><path d="M212 352V296a44 44 0 0 1 88 0v56"/><path d="M96 372H416"/><path d="M256 350V315"/></g><path stroke="none" fill="#F8EFDC" d="M256 330c-23 1-37-13-36-31 0-6 3-9 8-9 10 0 17 3 25 9 9-11 21-17 32-17 6 0 8 5 7 11-2 17-14 29-29 30v7z"/></svg></i><div><b>Haven</b><span class="havenHeaderTagline">Your calm space to plan and grow.</span><span id="todayPill" hidden aria-hidden="true"></span></div></div>
 <div class="tools">
 <button type="button" class="acct-gear" id="sankshepaBtn" onclick="openRoute('sankshepa','sankshepa')" title="Sankshepa · your history" aria-label="Sankshepa"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H3"/></svg></button>
 <button type="button" class="acct-gear" id="saveBtnHeader" onclick="manualSaveHeader()" title="Save now" aria-label="Save"><svg viewBox="1 1 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"></path><path d="M7 3v6h10V3M7 21v-8h10v8"></path></svg></button>
 <button type="button" class="acct-gear" id="undoBtnHeader" onclick="performUndo()" aria-label="Undo" title="Undo last change" disabled=""><svg aria-hidden="true" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 2 8l6 6M2 8h10a7 6 0 0 1 0 12H8"/></svg></button>
 <button type="button" class="acct-gear" id="acctGear" onclick="openAccountPanel()" aria-label="Account and sync" title="Account &amp; sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
-<div style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">
+<div class="headerSyncStatus" style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">
 <span class="syncpill" id="syncPill" style="display:none"><span class="app-line-icon" role="img" aria-label="cloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 6 6 0 0 1 0 12H6Z"></path></svg></span> connecting…</span>
 <span class="savedpill" id="savedPill"></span>
 </div>
@@ -5585,15 +5585,25 @@ let profileIdWasRemembered = !!localStorage.getItem("soham_profileId_fresh_20261
 const PREF_SPACE='soham.preferred.v16', TEST_SPACE='soham.test.v16'
 function preferredSpace(){return localStorage.getItem(PREF_SPACE)||'Lahari'}
 const explicitSpace=sessionStorage.getItem('soham.enter.v16')
-const profileResumeKey='soham.profileResume.v23'
+const profileResumeKey='soham.profileResume.v46'
+const PROFILE_RESUME_MS=2*60*60*1000;
+let profileEntryPending=false;
 function resumedProfile(){
  try{
   const session=JSON.parse(localStorage.getItem(profileResumeKey)||'null')
-  return session?.id&&session.expires>Date.now()?session.id:null
+  if(typeof session?.id==='string'&&session.id!=='guest'&&Number.isFinite(session.expires)&&session.expires>Date.now())return session.id;
+  localStorage.removeItem(profileResumeKey);return null;
  }catch{return null}
 }
+function clearProfileResume(){try{localStorage.removeItem(profileResumeKey)}catch{}}
 function rememberOpenedProfile(){
- try{localStorage.setItem(profileResumeKey,JSON.stringify({id:profileId,expires:Date.now()+7200000}))}catch{}
+ if(profileId===GUEST_ID||appLocked||!cloudReady||!hostedCloud)return false;
+ try{
+  let expires=Date.now()+PROFILE_RESUME_MS;
+  if(locallyKnownPcHash){const passcodeExpiry=Number(localStorage.getItem(sessionKey()))||0;expires=Math.min(expires,passcodeExpiry)}
+  if(expires<=Date.now())return false;
+  localStorage.setItem(profileResumeKey,JSON.stringify({id:profileId,expires}));profileEntryPending=false;return true;
+ }catch{return false}
 }
 const pendingSpace=explicitSpace||resumedProfile()
 sessionStorage.removeItem('soham.enter.v16')
@@ -5669,7 +5679,7 @@ let fbReady = false, stateRef = null, lastPushedJSON = "", syncTimer = null;
 let profileHadCloudState = false;
 const cloudConfigKey='soham.cloudConfig.v23'
 const cloudOwnerKey='soham.cloudOwner.v23'
-let hostedCloud=null
+let hostedCloud=null,cloudConnectPromise=null,cloudConnecting=false,cloudConnectError="",cloudProfileRequested=false,cloudProfileLoad=null;
 function plannerDatabase(){if(!hostedCloud)throw Error('Connect your private Firebase account first.');return hostedCloud.database}
 function haveSharedStorage(){return !!hostedCloud}
 function readHostedConfig(){
@@ -5681,8 +5691,8 @@ async function openHostedCloud(config,credentials){
  const app=appSDK.getApps().find(a=>a.name==='soham-hosted')||appSDK.initializeApp(config,'soham-hosted')
  if(app.options.databaseURL!==config.databaseURL||app.options.projectId!==config.projectId)throw Error('Reload Haven before changing the Firebase project.')
  const auth=authSDK.getAuth(app)
+ if(credentials){try{await authSDK.setPersistence(auth,authSDK.browserLocalPersistence)}catch(e){await authSDK.setPersistence(auth,authSDK.browserSessionPersistence)};if(credentials.create)await authSDK.createUserWithEmailAndPassword(auth,credentials.email,credentials.password);else await authSDK.signInWithEmailAndPassword(auth,credentials.email,credentials.password)}
  await auth.authStateReady()
- if(credentials)await authSDK.signInWithEmailAndPassword(auth,credentials.email,credentials.password)
  const user=auth.currentUser
  if(!user)return null
  const owner=config.projectId+':'+user.uid
@@ -5737,59 +5747,73 @@ async function openHostedCloud(config,credentials){
    if(!result.committed)throw Error('Profile name unavailable or cloud data changed; sync and retry.');
   }}
 }
+function cloudErrorMessage(error){
+ const code=String(error?.code||'');
+ if(/invalid-credential|wrong-password|user-not-found/.test(code))return 'Firebase sign-in failed. Use the email and password registered in your Firebase project.';
+ if(code.includes('email-already-in-use'))return 'This email is already registered. Choose Sign in & sync instead.';
+ if(code.includes('weak-password'))return 'Choose a stronger password for your Firebase account.';
+ if(code.includes('operation-not-allowed'))return 'Enable Email/Password in Firebase Authentication for this project.';
+ if((code+' '+error?.message).toLowerCase().includes('permission'))return 'Firebase access denied. Check the private database rules for your authenticated user.';
+ if(code.includes('network')||navigator.onLine===false)return 'Network unavailable. Check your internet and retry.';
+ return error?.message||'Firebase connection could not be established.';
+}
+function refreshConnectionView(){updateSavedLabel();if(cloudProfileRequested&&!appLocked&&!cloudReady&&!document.getElementById('profileOverlay'))render()}
+async function restoreHostedConnection(credentials=null,config=readHostedConfig()||firebaseConfig){
+ if(hostedCloud&&!credentials)return hostedCloud;
+ if(cloudConnectPromise){if(!credentials)return cloudConnectPromise;await cloudConnectPromise.catch(()=>{})}
+ if(hostedCloud&&!credentials)return hostedCloud;
+ cloudConnecting=true;cloudConnectError='';setSyncPill('Connecting to Firebase…');refreshConnectionView();
+ const promise=(async()=>{try{
+  const connection=await openHostedCloud(config,credentials);
+  if(!connection){cloudConnectError='No Firebase sign-in found. A planner profile name alone cannot authenticate cloud storage.';setSyncPill('Firebase sign-in needed');return null}
+  hostedCloud=connection;try{localStorage.setItem(cloudConfigKey,JSON.stringify(config))}catch(e){console.warn('Config not persisted',e)}
+  setSyncPill('Firebase connected · loading');return connection
+ }catch(e){cloudConnectError=cloudErrorMessage(e);console.error('Firebase connection failed:',e);setSyncPill('Firebase connection failed');return null}
+ finally{cloudConnecting=false;cloudConnectPromise=null;refreshConnectionView()}})();
+ cloudConnectPromise=promise;return promise
+}
 async function connectHostedCloud(event){
- event.preventDefault()
- const form=event.currentTarget,status=form.querySelector('[role="status"]'),button=form.querySelector('button')
- button.disabled=true
- status.textContent='Connecting…'
+ event.preventDefault();
+ const form=event.currentTarget,status=form.querySelector('[role="status"]'),button=event.submitter||form.querySelector('button[type="submit"]'),create=button?.value==='create';
+ if(create&&!await uiConfirm('Create a Firebase Authentication account in the configured project? Use the same account on every device.'))return;
+ button.disabled=true;status.textContent='Connecting to Firebase…';
  try{
-  const f=new FormData(form),config=JSON.parse(f.get('config'))
-  const url=new URL(config.databaseURL)
-  if(url.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(url.hostname)||url.pathname!=='/'||url.search||url.hash||url.username||url.password||!config.apiKey||!config.projectId)throw Error('Paste the Firebase web configuration as JSON, including databaseURL.')
-  const connection=await openHostedCloud(config,{email:f.get('email'),password:f.get('password')})
-  if(!connection)throw Error('Sign in to the Firebase sync account.')
-  localStorage.setItem(cloudConfigKey,JSON.stringify(config))
-  sessionStorage.setItem('soham.enter.v16',profileId)
-  location.reload()
- }catch(error){
-  status.textContent=error.code?'Could not connect ('+error.code+'). Check your Firebase account and database rules.':error.message
-  button.disabled=false
- }
+  const f=new FormData(form),config=JSON.parse(f.get('config')),url=new URL(config.databaseURL);
+  if(url.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(url.hostname)||url.pathname!=='/'||url.search||url.hash||url.username||url.password||!config.apiKey||!config.projectId)throw Error('Paste a valid Firebase configuration, including databaseURL.');
+  const connection=await restoreHostedConnection({email:f.get('email'),password:f.get('password'),create},config);
+  if(!connection)throw Error(cloudConnectError||'Sign in to Firebase.');
+  closeAccountPanel();cloudProfileRequested=true;profileEntryPending=true;
+  await initFirebaseAndStart();
+  if(profileEntryPending)rememberOpenedProfile();
+  if(cloudReady)toast('Firebase connected · profile loaded');else toast('Firebase connected. Retry Sync now if the profile does not load.',true)
+ }catch(error){status.textContent=cloudErrorMessage(error);button.disabled=false}
 }
 async function disconnectHostedCloud(){
- if(!hostedCloud)return
- try{
-  await hostedCloud.signOut()
-  localStorage.removeItem(cloudConfigKey)
-  sessionStorage.setItem('soham.enter.v16',profileId)
-  location.reload()
- }catch{acctMsg('Could not sign out of cloud sync. Try again.',true)}
+ if(!hostedCloud)return;
+ if(cloudDirty){acctMsg('Save pending changes before disconnecting.',true);return}
+ try{await hostedCloud.signOut();clearProfileResume();endSession();localStorage.removeItem(cloudConfigKey);sessionStorage.removeItem('soham.enter.v16');location.reload()}catch{acctMsg('Could not sign out of Firebase. Try again.',true)}
 }
-async function launchSoham(){
- const config=readHostedConfig()
- if(config){
-  try{
-   hostedCloud=await Promise.race([
-    openHostedCloud(config),
-    new Promise((_,reject)=>setTimeout(()=>reject(Error('Cloud connection timed out')),6500))
-   ])
-  }catch(error){console.warn('Cloud sync unavailable at launch:',error)}
- }
- if(pendingSpace)confirmProfile(profileId,!explicitSpace);else welcomeHome()
+function launchSoham(){
+ if(pendingSpace)confirmProfile(profileId,!explicitSpace);else welcomeHome();
+ if(profileId!==GUEST_ID)restoreHostedConnection().then(connection=>{
+  if(connection&&cloudProfileRequested&&!cloudReady)return initFirebaseAndStart();
+  if(cloudProfileRequested&&!appLocked&&!cloudReady)render()
+ })
 }
+
 function renderHostedCloudSetup(){
  if(profileId===GUEST_ID)return '<p class="small">Guest is a temporary testing space. Use a personal profile for Firebase storage.</p>'
  if(hostedCloud)return '<details><summary>Cross-device sync settings</summary><p class="small">This profile checks Firebase every 15 minutes while Haven is open. All planner data, including Ritu, Laya and intimacy, is stored in your private Firebase profile.</p><button class="btn secondary" onclick="disconnectHostedCloud()">Disconnect this device</button></details>'
  
  const rules=escapeHtml(JSON.stringify({rules:{soham:{users:{"$uid":{".read":"auth != null && auth.uid === $uid",".write":"auth != null && auth.uid === $uid"}}}}},null,2))
- return `<details><summary>Set up cross-device sync</summary>
- <p class="small">Use your own Firebase project with Email/Password sign-in and a private Realtime Database. Use the same account and exact Haven profile name on both devices.</p>
- <p class="small">Enable Email/Password in Firebase Authentication and create your user there. In a new database, use these rules:</p><pre class="cloudRules">${rules}</pre>
+ return `<details open><summary>Connect Firebase — one-time sign-in</summary>
+ <p class="small">Sign in once on each device using your Firebase account. After opening your profile, Haven skips the welcome screen on that device for two hours. A profile name alone cannot securely authenticate cloud storage.</p>
+ <button type="button" class="btn secondary" onclick="cloudResyncNow(true)">Retry existing session</button><details><summary>Firebase setup and private rules</summary><p class="small">Enable Email/Password in Firebase Authentication and create your own user. Only allow the authenticated user to access their private database records.</p><pre class="cloudRules">${rules}</pre></details>
  <form class="cloudSetup" onsubmit="connectHostedCloud(event)">
- <label>Firebase web app configuration (JSON)<textarea name="config" rows="4" required placeholder='{"apiKey":"…","projectId":"…","databaseURL":"…"}'>${escapeHtml(readHostedConfig()?JSON.stringify(readHostedConfig(),null,2):JSON.stringify(firebaseConfig,null,2))}</textarea></label>
+ <details class="cloud-config"><summary>Firebase project configuration</summary><label>Firebase web app configuration (JSON)<textarea name="config" rows="4" required placeholder='{"apiKey":"…","projectId":"…","databaseURL":"…"}'>${escapeHtml(readHostedConfig()?JSON.stringify(readHostedConfig(),null,2):JSON.stringify(firebaseConfig,null,2))}</textarea></label></details>
  <label>Firebase email<input name="email" type="email" autocomplete="username" required></label>
  <label>Firebase password<input name="password" type="password" autocomplete="current-password" required></label>
- <button class="btn secondary">Connect sync</button><p class="small" role="status"></p></form></details>`
+ <button type="submit" class="btn">Sign in &amp; sync</button><button type="submit" value="create" class="btn secondary">Create sync account</button><p class="small" role="status"></p></form></details>`
 }
 function ensureFirebaseInit(){
 if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -5945,7 +5969,8 @@ await plannerDatabase().ref("adhdPlannerProfiles/"+id).remove();
 alert("Couldn't reach the cloud to delete that profile right now. Try again once you're online.");
 return false;
 }
-if(preferredSpace()===id)localStorage.removeItem(PREF_SPACE)
+if(resumedProfile()===id)clearProfileResume();
+ if(preferredSpace()===id)localStorage.removeItem(PREF_SPACE)
 for(const suffix of ['', '_ritu','_laya','_intimate'])localStorage.removeItem(STORAGE_KEY+'_'+id+suffix)
 localStorage.removeItem('sohamPomo_fresh_20261105_'+id)
 if(isSelf){ try{ localStorage.removeItem("soham_profileId_fresh_20261105"); localStorage.removeItem(storageKey()); }catch(e){} }
@@ -6180,15 +6205,19 @@ if(clean!==profileId){
  location.reload();return
 }
 profileId = clean;
-if(!appLocked&&!resuming)rememberOpenedProfile();
+cloudProfileRequested=true;
+if(!resuming){clearProfileResume();profileEntryPending=profileId!==GUEST_ID;}
+if(!appLocked&&profileEntryPending)rememberOpenedProfile();
 if(stateRef&&cloudReady){hideProfilePicker();return}
 try{ localStorage.setItem("soham_profileId_fresh_20261105", profileId); }catch(e){}
 undoStack=[];redoStack=[];
-if(stateRef){hideProfilePicker();return}
+if(stateRef&&cloudReady){hideProfilePicker();return}
+if(stateRef){try{stateRef.off()}catch(e){};stateRef=null;fbReady=false}
 profileIdWasRemembered = true;
 hideProfilePicker();
 state = loadState();
 resetSyncSession();
+if(profileId!==GUEST_ID&&!cloudReady){clearInterval(pomo.timer);pomo.timer=null;dismissPlannerReminder()}
 if(appLocked) showLockScreen();
 if(!hostedCloud||profileId===GUEST_ID){if(!appLocked)render();}
 else if(!appLocked){document.getElementById('app').innerHTML='<section class="card">Loading your Firebase profile…</section>';}
@@ -6204,7 +6233,7 @@ const hrs = Math.floor(mins/60);
 if(hrs<24) return hrs+"h ago";
 return Math.floor(hrs/24)+"d ago";
 }
-function updateSavedLabel(){const el=document.getElementById('savedPill');if(el)el.textContent=profileId===GUEST_ID?'Temporary guest':cloudDirty?'Unsaved changes':cloudAck?'Cloud saved '+formatLastSaved(cloudAck):'Not synced';}
+function updateSavedLabel(){const el=document.getElementById('savedPill');if(el)el.textContent=profileId===GUEST_ID?'Temporary guest':!cloudReady?'':cloudDirty?'Unsaved changes':cloudAck?'Saved '+formatLastSaved(cloudAck):'Not yet synced';}
 setInterval(updateSavedLabel, 30000);
 
 /* ---- passcode lock: a per-profile passcode, stored hashed under adhdPlannerProfiles/<profileId>,
@@ -6246,40 +6275,31 @@ return;
 }
 appLocked = false;
 startSession();
-rememberOpenedProfile();
+profileEntryPending=true;rememberOpenedProfile();
 hideLockScreen();
 render();
 }
-function initFirebaseAndStart(){
-if(profileId===GUEST_ID){fbReady=false;stateRef=null;setSyncPill('Guest · temporary');return}
-if(!hostedCloud){fbReady=false;stateRef=null;setSyncPill('Connect Firebase · unsaved');return}
-try{
-ensureFirebaseInit();
-stateRef = plannerDatabase().ref("adhdPlannerState/"+profileId);
-fbReady = true;
-}catch(e){ console.error("Firebase init failed:", e); fbReady = false; }
+async function initFirebaseAndStart(){
+ if(profileId===GUEST_ID){fbReady=false;stateRef=null;setSyncPill('Guest · temporary');updateSavedLabel();return false}
+ if(cloudProfileLoad)return cloudProfileLoad;
+ if(cloudReady&&fbReady&&stateRef)return true;
+ if(!hostedCloud){const connection=await restoreHostedConnection();if(!connection){fbReady=false;stateRef=null;setSyncPill('Firebase sign-in needed');updateSavedLabel();if(!appLocked)render();return false}}
+ if(cloudProfileLoad)return cloudProfileLoad;
+ const id=profileId;
+ const pending=(async()=>{try{
+   if(stateRef)try{stateRef.off()}catch(e){}
+   stateRef=plannerDatabase().ref('adhdPlannerState/'+id);fbReady=true;
+   setSyncPill('Loading Firebase profile…');updateSavedLabel();if(!appLocked)render();
+   const snap=await plannerDatabase().ref('adhdPlannerProfiles/'+id).once('value');if(id!==profileId)return false;
+   const remoteHash=snap.val()?.passcodeHash;
+   if(remoteHash){try{localStorage.setItem(pcLocalKey(),remoteHash)}catch(e){};locallyKnownPcHash=remoteHash;if(!hasValidSession()&&!appLocked){appLocked=true;localStorage.removeItem(profileResumeKey);showLockScreen()}}
+   else if(locallyKnownPcHash){try{localStorage.removeItem(pcLocalKey())}catch(e){};locallyKnownPcHash=null}
+   await pullInitialState(2);if(profileEntryPending)rememberOpenedProfile();return cloudReady
+  }catch(e){console.error('Firebase profile load failed:',e);cloudConnectError=cloudErrorMessage(e);fbReady=false;cloudReady=false;setSyncPill('Firebase profile load failed');updateSavedLabel();if(!appLocked)render();return false}
+  finally{cloudProfileLoad=null}})();
+ cloudProfileLoad=pending;return pending
+}
 
-if(!fbReady){ setSyncPill("Firebase unavailable · unsaved"); if(!appLocked) render(); return; }
-
-setSyncPill("☁️ syncing…");
-plannerDatabase().ref("adhdPlannerProfiles/"+profileId).once("value").then(snap=>{
-const meta = snap.val();
-const remoteHash = meta && meta.passcodeHash;
-if(remoteHash){
-try{ localStorage.setItem(pcLocalKey(), remoteHash); }catch(e){}
-locallyKnownPcHash = remoteHash;
-if(!hasValidSession() && !appLocked){
- appLocked=true
- localStorage.removeItem(profileResumeKey)
- showLockScreen()
-}
-} else if(locallyKnownPcHash){
-try{ localStorage.removeItem(pcLocalKey()); }catch(e){}
-locallyKnownPcHash = null;
-}
-pullInitialState(2);
-}).catch(error=>{console.error('Profile verification failed:',error);fbReady=false;setSyncPill('Firebase profile verification failed');if(!appLocked)render()});
-}
 /* A flaky mobile connection can fail the very first read even though Firebase is reachable a
 moment later — retry a couple of times with a short backoff before giving up and falling
 back to the on-device copy. */
@@ -6310,8 +6330,9 @@ function loadCloudState(remote){
  state=normalizeStateArrays({...defaultState(),...remote});cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(plannerNow().iso));calMonthOffset=0;restorePomoState();renderUndoToast()
 }
 async function pullInitialState(retriesLeft){
+ const ref=stateRef;
  try {
-  const ref=stateRef,remote=(await ref.once('value')).val();if(ref!==stateRef)return;
+  const remote=(await ref.once('value')).val();if(ref!==stateRef)return;
   const legacy=loadState(),localExists=!!legacyRead(storageKey()),remoteExists=!!remote;
   const candidate=remoteExists?normalizeStateArrays({...defaultState(),...remote}):legacy;
   if(localExists&&(!remoteExists||legacy.lastSaved&&legacy.lastSaved>remote.lastSaved))Object.assign(candidate,legacy);
@@ -6322,7 +6343,7 @@ async function pullInitialState(retriesLeft){
   if(!remoteExists||comparableState(candidate)!==cloudRemoteJSON||legacyKeys().some(k=>legacyRead(k)!=null)){markCloudChange(false);try{await flushCloud()}catch(e){console.error('Migration not yet saved:',e)}}
   else{setSyncPill('Firebase synced');updateSavedLabel()}
   if(!appLocked)render();
- }catch(err){console.error('Firebase load failed:',err);if(retriesLeft>0){setTimeout(()=>pullInitialState(retriesLeft-1),1500);return}setSyncPill('Firebase load failed · retry');if(!appLocked)render()}
+ }catch(err){console.error('Firebase load failed:',err);if(retriesLeft>0){await new Promise(resolve=>setTimeout(resolve,1500));if(ref===stateRef)return pullInitialState(retriesLeft-1);return}cloudConnectError=cloudErrorMessage(err);setSyncPill('Firebase load failed · retry');if(!appLocked)render()}
 }
 function attachRemoteListener(){
  const ref=stateRef;if(!ref)return;
@@ -6337,6 +6358,7 @@ function attachRemoteListener(){
  },err=>{console.error(err);setSyncPill('Firebase connection error')})
 }
 function markCloudChange(history=true){
+ if(profileId!==GUEST_ID&&!cloudReady){updateSavedLabel();return false}
  if(history)recordUnsnapshottedChange();
  const previous=Date.parse(state.lastSaved)||0;state.lastSaved=new Date(Math.max(Date.now(),previous+1)).toISOString();
  cloudDirty=true;cloudRevision++;lastUndoJSON=JSON.stringify(state);updateSavedLabel()
@@ -6362,8 +6384,8 @@ async function flushCloud(){
  return cloudFlight
 }
 async function cloudResyncNow(manual){
- if(!hostedCloud||!fbReady||!stateRef){if(manual)acctMsg('Connect your private Firebase account first. Nothing is saved on this device.',true);return}
- if(!cloudReady){await pullInitialState(0);return}
+ if(profileId===GUEST_ID){if(manual)acctMsg('Guest is temporary. Enter a personal profile to sync.',true);return}
+ if(!hostedCloud||!fbReady||!stateRef||!cloudReady){if(!manual&&!cloudProfileRequested)return;const ok=await initFirebaseAndStart();if(!ok&&manual){await openAccountPanel();acctMsg(cloudConnectError||'Sign in to Firebase to load your profile.',true)}else if(ok&&manual){await openAccountPanel();acctMsg('Connected and loaded ✓',false)}return}
  if(syncingPlanner||cloudBlocked)return;syncingPlanner=true;
  try{
   if(cloudDirty||cloudFlight)await flushCloud();
@@ -6375,8 +6397,8 @@ async function cloudResyncNow(manual){
 }
 // Planner records are never written to browser storage in V42.
 function saveLocalOnly(){return false}
-function save(){markCloudChange();try{render()}catch(e){console.error('Render failed during save:',e)}pushToFirebase()}
-function saveQuiet(){markCloudChange();pushToFirebase()}
+function save(){if(profileId!==GUEST_ID&&!cloudReady){toast('Connect Firebase before changing this profile.',true);return}markCloudChange();try{render()}catch(e){console.error('Render failed during save:',e)}pushToFirebase()}
+function saveQuiet(){if(profileId!==GUEST_ID&&!cloudReady)return;markCloudChange();pushToFirebase()}
 async function manualSaveHeader(){
  if(profileId===GUEST_ID){toast('Guest is temporary. Enter your Firebase profile to save.',true);return false}
  if(!hostedCloud||!cloudReady){toast('Connect Firebase and wait for the profile to load before saving.',true);return false}
@@ -7849,7 +7871,7 @@ function dismissPlannerReminder(){
 }
 let plannerReminderCache=null
 function plannerReminderTick(){
- if(document.getElementById('profileOverlay')||appLocked||profileId===GUEST_ID){
+ if(document.getElementById('profileOverlay')||appLocked||profileId===GUEST_ID||!cloudReady){
   dismissPlannerReminder()
   return
  }
@@ -14204,6 +14226,7 @@ pomo.secondsLeft = p.secondsLeft!=null ? p.secondsLeft : pomo.total; pomo.runnin
 }
 function pomoSessions(n){ state.pomodoro = state.pomodoro || {}; return state.pomodoro[dayKey(n)] = state.pomodoro[dayKey(n)] || {sessions:0}; }
 function pomoTick(){
+if(profileId!==GUEST_ID&&!cloudReady){clearInterval(pomo.timer);pomo.timer=null;return}
 if(pomo.running && pomo.endAt){ pomo.secondsLeft = Math.max(0, Math.round((pomo.endAt - Date.now())/1000)); }
 if(pomo.secondsLeft<=0){
 if(pomo.mode==="focus"){ pomoSessions(pomo.startDay||selectedDay).sessions++; saveQuiet(); pomo.mode="break"; pomo.total=5*60; }
@@ -14899,7 +14922,10 @@ const prevGrid=document.getElementById("prGrid"),prTop=prevGrid?.dataset.date===
 const prWeekLeft=prTop!=null&&prevGrid.classList.contains('weekGrid')?prevGrid.scrollLeft:null;
 if(appLocked) return; // hold off touching the page while the lock screen is up
 if(profileId!==GUEST_ID&&!cloudReady){
- document.getElementById('app').innerHTML='<section class="card"><h3>'+ (hostedCloud?'Firebase profile loading':'Connect your Firebase profile')+'</h3><p class="small">'+ (hostedCloud?'Wait for your records to load, or retry Sync now.':'Haven stores personal planner records only in your authenticated Firebase account. Connect before making changes.')+'</p><button class="btn" onclick="openAccountPanel()">Account &amp; sync</button></section>';
+ dismissPlannerReminder();updateSavedLabel();
+ const title=cloudConnecting||cloudProfileLoad?'Connecting to Firebase':hostedCloud?'Load your Firebase profile':'Connect your Firebase account';
+ const detail=cloudConnectError||(cloudConnecting||cloudProfileLoad?'Please wait while Haven restores your profile.':'Your Haven profile name is remembered. Sign into Firebase once to sync it securely across devices.');
+ document.getElementById('app').innerHTML='<section class="card haven-connect-card"><h3>'+escapeHtml(title)+'</h3><p class="small">'+escapeHtml(detail)+'</p><div class="haven-connect-actions"><button class="btn" onclick="openAccountPanel()">Account &amp; sync</button><button class="btn secondary" onclick="cloudResyncNow(true)">Retry connection</button></div></section>';
  return;
 }
 applyAccessibility();
@@ -15200,8 +15226,7 @@ const hash = hashPasscode(n1);
 try{ await plannerDatabase().ref("adhdPlannerProfiles/"+profileId).set({passcodeHash:hash}); }
 catch(e){ pcMsg("Couldn't save — check your connection.", true); return; }
 try{ localStorage.setItem(pcLocalKey(), hash); }catch(e){}
-locallyKnownPcHash = hash;
-startSession();
+locallyKnownPcHash = hash; startSession(); profileEntryPending=true;rememberOpenedProfile();
 pcMsg(has? "Passcode changed ✓" : "Passcode set ✓", false);
 toast(has? "Passcode changed" : "Passcode set");
 setTimeout(closePasscodeOverlay, 900);
@@ -15224,8 +15249,7 @@ pcMsg("Passcode removed ✓", false);
 toast("Passcode removed");
 setTimeout(closePasscodeOverlay, 900);
 }
-function lockNowFromAccount(){
-endSession();
+function lockNowFromAccount(){ clearProfileResume();profileEntryPending=false;endSession();
 closePasscodeOverlay();
 closeAccountPanel();
 appLocked = true;
@@ -15233,7 +15257,8 @@ showLockScreen();
 }
 async function exportBackup(){
 if(profileId!==GUEST_ID&&cloudDirty){if(!await manualSaveHeader()&&!await uiConfirm('Firebase has not confirmed this save. Export the complete unsynced in-memory backup anyway?'))return;}
-const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+const exportState=structuredClone(state);if(profileId!==GUEST_ID&&!cloudReady)mergeLegacyData(exportState);
+const blob=new Blob([JSON.stringify(exportState,null,2)],{type:"application/json"});
 const url=URL.createObjectURL(blob);
 const a=document.createElement("a");
 const stamp=fmtLocal(new Date());
@@ -15274,9 +15299,9 @@ async function renameProfileFromSettings(){
 
 launchSoham()
 setInterval(()=>cloudResyncNow(false), 15*60*1000);
-window.addEventListener('online',()=>{if(haveSharedStorage())cloudResyncNow(false)})
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&haveSharedStorage())cloudResyncNow(false)})
-restorePomoState(); // pick the focus timer back up where it actually is, even after a refresh or a backgrounded tab
+window.addEventListener('online',()=>{if(cloudProfileRequested)cloudResyncNow(false)})
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudProfileRequested)cloudResyncNow(false)})
+if(profileId===GUEST_ID||cloudReady)restorePomoState(); // restore after secure profile data loads
 
 // V3: explicit globally accessible scroll handler for the activity-strip arrows.
 function scrollActivityStrip(button, direction){
@@ -17277,4 +17302,38 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 </style>
 <style id="haven-branding">@font-face{font-family:'Michroma';font-style:normal;font-weight:400;font-display:swap;src:url(https://fonts.gstatic.com/s/michroma/v21/PN_zRfy9qWD8fEagAPg9pTn5_PDb.woff2) format('woff2')}.personalHome .arrival .bloom svg{width:76px!important;height:76px!important;stroke:none!important;filter:none!important;background:transparent!important}.personalHome .arrival .nameplate{text-transform:none!important}.sky #omGlyph{background:transparent!important}.sky #omGlyph svg{background:transparent!important}</style>
 <style id="haven-title-mobile">@layer controls{@media(max-width:420px){#sohamBanner .sky .identity b{font-size:clamp(14px,4.3vw,19px)!important;letter-spacing:.055em!important}}}</style>
+<style id="haven45-responsive-header">@layer controls{
+#sohamBanner .sky .skyRow{min-width:0!important;max-width:100%!important}
+#sohamBanner .sky .identity,#sohamBanner .sky .identity>div{min-width:0!important}
+#sohamBanner .sky .identity b{white-space:nowrap!important;font-weight:700!important;font-synthesis:weight!important}
+#sohamBanner .sky #todayPill{display:none!important}
+#sohamBanner .sky .havenHeaderTagline{font:400 10px/1.35 'Plus Jakarta Sans',system-ui,sans-serif!important;color:#b8c5d6!important;letter-spacing:0!important;white-space:normal!important;max-width:100%!important;overflow-wrap:normal!important;margin-top:3px!important}
+#sohamBanner .sky .tools .headerSyncStatus{min-width:0!important;max-width:210px!important}
+#sohamBanner .sky #syncPill,#sohamBanner .sky #savedPill{max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.35!important;font-size:10px!important}
+#sohamBanner .sky #savedPill:empty{display:none!important}
+.haven-connect-card{max-width:720px!important;width:100%!important;box-sizing:border-box!important;margin:12px auto!important;overflow-wrap:anywhere!important}
+.haven-connect-actions{display:flex!important;gap:8px!important;flex-wrap:wrap!important}
+@media(max-width:700px){
+#sohamBanner .sky .skyRow{display:grid!important;grid-template-columns:minmax(0,1fr) repeat(4,36px)!important;grid-auto-rows:auto!important;column-gap:5px!important;row-gap:5px!important;height:auto!important;min-height:0!important;padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))!important;align-items:center!important}
+#sohamBanner .sky .identity{grid-column:1!important;grid-row:1!important;gap:6px!important;overflow:hidden!important;min-width:0!important}
+#sohamBanner .sky .identity b{font:700 clamp(14px,4vw,21px)/1.15 'Michroma','CormItalic',sans-serif!important;letter-spacing:.045em!important}
+#sohamBanner .sky #omGlyph,#sohamBanner .sky #omGlyph svg{width:24px!important;height:24px!important}
+#sohamBanner .sky .havenHeaderTagline{font-size:9px!important;line-height:1.3!important;max-width:100%!important;white-space:normal!important}
+#sohamBanner .sky .tools{display:contents!important}
+#sohamBanner .sky .tools button{width:36px!important;height:36px!important;grid-row:1!important;margin:0!important}
+#sohamBanner .sky #sankshepaBtn{grid-column:2!important}
+#sohamBanner .sky #saveBtnHeader{grid-column:3!important}
+#sohamBanner .sky #undoBtnHeader{grid-column:4!important}
+#sohamBanner .sky #acctGear{grid-column:5!important}
+#sohamBanner .sky .tools .headerSyncStatus{grid-column:1/-1!important;grid-row:2!important;width:100%!important;max-width:100%!important;display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important;gap:4px!important;white-space:normal!important}
+#sohamBanner .sky .tools .headerSyncStatus:has(#savedPill:empty){justify-content:flex-start!important}
+#sohamBanner .sky #datePill{display:none!important}
+}
+@media(max-width:350px){
+#sohamBanner .sky .skyRow{grid-template-columns:minmax(0,1fr) repeat(4,31px)!important;column-gap:4px!important;padding-inline:8px!important}
+#sohamBanner .sky .tools button{width:31px!important;height:34px!important}
+#sohamBanner .sky #omGlyph,#sohamBanner .sky #omGlyph svg{width:21px!important;height:21px!important}
+#sohamBanner .sky .identity b{font-size:14px!important;letter-spacing:.025em!important}
+}
+}</style>
 </body></html>
