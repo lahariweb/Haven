@@ -7806,7 +7806,7 @@ addEventListener('hashchange',()=>{if(/laya/i.test(location.hash)){layaHashDone=
 function routineTemplateForDay(n){
 prepareRoutineDefaults();const rule=activeFutureRoutine(n),ov=state.templateOverrides||{};
 const source=rule?.blocks||DEFAULT_TEMPLATE;
-return source.map(b=>{const block={...structuredClone(b),...(!rule?(ov[b.id]||{}):{}),done:false,skipped:false,statusReset:true};if(block.templateVersion>=6&&TEMPLATE_ICON_BY_ID[block.id])block.icon=TEMPLATE_ICON_BY_ID[block.id];delete block.aiPartialSkipped;delete block.aiPartialHistory;delete block.autoSkippedBy;delete block.skipOrigin;delete block.completionAutoSkipIds;delete block.completionSkipTracked;return block;});
+return source.map(b=>{const block={...structuredClone(b),...(!rule?(ov[b.id]||{}):{}),done:false,skipped:false,statusReset:true};if(block.templateVersion>=6&&TEMPLATE_ICON_BY_ID[block.id])block.icon=TEMPLATE_ICON_BY_ID[block.id];delete block.aiPartialSkipped;delete block.aiPartialHistory;delete block.autoSkippedBy;delete block.skipOrigin;delete block.completionAutoSkipIds;delete block.completionSkipTracked;delete block.actualStart;delete block.actualEnd;delete block.actualMinutes;delete block.actualNote;delete block.actualLoggedAt;delete block.routineOmitted;delete block.routineWasSkipped;return block;});
 }
 function installFutureRoutine(blocks,baseDay){
 const fromDay=Math.max(baseDay,todayDayNum())+1,from=dateForDay(fromDay);
@@ -7821,8 +7821,8 @@ if(n<1)return [];
 state.days = state.days || {};
 state.templateOverrides = state.templateOverrides || {};
 const existing=state.days[dayKey(n)]
-if(!existing)return putCycle(n)
-if(!existing[0]?.cycleVersion&&dateForDay(n)>=plannerNow().iso&&!activeFutureRoutine(n)&&existing.length===DEFAULT_TEMPLATE.length&&existing.every((b,i)=>!b.done&&!b.skipped&&!b.locked&&!b.desc&&b.id===DEFAULT_TEMPLATE[i].id&&b.title===DEFAULT_TEMPLATE[i].title&&b.time===DEFAULT_TEMPLATE[i].time&&b.dur===DEFAULT_TEMPLATE[i].dur))return putCycle(n)
+if(!existing){if(activeFutureRoutine(n)){const next=applyDynamicSlots(routineTemplateForDay(n),n);setDayBlocks(n,next);return next}return putCycle(n)}
+if(!existing[0]?.cycleVersion&&dateForDay(n)>=plannerNow().iso&&!activeFutureRoutine(n)&&existing.length===DEFAULT_TEMPLATE.length&&existing.every((b,i)=>!b.done&&!b.skipped&&!b.locked&&!b.desc&&!b.routineGroup&&!b.actualStart&&!b.routineOmitted&&b.id===DEFAULT_TEMPLATE[i].id&&b.title===DEFAULT_TEMPLATE[i].title&&b.time===DEFAULT_TEMPLATE[i].time&&b.dur===DEFAULT_TEMPLATE[i].dur))return putCycle(n)
 if(existing[0]?.originalPlan&&existing[0].originalPlan===planSignature(existing)&&(dateForDay(n)>=plannerNow().iso||existing[0].cycleVersion===2)){
  const next=cyclePlan(n)
  if(planSignature(next)!==existing[0].originalPlan){
@@ -8733,7 +8733,7 @@ const RANK={red:0,yellow:1,green:2,grey:2}
 const REPEATS=[['none','Does not repeat'],['daily','Every day'],['weekdays','Weekdays'],['weekly','Every week'],['fortnight','Every 2 weeks'],['monthly','Every month']]
 const REMINDERS=[[-1,'No reminder'],[0,'At start time'],[5,'5 min before'],[10,'10 min before'],[15,'15 min before'],[30,'30 min before'],[60,'1 hour before']]
 const DURS=[15,30,45,60,75,90,120,150,180,240]
-let view=null,miniBase=null,showHabits=false,memo=new Map(),F=null,skip=[],org=null,keep=null,suppress=0,drag=null,lastRangeKey=''
+let view=null,miniBase=null,showHabits=true,memo=new Map(),F=null,skip=[],org=null,keep=null,suppress=0,drag=null,lastRangeKey=''
 const LOCK='<svg class="pmd-ic" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
 const CHECK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>'
 function icon(name,size=16){const path=(typeof GLASS_ICON_PATHS!=='undefined'&&GLASS_ICON_PATHS[name])||GLASS_ICON_PATHS.spark;return `<svg class="pmd-ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`}
@@ -8786,7 +8786,7 @@ function allDayFor(d){
 function habitsFor(d){
  const n=dayNumberFor(d)
  const list=d===sel()?getDayBlocks(n):(state.days||{})[dayKey(n)]||[]
- return list.filter(b=>b.time&&+b.dur>0&&!(typeof isSchedulePause==='function'&&isSchedulePause(b))).map(b=>({id:b.id,title:b.title,m:toMin(b.time),len:+b.dur,done:!!b.done,skipped:!!b.skipped,icon:b.icon}))
+ return list.filter(b=>b.time&&!b.routineOmitted).map(b=>({id:b.id,title:b.title,m:toMin(b.time),len:Math.max(0,+b.dur||0),done:!!b.done,skipped:!!b.skipped,icon:b.icon,actualStart:b.actualStart,actualEnd:b.actualEnd}))
 }
 /* ---------- inbox (Brain Dump + unscheduled planner tasks, never duplicated) ---------- */
 function brainOpen(){
@@ -8882,7 +8882,7 @@ function render(){
  if(!view)view=matchMedia('(max-width:700px)').matches?'day':'week'
  const r=range()
  if(extendSeries(shift(r.at(-1),21)))saveQuiet()
- const d=sel(),c=ctx(d)
+ const d=sel();if(d>=trackStartDate())getDayBlocks(dayNumberFor(d));const c=ctx(d)
  return `<div class="pmd" data-view="${view}">
  ${header(c)}
  <div class="pmd-layout">
@@ -8951,7 +8951,7 @@ function timeGrid(days){
   const c=ctx(d),items=itemsFor(d),hidden=lanes(items,view==='day'?4:innerWidth<1280?1:2)
   const awake=[];if(c.start>0)awake.push(`<i class="pmd-sleep" style="top:0;height:${Math.min(c.start,1440)*px}px"></i>`);if(c.end<1440)awake.push(`<i class="pmd-sleep" style="top:${c.end*px}px;height:${(1440-c.end)*px}px"></i>`)
   const free=view==='day'?freeSlots(d).map(([s,e])=>`<i class="pmd-free" style="top:${s*px}px;height:${(e-s)*px-2}px"><span>Free · ${hm(e-s)}</span></i>`).join(''):''
-  const hab=showHabits?habitsFor(d).map(b=>`<i class="pmd-habit${b.done?' done':''}" style="top:${b.m*px}px;height:${Math.max(14,b.len*px-1)}px" title="${esc(b.title)}"><span>${esc(b.title)}</span></i>`).join(''):''
+  const hab=showHabits?habitsFor(d).map(b=>`<button type="button" class="pmd-habit${b.done?' done':''}" data-act="routineLog" data-id="${esc(b.id)}" data-d="${d}" style="top:${b.m*px}px;height:${Math.max(24,b.len*px-1)}px" title="${esc(b.title)}" ${d>now().iso?'disabled':''}><span>${b.done?'✓ ':''}${esc(b.title)}</span></button>`).join(''):''
   const mark=view==='day'?[[c.peak.m,'Peak'],[c.dip.m,'Dip']].filter(([m])=>m<1440).map(([m,l])=>`<i class="pmd-emark" style="top:${m*px}px">${l}</i>`).join(''):''
   const nowLine=d===n.iso?`<i class="pmd-now" style="top:${toMin(n.time)*px}px"></i>`:''
   return `<div class="pmd-col${d===n.iso?' is-today':''}${d<trackStartDate()?' is-locked':''}" data-iso="${d}" style="height:${H}px">
@@ -9020,7 +9020,7 @@ function panels(c){
  return panel('pri','Today’s priorities',pr.length,pr.map(t=>row(t,' · '+['Must','Should','Could'][RANK[pri(t)]]||'')).join('')||'<p class="pmd-note">Nothing urgent. Mark something 🔴 Do Now to see it here.</p>',desk)
  +panel('over','Overdue activities',od.length,od.length?od.slice(0,8).map(t=>row(t,' · missed')).join('')+`<button type="button" class="pmd-btn sm" data-act="pull">Bring all to today</button>`:'<p class="pmd-note">Nothing overdue.</p>',od.length>0)
  +panel('due','Upcoming deadlines',dl.length,dl.map(t=>row(t,` · due ${short(t.due)}${t.due<now().iso?' (passed)':''}`)).join('')||'<p class="pmd-note">Add a deadline to an activity to track it here.</p>',false)
- +panel('rout','Daily routines',hb.length,hb.map(b=>`<label class="pmd-hrow"><input type="checkbox" data-act="habit" data-v="${b.id}" ${b.done?'checked':''} ${d!==sel()?'disabled':''}><span>${clock(b.m)}</span><b>${esc(b.title)}</b></label>`).join('')||'<p class="pmd-note">No routine for this day.</p>',false)
+ +panel('rout','Daily routines',hb.length,hb.map(b=>`<div class="pmd-hrow rt-pmd-row"><button type="button" class="rt-check" data-act="routineLog" data-id="${esc(b.id)}" data-d="${d}" aria-pressed="${b.done}" aria-label="Log actual time for ${esc(b.title)}" ${d>now().iso?'disabled':''}>${b.done?'✓':'○'}</button><span>${clock(b.m)}${b.len?' – '+clock(b.m+b.len):''}</span><b>${esc(b.title)}${b.actualStart&&b.actualEnd?`<small>Actual ${clock(toMin(b.actualStart))} – ${clock(toMin(b.actualEnd))}</small>`:''}</b></div>`).join('')||'<p class="pmd-note">No routine for this day.</p>',false)
  +panel('free','Available time',hm(freeTotal),free.map(([s,e])=>`<button type="button" class="pmd-free-row" data-act="newat" data-v="${s}">${clock(s)} – ${clock(e)}<small>${hm(e-s)}</small><span>+ Add</span></button>`).join('')||'<p class="pmd-note">No free blocks of 30 minutes or more left.</p>',desk)
  +panel('energy','Energy predictions',null,`<p><b>Peak</b> ${clock(c.peak.m)} · <b>Dip</b> ${clock(c.dip.m)}</p>${focus.length?`<p><b>Focus windows</b> ${focus.map(([a,b])=>clock(a)+'–'+clock(b)).join(', ')}</p>`:''}${low.length?`<p><b>Lighter tasks or rest</b> ${low.map(([a,b])=>clock(a)+'–'+clock(b)).join(', ')}</p>`:''}<p class="pmd-note">${K().basis(c)}</p>`,false)
 }
@@ -9471,6 +9471,7 @@ const ACT={
  catdel:el=>{const q=p();snapshotForUndo('Category deleted');q.cats=(q.cats||[]).filter(c=>c.key!==el.dataset.v);saveQuiet();$('pmdCats')?.close();catsDlg(false)},
  laya:()=>{currentNest='arogya';sectionIndex.arogya=1;render()},
  habit:el=>{if(typeof toggleDone==='function')toggleDone(el.dataset.v)},
+ routineLog:el=>RT.log(el.dataset.d,el.dataset.id),
  dlgclose:()=>closeDlg(),
  sched:el=>{F.sched=el.dataset.v;skip=[];if(F.sched==='manual'){const x=suggestion();if(x&&!F.id)F.m=x.m}drawTime()},
  another:()=>{const x=suggestion();if(x)skip.push(x.m);drawTime()},
@@ -9587,7 +9588,7 @@ function linked(h,d){
  const l=h.link||{},n=dayNumberFor(d)
  if(l.kind==='water')return state.water?.[dayKey(n)]?.glasses||0
  if(l.kind==='coffee')return (state.coffeeLog?.[dayKey(n)]||[]).length
- if(l.kind==='routine'){const b=(state.days?.[dayKey(n)]||[]).find(x=>(x.title||'').trim().toLowerCase()===(l.ref||'').trim().toLowerCase());return b?(b.done?(h.type==='dur'?+b.dur||targetFor(h,d):h.type==='qty'?targetFor(h,d):1):0):null}
+ if(l.kind==='routine'){const b=(state.days?.[dayKey(n)]||[]).find(x=>!x.routineOmitted&&(x.routineHabitId===h.id||(x.title||'').trim().toLowerCase()===(l.ref||'').trim().toLowerCase()));return b?(b.done?(h.type==='dur'?(b.actualMinutes??(+b.dur||targetFor(h,d))):h.type==='qty'?targetFor(h,d):1):0):null}
  if(l.kind==='learning'){let min=0,any=false;for(const s of state.learningSkills||[]){if(l.ref&&s.id!==l.ref)continue;for(const x of s.plan?.sessions||[])if(x.date===d&&x.tasks?.length&&x.tasks.every(t=>t.done)){min+=+x.minutes||0;any=true}if(s.practice?.[d]?.trim())any=true}return h.type==='dur'?min:any?1:0}
  if(l.kind==='workouts'){const list=(state.workouts?.log||[]).filter(w=>w.date===d&&(!l.ref||w.type===l.ref));return h.type==='dur'?list.reduce((s,w)=>s+(+w.min||0),0):list.length}
  if(l.kind==='vow'){const v=(state.sankalps||[]).find(x=>x.id===l.ref);const k=v?.days?.[d]??v?.log?.[d];return k?1:null}
@@ -9698,6 +9699,13 @@ function fromPlanner(t,on){
  const l=h.link||{};if(l.kind==='routine'){const b=(state.days?.[dayKey(dayNumberFor(q.d))]||[]).find(x=>(x.title||'').trim().toLowerCase()===(l.ref||'').trim().toLowerCase());if(b)b.done=on}
  if(on)dismissReminder(h.id)
 }
+function fromRoutine(h,d,b,on){
+ const r=root();r.logs[h.id]??={};const log=r.logs[h.id][d]??={};log.tasks??={};
+ const ref='routine:'+b.id;
+ if(on)log.tasks[ref]=h.type==='dur'?(b.actualMinutes??(+b.dur||0)):h.type==='qty'?targetFor(h,d):1;
+ else delete log.tasks[ref];
+ if(on)dismissReminder(h.id);
+}
 function schedule(h,auto){
  const map={movement:'workout',learning:'learning',journal:'journal',sleep:'rest',mind:'health',health:'health',care:'personal',work:'work',growth:'personal'}
  currentNest='today';PMD.setView('day');Pr.view('day')
@@ -9727,10 +9735,10 @@ function saveSankshepa(){
 /* ============================= RENDER ============================= */
 function page(){
  const tabs=`<div class="hb-tabs" role="group" aria-label="Habits and routines">${[['habits','Habits'],['routine','Routines'],['stats','Analytics']].map(([k,l])=>`<button type="button" data-hb="tab" data-v="${k}" aria-pressed="${ui.tab===k}">${l}</button>`).join('')}</div>`
- if(ui.tab==='routine')return `<div class="hb">${tabs}${routineGroups()}</div>`+legacyRoutine()
+ if(ui.tab==='routine')return `<div class="hb">${tabs}${RT.schedule()}</div>`
  saveSankshepa()
  if(ui.detail&&find(ui.detail))return `<div class="hb">${tabs}${detail(find(ui.detail))}</div>`
- return `<div class="hb">${tabs}${ui.tab==='stats'?analytics():dashboard()+heatmap(null)+cards()}</div>`
+ return `<div class="hb">${tabs}${ui.tab==='stats'?heatmap(null)+analytics():dashboard()+cards()}</div>`
 }
 function legacyRoutine(){return Pr.kit.legacyRoutine()}
 function dashboard(){
@@ -9747,7 +9755,7 @@ function dashboard(){
   <div class="hb-kpi"><b>${pct(rangeOverall(y,d))}</b><small>${d.slice(0,4)}</small></div>
   <div class="hb-kpi"><b>${best.cur}<em>d</em> · ${best.best}<em>d</em></b><small>Current · longest streak</small></div>
  </div>
- ${list.length?`<div class="hb-today">${list.map(h=>{const s=status(h,d),c=cat(h.cat);return `<button type="button" class="hb-tchip s-${s}" data-hb="quick" data-v="${h.id}" style="--c:${h.color||c.color}" aria-label="${esc(h.name)}: ${ST[s][0]}">${icon(h.icon||c.icon,14)}<span>${esc(h.name)}</span><i>${ST[s][2]}</i></button>`}).join('')}</div>`:`<p class="hb-note">${habits().length?'No habits scheduled today — a planned rest day.':'Start with one small habit. Tap “New habit”.'}</p>`}
+ ${list.length?`<div class="hb-today">${list.map(h=>{const s=status(h,d),c=cat(h.cat);return `<button type="button" class="hb-tchip s-${s}" data-hb="quick" data-v="${h.id}" style="--c:${h.color||c.color}" aria-label="${esc(h.name)}: ${ST[s][0]}"><span>${esc(h.name)}</span><i>${ST[s][2]}</i></button>`}).join('')}</div>`:`<p class="hb-note">${habits().length?'No habits scheduled today — a planned rest day.':'Start with one small habit. Tap “New habit”.'}</p>`}
  </section>`
 }
 function heatmap(h){
@@ -9801,7 +9809,7 @@ function cards(){
  const card=h=>{
   const c=cat(h.cat),s=streaks(h),p=progressTo(h),cons=consistency(h,shift(today(),-29),today()),ps=paused(h,today())
   return `<article class="hb-hcard${h.archived?' is-archived':''}${ps?' is-paused':''}" data-hcard="${h.id}" style="--c:${h.color||c.color}">
-  <div class="hb-hrow"><button type="button" class="hb-open" data-hb="open" data-v="${h.id}" aria-label="Open ${esc(h.name)} details"><span class="hb-hico">${icon(h.icon||c.icon,18)}</span><span class="hb-hname"><b>${esc(h.name)}</b><small>${esc(describe(h))}${ps?' · Paused':''}${h.archived?' · Archived':''}</small></span></button>
+  <div class="hb-hrow"><button type="button" class="hb-open" data-hb="open" data-v="${h.id}" aria-label="Open ${esc(h.name)} details"><span class="hb-hname"><b>${esc(h.name)}</b><small>${esc(describe(h))}${ps?' · Paused':''}${h.archived?' · Archived':''}</small></span></button>
   ${ui.reorder?`<span class="hb-ord"><button type="button" class="hb-ib" data-hb="up" data-v="${h.id}" aria-label="Move up">↑</button><button type="button" class="hb-ib" data-hb="down" data-v="${h.id}" aria-label="Move down">↓</button></span>`:quick(h)}
   <details class="hb-menu"><summary aria-label="More options for ${esc(h.name)}">⋯</summary><div><button type="button" data-hb="edit" data-v="${h.id}">Edit</button><button type="button" data-hb="sched" data-v="${h.id}">Schedule in Plan My Day</button><button type="button" data-hb="skip" data-v="${h.id}">Skip today</button><button type="button" data-hb="restday" data-v="${h.id}">Rest day today</button><button type="button" data-hb="dup" data-v="${h.id}">Duplicate settings</button><button type="button" data-hb="${ps?'resume':'pause'}" data-v="${h.id}">${ps?'Resume':'Pause'}</button><button type="button" data-hb="archive" data-v="${h.id}">${h.archived?'Unarchive':'Archive'}</button><button type="button" class="danger" data-hb="delete" data-v="${h.id}">Delete…</button></div></details></div>
   ${weekStrip(h)}
@@ -9840,7 +9848,7 @@ function detail(h){
  const notes=(root().notes[h.id]||[]).slice().sort((a,b)=>b.date.localeCompare(a.date))
  return `<div class="hb-detail" style="--c:${h.color||c.color}">
  <div class="hb-dtop"><button type="button" class="hb-btn sm" data-hb="back">‹ All habits</button><span class="hb-sp"></span><button type="button" class="hb-btn sm" data-hb="sched" data-v="${h.id}">Schedule</button><button type="button" class="hb-btn sm" data-hb="edit" data-v="${h.id}">Edit settings</button></div>
- <section class="hb-dash hb-glass"><div class="hb-dhead"><div class="hb-dname"><span class="hb-hico lg">${icon(h.icon||c.icon,24)}</span><div><span class="hb-kicker">${esc(c.label)}${h.group?' · '+esc(GROUPS.find(g=>g[0]===h.group)?.[1]||h.group):''}</span><h2>${esc(h.name)}</h2><p class="hb-note">${esc(h.purpose||describe(h))}</p></div></div><div class="hb-todayq"><small>Today · ${ST[status(h,d)][0]}</small>${quick(h)}</div></div>
+ <section class="hb-dash hb-glass"><div class="hb-dhead"><div class="hb-dname"><div><span class="hb-kicker">${esc(c.label)}${h.group?' · '+esc(GROUPS.find(g=>g[0]===h.group)?.[1]||h.group):''}</span><h2>${esc(h.name)}</h2><p class="hb-note">${esc(h.purpose||describe(h))}</p></div></div><div class="hb-todayq"><small>Today · ${ST[status(h,d)][0]}</small>${quick(h)}</div></div>
  <div class="hb-kpis">
   <div class="hb-kpi"><b>${s.cur}<em>${s.unit}</em></b><small>Current streak</small></div><div class="hb-kpi"><b>${s.best}<em>${s.unit}</em></b><small>Longest streak</small></div>
   <div class="hb-kpi"><b>${s.total}</b><small>Total completions</small></div>
@@ -9849,7 +9857,7 @@ function detail(h){
  </div>
  <div class="hb-weekbig"><h4>This week</h4>${weekStrip(h)}</div></section>
  <div class="hb-two">${monthCal(h)}<section class="hb-card"><div class="hb-ch"><h3>Progress</h3></div><h4 class="hb-gh">Weekly · last 12 weeks</h4>${bars(wv,weeks.map(w=>short(w,{day:'numeric',month:'numeric'})))}<h4 class="hb-gh">Monthly · last 12 months</h4>${bars(mv,months.map(m=>new Date(m+'-15').toLocaleDateString(undefined,{month:'narrow'})))}</section></div>
- ${heatmap(h)}
+
  <div class="hb-two"><section class="hb-card"><div class="hb-ch"><h3>Records</h3><small>Tap to correct</small></div><div class="hb-recs">${recs.map(x=>{const st=status(h,x),v=value(h,x),log=root().logs[h.id]?.[x];return `<button type="button" class="hb-rec s-${st}" data-hb="dayedit" data-h="${h.id}" data-v="${x}"><span>${niceDate(x,{weekday:'short',day:'numeric',month:'short'})}</span><b>${h.type==='check'?'':v+' '+esc(h.unit||(h.type==='dur'?'min':''))}</b><i>${ST[st][2]} ${ST[st][0]}</i>${log?.note?`<small>${esc(log.note)}</small>`:''}</button>`}).join('')||'<p class="hb-note">No records yet.</p>'}</div></section>
  <section class="hb-card"><div class="hb-ch"><h3>Notes & reflections</h3></div><form class="hb-noteform" data-hbform="note" data-v="${h.id}"><textarea name="text" rows="2" required placeholder="What helped or got in the way?" aria-label="New reflection"></textarea><button class="hb-btn sm">Add note</button></form>${notes.map(n=>`<div class="hb-notei"><small>${short(n.date,{day:'numeric',month:'short',year:'numeric'})}</small><p>${esc(n.text)}</p><button type="button" class="hb-ib" data-hb="delnote" data-h="${h.id}" data-v="${n.id}" aria-label="Delete note">✕</button></div>`).join('')}
  ${patterns([h])}</section></div></div>`
@@ -9997,7 +10005,205 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-hbform]')
  if(k==='habit')saveHabit(f);else if(k==='day')saveDay(f)
  else if(k==='note'){const text=f.elements.text.value.trim();if(!text)return;snapshotForUndo('Habit note');const r=root();(r.notes[f.dataset.v]??=[]).push({id:'n'+Date.now().toString(36),date:today(),text});save()}
  else if(k==='cmp'){const x=f.elements;ui.cmpA=[x.a1.value,x.a2.value].sort();ui.cmpB=[x.b1.value,x.b2.value].sort();render()}})
-return {get tab(){return ui.tab},page,fromPlanner,reminders,open(id){ui.tab='habits';ui.detail=id;render()},find,status,consistency,habits,syncTask(){},rangeOverall,streaks,root}
+return {get tab(){return ui.tab},page,fromPlanner,fromRoutine,reminders,open(id){ui.tab='habits';ui.detail=id;render()},find,status,consistency,habits,syncTask(){},rangeOverall,streaks,root}
+})();
+
+/* Shared routine records: the calendar and routine workspace use state.days, not a second timetable. */
+const RT=(()=>{
+ const esc=escapeHtml,DAY=()=>dateForDay(selectedDay),now=()=>plannerNow();
+ const DEFAULT=['Morning routine','Routines','Habits','Study','Work','Hobbies','Fitness','Meals','Personal care','Household','Afternoon routine','Rest & recovery','Evening routine','Appointments','Family & social','Travel & errands','Admin & finances','Spirituality','Miscellaneous'];
+ const TYPES=['Habit','Activity','Study session'];
+ let expanded=false,reorder=false,preview=null,importDay=null,drag=null,tap=null,reportText='',importDraft='',draftOwner=null;
+ const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+ const list=d=>getDayBlocks(dayNumberFor(d));
+ const prefs=()=>state.routineSettings??={};
+ const names=()=>[...new Set([...DEFAULT,...(state.routineSettings?.customGroups||[]),...Object.values(state.days||{}).flat().map(b=>b?.routineGroup).filter(Boolean)])];
+ function classify(title,time){
+  const t=key(title),m=toMin(time||'12:00');
+  if(/study|course|class|lesson|lecture|module|practice exam|revision|learn|certification|training|excel|interview practice|supply chain|flashcards|practice questions|job tools/.test(t))return ['Study','Study session'];
+  if(/workout|exercise|gym|walk|yoga|pilates|run\b|strength|stretch|cycling|swim/.test(t))return ['Fitness','Activity'];
+  if(/breakfast|lunch|dinner|meal|snack|cook|brunch|food/.test(t))return ['Meals','Activity'];
+  if(/hobby|craft|paint|draw|music|guitar|dance|knit|reading for fun/.test(t))return ['Hobbies','Activity'];
+  if(/work\b|business|client|job|office|email|meeting|project|application/.test(t))return ['Work','Activity'];
+  if(/laundry|chore|clean|tidy|dishes|vacuum|household|kitchen|grocer|shopping/.test(t))return ['Household','Activity'];
+  if(/appointment|doctor|dentist/.test(t))return ['Appointments','Activity'];
+  if(/family|friends|social|call mum|call dad/.test(t))return ['Family & social','Activity'];
+  if(/travel|commute|drive|errand/.test(t))return ['Travel & errands','Activity'];
+  if(/admin|finance|budget|bill|bank/.test(t))return ['Admin & finances','Activity'];
+  if(/pooja|prayer|temple|worship/.test(t))return ['Spirituality','Habit'];
+  if(/afternoon routine/.test(t))return ['Afternoon routine','Habit'];
+  if(/bath|shower|skin|face care|groom|nail|hair wash/.test(t))return ['Personal care','Habit'];
+  if(/sleep|nap|rest|break\b|wind down/.test(t))return [m>=17*60?'Evening routine':'Rest & recovery','Activity'];
+  if(/wake|morning|sunrise/.test(t))return ['Morning routine','Habit'];
+  if(/evening|bedtime|night|journal|reflect/.test(t))return [m>=17*60?'Evening routine':'Habits','Habit'];
+  if(/water|vitamin|meditat|prayer|pooja|brush|habit|gratitude/.test(t))return ['Habits','Habit'];
+  return ['Miscellaneous','Activity'];
+ }
+ function matchedHabit(b,d){
+  const hs=HB.habits().filter(h=>HB.status(h,d)!=='none');
+  return hs.find(h=>h.id===b.routineHabitId)||hs.find(h=>h.link?.kind==='routine'&&key(h.link.ref)===key(b.title))||hs.find(h=>key(h.name)===key(b.title));
+ }
+ function group(b){return b.routineGroup||classify(b.title,b.time)[0]}
+ function type(b){return b.routineType||(b.routineHabitId?'Habit':classify(b.title,b.time)[1])}
+ function orderedGroups(rows){
+  const all=[...new Set([...names(),...rows.map(group)])],order=state.routineSettings?.groupOrder||[];
+  return [...new Set([...order.filter(x=>all.includes(x)),...all])];
+ }
+ function rows(d){return list(d).filter(b=>!b.routineOmitted)}
+ function sorted(l){return l.slice().sort((a,b)=>(a.routineRank??99999)-(b.routineRank??99999)||planMinute(a.time||'00:00')-planMinute(b.time||'00:00'))}
+ function editable(d,logging=false){if(d<trackStartDate()||logging&&d>now().iso){toast(logging?'Log actual times from the tracking start date up to today.':'Date is before your tracking start date.',true);return false}return true}
+ function freeze(l){if(l[0])delete l[0].originalPlan;for(const b of l)delete b.originalPlan}
+ function saveRows(d,l){freeze(l);setDayBlocks(dayNumberFor(d),l);save()}
+ function planned(b){return b.time?fmt12(b.time)+(b.dur?' – '+fmt12(toHHMM(toMin(b.time)+Number(b.dur))):''):'No planned time'}
+ function actual(b){return b.actualStart&&b.actualEnd?fmt12(b.actualStart)+' – '+fmt12(b.actualEnd)+' · '+minutes(b.actualStart,b.actualEnd)+' min':b.actualStart?'Started '+fmt12(b.actualStart):b.done?'Completed · times not logged':'Not logged'}
+ function minutes(a,b){return (toMin(b)-toMin(a)+1440)%1440}
+ function timeOK(t){return /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'')}
+ function groupOptions(g){return names().map(x=>'<option '+(x===g?'selected':'')+'>'+esc(x)+'</option>').join('')}
+ function typeOptions(t){return TYPES.map(x=>'<option '+(x===t?'selected':'')+'>'+x+'</option>').join('')}
+ function showDialog(title,body){
+  const old=document.getElementById('rtDlg');if(old)old.remove();
+  const dlg=document.createElement('dialog');dlg.id='rtDlg';dlg.className='pmd-dlg rt-dlg';dlg.innerHTML='<div class="pmd-dhd"><h3>'+esc(title)+'</h3><button type="button" class="pmd-ibtn" data-rt="close" aria-label="Close">✕</button></div><div class="pmd-dbody">'+body+'</div>';
+  dlg.addEventListener('close',()=>dlg.remove());document.body.appendChild(dlg);dlg.showModal();return dlg;
+ }
+ function close(){document.getElementById('rtDlg')?.close()}
+ function log(d,id){if(!editable(d,true))return;const b=list(d).find(x=>x.id===id);if(!b||b.routineOmitted)return;
+  const sl=scheduleSleepType(b),known=sl?scheduleSleepRecord(d)[sl]:'';
+  const a=b.actualStart||known||'',z=b.actualEnd||known||'';
+  showDialog(b.title,`<form class="pmd-form" data-rtform="log" data-d="${esc(d)}" data-id="${esc(id)}"><p class="hb-note">Planned: ${esc(planned(b))}</p>
+  <div class="pmd-frow"><label>Actual start<input type="time" name="start" value="${esc(a)}" required></label><label>Actual end<input type="time" name="end" value="${esc(z)}" required></label></div>
+  <div class="rt-actions"><button type="button" class="hb-btn" data-rt="now" data-field="start">Start now</button><button type="button" class="hb-btn" data-rt="savestart">Save start / check in</button><button type="button" class="hb-btn" data-rt="now" data-field="end">End now</button></div>
+  <p class="hb-note">An end before the start is treated as ending after midnight. For a milestone, start and end can be the same.</p>
+  <label>Notes (optional)<textarea name="note" rows="3" maxlength="1000">${esc(b.actualNote||'')}</textarea></label>
+  <div class="pmd-dfoot">${b.done?'<button type="button" class="hb-btn" data-rt="reopen" data-d="'+esc(d)+'" data-id="'+esc(id)+'">Uncheck</button>':''}<span class="pmd-sp"></span><button type="button" class="hb-btn" data-rt="close">Cancel</button><button type="submit" class="pmd-primary">${b.done?'Update log':'Check out & complete'}</button></div></form>`);
+ }
+ function saveStart(d,id,a,note){
+  if(!editable(d,true)||!timeOK(a)){toast('Enter your actual start time first.',true);return false}
+  const l=list(d),b=l.find(x=>x.id===id);if(!b||b.routineOmitted||b.done){toast('Reopen a completed activity before checking in again.',true);return false}
+  snapshotForUndo('Routine checked in');b.actualStart=a;b.actualNote=note||'';delete b.actualEnd;delete b.actualMinutes;b.skipped=false;saveRows(d,l);return true
+ }
+ function applyLog(d,id,a,z,note='',done=true){
+  if(!editable(d,true))return false;
+  const l=list(d),b=l.find(x=>x.id===id);if(!b||b.routineOmitted)return false;
+  if(done&&(!timeOK(a)||!timeOK(z)))return false;
+  snapshotForUndo(done?'Routine actual times logged':'Routine reopened');
+  b.done=done;
+  if(done){b.actualStart=a;b.actualEnd=z;b.actualMinutes=minutes(a,z);b.actualNote=note;b.actualLoggedAt=new Date().toISOString();b.skipped=false;clearSkipOwnership(b);delete b.statusReset;
+   const sl=scheduleSleepType(b);if(sl){state.scheduleSleep??={};state.scheduleSleep[d]={...scheduleSleepRecord(d),[sl]:sl==='wake'?a:z}}
+  }else{b.statusReset=true;delete b.actualLoggedAt;}
+  const h=matchedHabit(b,d);if(h)HB.fromRoutine(h,d,b,done);
+  saveRows(d,l);return true;
+ }
+ function edit(d,id){if(!editable(d))return;const b=list(d).find(x=>x.id===id);if(!b)return;
+  showDialog('Edit routine activity',`<form class="pmd-form" data-rtform="edit" data-d="${esc(d)}" data-id="${esc(id)}">
+  <label>Activity<input name="title" required maxlength="150" value="${esc(b.title)}"></label>
+  <div class="pmd-frow"><label>Group<select name="group">${groupOptions(group(b))}</select></label><label>Type<select name="type">${typeOptions(type(b))}</select></label></div>
+  <div class="pmd-frow"><label>Planned start<input type="time" name="time" required value="${esc(b.time||'')}"></label><label>Planned minutes<input type="number" name="dur" min="0" max="1440" required value="${Number(b.dur)||0}"></label></div>
+  <label>Notes<textarea name="desc" rows="3">${esc(b.desc||'')}</textarea></label>
+  <label class="pmd-tog inline"><input type="checkbox" name="locked" ${b.locked?'checked':''}> Lock planned time</label>
+  <div class="pmd-dfoot"><button type="button" class="hb-btn" data-rt="legacy" data-id="${esc(id)}">Advanced edit</button><span class="pmd-sp"></span><button type="button" class="hb-btn" data-rt="close">Cancel</button><button class="pmd-primary">Save</button></div></form>`);
+ }
+ function add(d){if(!editable(d))return;showDialog('Add routine activity',`<form class="pmd-form" data-rtform="add" data-d="${esc(d)}"><label>Activity<input name="title" maxlength="150" required></label><div class="pmd-frow"><label>Group<select name="group">${groupOptions('Miscellaneous')}</select></label><label>Type<select name="type">${typeOptions('Activity')}</select></label></div><div class="pmd-frow"><label>Planned start<input type="time" name="time" required value="09:00"></label><label>Planned minutes<input type="number" name="dur" min="0" max="1440" value="30" required></label></div><label>Notes<textarea name="desc" rows="2"></textarea></label><div class="pmd-dfoot"><button class="pmd-primary">Add activity</button></div></form>`)}
+ function omit(d,id,on=true){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===id);if(!b)return;
+  snapshotForUndo(on?'Routine omitted for this day':'Routine restored');
+  if(on){b.routineWasSkipped=!!b.skipped;b.routineOmitted=true;b.skipped=true;}else{b.skipped=!!b.routineWasSkipped;delete b.routineOmitted;delete b.routineWasSkipped}
+  saveRows(d,l);
+ }
+ function groupMove(g,target){const order=orderedGroups(rows(DAY()));if(g===target||!order.includes(g)||!order.includes(target))return;
+  snapshotForUndo('Routine groups rearranged');const i=order.indexOf(g),j=order.indexOf(target);order.splice(i,1);order.splice(j,0,g);prefs().groupOrder=order;save()
+ }
+ function moveRow(d,id,g,target,after=false){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===id);if(!b||id===target||!names().includes(g))return;
+  snapshotForUndo('Routine activities rearranged');b.routineGroup=g;const dest=sorted(l.filter(x=>x.id!==id&&!x.routineOmitted&&group(x)===g));
+  const i=dest.findIndex(x=>x.id===target);dest.splice(i<0?dest.length:i+(after?1:0),0,b);dest.forEach((x,j)=>x.routineRank=j);saveRows(d,l)
+ }
+ function groupDialog(){showDialog('Rearrange groups',`<form data-rtform="group" class="pmd-form"><label>Custom group name<input name="name" placeholder="e.g. Creative projects" required maxlength="40"></label><button class="pmd-primary">Add group</button></form>
+  <p class="hb-note">Drag the handles or use arrows. Group order does not change planned times.</p><div class="rt-group-order">${orderedGroups(rows(DAY())).map((g,i,a)=>`<div class="rt-group-order-row" data-rtgroup="${esc(g)}"><button class="rt-grip" data-rtgrip="group" aria-label="Drag ${esc(g)}">⠿</button><b>${esc(g)}</b>${(state.routineSettings?.customGroups||[]).includes(g)?'<button class="hb-btn" data-rt="rename-group" data-group="'+esc(g)+'">Rename</button>':''}<button class="hb-btn" data-rt="group-up" data-group="${esc(g)}" ${i?'':'disabled'}>↑</button><button class="hb-btn" data-rt="group-down" data-group="${esc(g)}" ${i<a.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>`)}
+ function renameGroup(g){showDialog('Rename custom group',`<form class="pmd-form" data-rtform="renamegroup" data-group="${esc(g)}"><label>Group name<input name="name" value="${esc(g)}" required maxlength="40"></label><button class="pmd-primary">Save</button></form>`)}
+ function reorderGroup(g,dir){const order=orderedGroups(rows(DAY())),i=order.indexOf(g),j=i+dir;if(j<0||j>=order.length)return;snapshotForUndo('Routine groups rearranged');[order[i],order[j]]=[order[j],order[i]];prefs().groupOrder=order;save();close();groupDialog()}
+ function shiftRow(d,id,dir){const l=list(d),b=l.find(x=>x.id===id);if(!b)return;const arr=sorted(l.filter(x=>!x.routineOmitted&&group(x)===group(b))),i=arr.findIndex(x=>x.id===id),j=i+dir;if(j<0||j>=arr.length)return;moveRow(d,id,group(b),arr[j].id,dir>0)}
+ function rowHTML(b,d){const g=group(b),h=matchedHabit(b,d);
+  return `<article class="rt-row${b.done?' done':''}${b.skipped&&!b.done?' skipped':''}" data-rtrow="${esc(b.id)}" data-d="${esc(d)}" data-group="${esc(g)}">
+  ${expanded||reorder?'<button class="rt-grip" data-rtgrip="row" aria-label="Drag activity">⠿</button>':''}
+  <button class="rt-check" data-rt="log" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="${b.done?'Edit completed log':'Log actual time'}" aria-pressed="${!!b.done}" ${d>now().iso?'disabled':''}>${b.done?'✓':'○'}</button>
+  <div class="rt-main"><b>${esc(b.title)}</b><small>${esc(type(b))}${h?' · Linked habit':''}${b.locked?' · Locked':''}</small><span>Planned: ${esc(planned(b))}</span><span class="rt-actual">Actual: ${esc(actual(b))}</span>${b.skipped&&!b.done?'<small>Skipped</small>':''}</div>
+  <div class="rt-row-actions">${expanded?'<button class="hb-btn sm" data-rt="row-up" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity up">↑</button><button class="hb-btn sm" data-rt="row-down" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity down">↓</button>':''}<button class="hb-btn sm" data-rt="edit" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="Edit activity">Edit</button><button class="hb-btn sm" data-rt="omit" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="Remove from this day">Remove</button></div></article>`
+ }
+ function schedule(){if(draftOwner!==profileId){draftOwner=profileId;importDraft='';preview=null;importDay=null;reportText=''}const d=DAY(),all=list(d),visible=all.filter(b=>!b.routineOmitted),omitted=all.filter(b=>b.routineOmitted);
+  const groups=orderedGroups(visible),done=visible.filter(b=>b.done).length;
+  const groupHabits=HB.habits().filter(h=>h.group&&!all.some(b=>matchedHabit(b,d)?.id===h.id)&&HB.status(h,d)!=='none'&&HB.status(h,d)!=='rest');
+  return `<div class="rt ${expanded?'rt-expanded':''}"><section class="hb-card rt-schedule"><div class="hb-ch"><div><h3>Schedule</h3><p class="hb-note">${esc(niceDate(d))} · ${done}/${visible.length} complete</p></div><div class="rt-actions"><button class="hb-btn" data-rt="add">+ Activity</button><button class="hb-btn" data-rt="expand">${expanded?'Collapse':'Expand'}</button></div></div>
+  ${groups.filter(g=>visible.some(b=>group(b)===g)||reorder||expanded).map(g=>{const l=sorted(visible.filter(b=>group(b)===g));return `<details data-haven-section="rt:${esc(g)}" class="rt-group" data-rtgroup="${esc(g)}" open><summary><span>${esc(g)}</span><small>${l.filter(b=>b.done).length}/${l.length}</small></summary><div class="rt-group-body" data-rtgroup="${esc(g)}">${l.map(b=>rowHTML(b,d)).join('')||'<p class="hb-note">Drop an activity here</p>'}</div></details>`}).join('')||'<p class="hb-note">Nothing scheduled. Add an activity or import a time plan.</p>'}
+  ${omitted.length?`<details class="rt-omitted" data-haven-section="rt-omitted"><summary>Removed for this day · ${omitted.length}</summary>${omitted.map(b=>`<div class="rt-restore"><span>${esc(b.title)} · ${esc(planned(b))}</span><button class="hb-btn" data-rt="restore" data-d="${esc(d)}" data-id="${esc(b.id)}">Restore</button></div>`).join('')}</details>`:''}
+  ${groupHabits.length?`<details data-haven-section="rt-unscheduled-habits" class="rt-group"><summary>Grouped habits not in schedule · ${groupHabits.length}</summary>${groupHabits.map(h=>`<div class="rt-restore"><span>${esc(h.name)} · ${esc(h.group)}</span><button class="hb-btn" data-rt="addhabit" data-id="${esc(h.id)}">Add to schedule</button></div>`).join('')}</details>`:''}
+  <div class="rt-actions"><button class="hb-btn" data-rt="summary">Copy routine patterns</button><button class="hb-btn" data-rt="legacy-tools">Advanced schedule tools</button></div></section>
+  <section class="hb-card"><div class="hb-ch"><h3>Rearrange groups</h3><button class="hb-btn" data-rt="groups">Manage groups</button></div><div class="rt-group-pills">${groups.map(g=>`<span>${esc(g)}</span>`).join('')}</div></section>
+  <section class="hb-card"><div class="hb-ch"><h3>Import time plan</h3></div><label class="rt-upload">Upload text, CSV or Excel file<input type="file" id="rtImportFile" accept=".txt,.csv,.tsv,.xlsx,.xls"></label><textarea id="rtImportText" rows="5" placeholder="7:30 am Wake up&#10;09:00 – 10:00 Study&#10;12:00 Lunch">${esc(importDraft)}</textarea><div class="rt-actions"><button class="hb-btn" data-rt="preview">Preview & group</button></div><output id="rtImportError" aria-live="polite"></output></section>
+  ${choreExtras()}</div>`
+ }
+ function addHabit(id){const d=DAY(),h=HB.find(id);if(!h||!editable(d))return;
+  snapshotForUndo('Habit added to routine');const l=list(d),g=names().find(x=>key(x)===key(h.group))||'Habits';l.push({id:'rt_'+crypto.randomUUID(),title:h.name,time:h.time||'09:00',dur:h.type==='dur'?Number(h.target)||30:15,cat:'TT',routineGroup:g,routineType:'Habit',routineHabitId:id,done:HB.status(h,d)==='done',skipped:false});saveRows(d,l)
+ }
+ function importRows(raw){return parseTextPlan(raw).map(b=>{const [g,t]=classify(b.title,b.time);return {...b,routineGroup:g,routineType:t}})}
+ function previewImport(){const field=document.getElementById('rtImportText'),out=document.getElementById('rtImportError');try{importDraft=field.value;preview=importRows(field.value);importDay=DAY();out.textContent='';drawPreview()}catch(e){out.textContent=e.message}}
+ function drawPreview(){showDialog('Preview imported plan',`<form class="pmd-form" data-rtform="import"><p>Replace the visible routine for ${esc(niceDate(importDay))}. Matching activity logs are retained; unmatched items are kept under Removed for this day.</p><div class="rt-preview">${preview.map((b,i)=>`<article><b>${esc(b.title)}</b><small>${esc(planned(b))}</small><div class="pmd-frow"><label>Group<select name="g${i}">${groupOptions(b.routineGroup)}</select></label><label>Type<select name="t${i}">${typeOptions(b.routineType)}</select></label></div></article>`).join('')}</div><label class="pmd-tog inline"><input name="future" type="checkbox"> Also use this plan for future dates that have not already been scheduled</label><div class="pmd-dfoot"><button type="button" class="hb-btn" data-rt="close">Cancel</button><button class="pmd-primary">Apply time plan</button></div></form>`)}
+ function applyImport(d,data,future=false){if(!editable(d)||!data.length)return false;
+  const prior=list(d),used=new Set(),current=data.map((r,i)=>{
+   const old=prior.find(b=>!used.has(b.id)&&key(b.title)===key(r.title));if(old)used.add(old.id);
+   const merged={...old,...r,id:old?.id||'rt_'+crypto.randomUUID(),cat:old?.cat||'TT',icon:timetableIconFor(r,prior),routineRank:i,done:!!old?.done,skipped:false,fromText:true,wakeSplitVersion:1};
+   if(/^wake( up)?$/i.test(r.title))merged.plannerRole='wake';delete merged.routineOmitted;delete merged.routineWasSkipped;delete merged.originalPlan;
+   // Never replace historical planned timing for a completed activity.
+   if(old?.done||old?.locked||old?.actualStart){merged.time=old.time;merged.dur=old.dur}
+   return merged;
+  });
+  snapshotForUndo('Time plan imported');
+  for(const b of prior)if(!used.has(b.id)){if(!b.routineOmitted){b.routineWasSkipped=!!b.skipped;b.routineOmitted=true;b.skipped=true}current.push(b)}
+  if(future){
+   const from=addDaysISO(d<now().iso?now().iso:d,1);const blocks=data.map((b,i)=>({...b,id:'rt_'+crypto.randomUUID(),cat:'TT',icon:timetableIconFor(b,prior),routineRank:i,done:false,skipped:false,fromText:true,wakeSplitVersion:1,...(/^wake( up)?$/i.test(b.title)?{plannerRole:'wake'}:{})}));
+   (state.futureRoutineDefaults??={})[from]={blocks};
+  }
+  if(state.gapDecisions)delete state.gapDecisions[dayKey(dayNumberFor(d))];saveRows(d,current);return true;
+ }
+ async function upload(file){if(!file)return;const f=document.getElementById('rtImportText'),out=document.getElementById('rtImportError');try{
+  if(file.size>3e6)throw Error('Choose a file under 3 MB.');
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='txt'){f.value=await file.text();importDraft=f.value;return}
+  if(!window.XLSX)throw Error('Spreadsheet reader unavailable. Open the file and paste the time plan, or save as TXT.');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false}),a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+  const first=a[0]||[],head=first.map(key),start=head.findIndex(x=>/^(start|time|start time|planned start)$/.test(x)),end=head.findIndex(x=>/^(end|end time|finish|planned end)$/.test(x)),title=head.findIndex(x=>/^(activity|task|title|name|description)$/.test(x));
+  if(start>=0&&title>=0)f.value=a.slice(1).filter(r=>r[start]&&r[title]).map(r=>r[start]+(end>=0&&r[end]?' – '+r[end]:'')+' '+r[title]).join('\n');
+  else f.value=a.filter(r=>r.some(Boolean)).map(r=>r.filter(Boolean).join(' ')).join('\n');
+  importDraft=f.value;out.textContent='File loaded. Review and preview before applying.';
+ }catch(e){out.textContent=e.message}}
+ function summary(days=30){const to=now().iso,from=addDaysISO(to,-days+1),records=[];
+  for(const [dk,blocks] of Object.entries(state.days||{})){const n=Number(dk.slice(1)),d=dateForDay(n);if(d<from||d>to||d<trackStartDate())continue;for(const b of blocks||[]){if(isSchedulePause(b)&&!b.actualStart&&!b.done)continue;records.push({date:d,title:b.title,group:group(b),type:type(b),plannedStart:b.time||null,plannedMinutes:+b.dur||0,actualStart:b.actualStart||null,actualEnd:b.actualEnd||null,actualMinutes:b.actualStart&&b.actualEnd?minutes(b.actualStart,b.actualEnd):null,status:b.routineOmitted?'omitted':b.done?'completed':b.skipped?'skipped':'uncompleted',note:b.actualNote||''})}}
+  const aggregates=new Map();for(const r of records){const k=key(r.title),x=aggregates.get(k)||{activity:r.title,group:r.group,scheduled:0,completed:0,omitted:0,timed:0,plannedMinutes:0,actualMinutes:0,startOffsets:[]};x.scheduled++;if(r.status==='completed')x.completed++;if(r.status==='omitted')x.omitted++;if(r.actualMinutes!=null&&r.status==='completed'){x.timed++;x.plannedMinutes+=r.plannedMinutes;x.actualMinutes+=r.actualMinutes;if(r.plannedStart){let offset=(toMin(r.actualStart)-toMin(r.plannedStart)+2160)%1440-720;x.startOffsets.push(offset)}}aggregates.set(k,x)}
+  const patterns=[...aggregates.values()].map(({startOffsets,plannedMinutes,actualMinutes,...x})=>({...x,averagePlannedMinutes:x.timed?Math.round(plannedMinutes/x.timed):null,averageActualMinutes:x.timed?Math.round(actualMinutes/x.timed):null,averageStartDelayMinutes:startOffsets.length?Math.round(startOffsets.reduce((a,b)=>a+b,0)/startOffsets.length):null}));
+  return 'Help refine my daily routine using my Haven records. Compare planned and actual durations, typical start delays, omissions and completion. Suggest a realistic grouped plan with time buffers; explain uncertain patterns. Do not assume missing actual logs mean an activity was not done.\n'+JSON.stringify({period:{from,to},patterns,records},null,2)
+ }
+ function showSummary(){reportText=summary();showDialog('Routine patterns · last 30 days',`<p class="hb-note">Review the report before sharing. It includes activity titles, actual times and your optional routine notes.</p><textarea id="rtReport" rows="14" readonly>${esc(reportText)}</textarea><div class="rt-actions"><button class="pmd-primary" data-rt="copy">Copy for AI</button></div>`)}
+ function legacyTools(){showDialog('Advanced schedule tools','<div class="rt-actions"><button class="hb-btn" data-rt="late">Shift routine later</button><button class="hb-btn" data-rt="oldreorder">Rearrange planned times</button><button class="hb-btn" data-rt="pickday">Pick my day</button></div><p class="hb-note">These original tools remain available. Rearranging planned times can move the schedule.</p>')}
+ const A={close,'row-up':e=>shiftRow(e.dataset.d,e.dataset.id,-1),'row-down':e=>shiftRow(e.dataset.d,e.dataset.id,1),log:e=>log(e.dataset.d,e.dataset.id),edit:e=>edit(e.dataset.d,e.dataset.id),add:()=>add(DAY()),omit:e=>omit(e.dataset.d,e.dataset.id),restore:e=>omit(e.dataset.d,e.dataset.id,false),reopen:e=>{if(applyLog(e.dataset.d,e.dataset.id,'','','',false))close()},now:e=>{e.closest('form').elements[e.dataset.field].value=now().time},savestart:e=>{const f=e.closest('form');if(saveStart(f.dataset.d,f.dataset.id,f.elements.start.value,f.elements.note.value))close()},expand:()=>{expanded=!expanded;render()},groups:groupDialog,'rename-group':e=>renameGroup(e.dataset.group),'group-up':e=>reorderGroup(e.dataset.group,-1),'group-down':e=>reorderGroup(e.dataset.group,1),preview:previewImport,summary:showSummary,addhabit:e=>addHabit(e.dataset.id),copy:async()=>{const t=document.getElementById('rtReport');try{await navigator.clipboard.writeText(t.value);toast('Routine summary copied')}catch{t.select();try{document.execCommand('copy')?toast('Routine summary copied'):toast('Select and copy the report manually',true)}catch{toast('Select and copy the report manually',true)}}},legacy:e=>{close();openSheetFor(e.dataset.id)},'legacy-tools':legacyTools,late:()=>{close();startLateToday()},oldreorder:()=>{close();openRearrangeModal()},pickday:()=>{close();pickDay()}};
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const f=A[b.dataset.rt];if(f){e.preventDefault();e.stopPropagation();f(b)}});
+ document.addEventListener('input',e=>{if(e.target.id==='rtImportText')importDraft=e.target.value});
+ document.addEventListener('change',e=>{if(e.target.id==='rtImportFile')upload(e.target.files?.[0])});
+ document.addEventListener('submit',e=>{const f=e.target.closest('[data-rtform]');if(!f)return;e.preventDefault();const x=f.elements,d=f.dataset.d,k=f.dataset.rtform;
+  if(k==='log'){if(applyLog(d,f.dataset.id,x.start.value,x.end.value,x.note.value))close();return}
+  if(k==='renamegroup'){const old=f.dataset.group,g=x.name.value.trim();if(!g||names().some(n=>key(n)===key(g)&&n!==old))return toast('Choose a new group name.',true);snapshotForUndo('Routine group renamed');const p=prefs();p.customGroups=(p.customGroups||[]).map(n=>n===old?g:n);p.groupOrder=(p.groupOrder||[]).map(n=>n===old?g:n);for(const rows of Object.values(state.days||{}))for(const b of rows)if(b.routineGroup===old)b.routineGroup=g;for(const rule of Object.values(state.futureRoutineDefaults||{}))for(const b of rule.blocks||[])if(b.routineGroup===old)b.routineGroup=g;save();close();groupDialog();return}
+  if(k==='group'){const g=x.name.value.trim();if(!g||names().some(n=>key(n)===key(g)))return toast('Choose a new group name.',true);snapshotForUndo('Routine group added');(prefs().customGroups??=[]).push(g);save();close();groupDialog();return}
+  if(k==='import'){preview.forEach((b,i)=>{b.routineGroup=x['g'+i].value;b.routineType=x['t'+i].value});if(applyImport(importDay,preview,x.future.checked)){close();preview=null;importDraft='';const box=document.getElementById('rtImportText');if(box)box.value='';toast('Time plan imported')}return}
+  if(!editable(d))return;const l=list(d),b=k==='edit'?l.find(x=>x.id===f.dataset.id):{id:'rt_'+crypto.randomUUID(),cat:'TT',done:false,skipped:false};
+  if(!b)return;snapshotForUndo(k==='edit'?'Routine edited':'Routine added');Object.assign(b,{title:x.title.value.trim(),time:x.time.value,dur:+x.dur.value,routineGroup:x.group.value,routineType:x.type.value,desc:x.desc.value,...(x.locked?{locked:x.locked.checked}:{})});if(k==='add')l.push(b);saveRows(d,l);close()
+ });
+ // Pointer handles support touch, pen and mouse without making the entire scroll area draggable.
+ document.addEventListener('pointerdown',e=>{const grip=e.target.closest('[data-rtgrip]');if(!grip)return;e.preventDefault();const row=grip.closest('[data-rtrow]'),g=grip.closest('[data-rtgroup]');drag={pid:e.pointerId,kind:grip.dataset.rtgrip,row,g,grip};grip.setPointerCapture?.(e.pointerId);(row||g)?.classList.add('rt-dragging')});
+ document.addEventListener('pointermove',e=>{if(!drag||drag.pid!==e.pointerId)return;document.querySelectorAll('.rt-drop').forEach(x=>x.classList.remove('rt-drop'));const hit=document.elementFromPoint(e.clientX,e.clientY),target=drag.kind==='row'?(hit?.closest('[data-rtrow]')||hit?.closest('.rt-group')):hit?.closest('.rt-group-order-row');if(target)target.classList.add('rt-drop')});
+ document.addEventListener('pointerup',e=>{if(drag&&drag.pid===e.pointerId){const p=drag;drag=null;(p.row||p.g)?.classList.remove('rt-dragging');document.querySelectorAll('.rt-drop').forEach(x=>x.classList.remove('rt-drop'));const hit=document.elementFromPoint(e.clientX,e.clientY);
+  if(p.kind==='row'){const r=hit?.closest('[data-rtrow]'),g=hit?.closest('.rt-group');if(g)moveRow(p.row.dataset.d,p.row.dataset.rtrow,g.dataset.rtgroup,r?.dataset.rtrow,e.clientY>(r?.getBoundingClientRect().top||0)+(r?.getBoundingClientRect().height||0)/2)}
+  else{const to=hit?.closest('.rt-group-order-row');if(to&&p.g!==to){groupMove(p.g.dataset.rtgroup,to.dataset.rtgroup);close();groupDialog()}}return}
+  const row=e.target.closest('[data-rtrow]');if(!row||e.target.closest('button,input,select,textarea,a'))return;
+  const n=Date.now(),id=row.dataset.rtrow,d=row.dataset.d;if(tap&&tap.id===id&&tap.d===d&&n-tap.at<400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){tap=null;log(d,id)}else tap={id,d,at:n,x:e.clientX,y:e.clientY}
+ });
+ document.addEventListener('pointercancel',()=>{if(drag){(drag.row||drag.g)?.classList.remove('rt-dragging');drag=null;document.querySelectorAll('.rt-drop').forEach(x=>x.classList.remove('rt-drop'))}});
+ return {schedule,log,saveStart,applyLog,applyImport,omit,moveRow,summary,classify,importRows,rows,planned,actual,group,type,names,minutes,groupMove}
 })();
 
 /* ============================= NAVIGATION: 6 groups ============================= */
@@ -12103,6 +12309,7 @@ if(!item.skipOrigin&&!item.autoSkippedBy){item.skipped=false;item.statusReset=tr
 delete owner.completionAutoSkipIds;delete owner.completionSkipTracked;
 }
 function toggleDone(id){
+if(typeof RT!=='undefined'){RT.log(dateForDay(selectedDay),id);return}
 selectedChakraIcon='block:'+id;
 const day=selectedDay,list=getDayBlocks(day).map(b=>({...b,...(Array.isArray(b.autoSkippedBy)?{autoSkippedBy:[...b.autoSkippedBy]}:{})}));
 const idx=list.findIndex(b=>b.id===id);if(idx<0)return;
@@ -12131,7 +12338,7 @@ function renderRoutineChecklistSheet(){
 let wrap = document.getElementById('routineChecklistSheet');
 if(!wrap){ wrap=document.createElement('div'); wrap.id='routineChecklistSheet'; wrap.className='sheet-overlay'; wrap.onclick=(e)=>{if(e.target===wrap)closeRoutineChecklist();}; document.body.appendChild(wrap); }
 const list=getDayBlocks(selectedDay).filter(b=>!b.unscheduled&&!isSchedulePause(b));
-const rows=list.map(b=>`<label class="learning-plan-task" style="padding:6px 0;display:flex;align-items:center;gap:8px"><input type="checkbox" ${b.done?'checked':''} ${b.skipped?'disabled':''} onchange="toggleDone('${b.id}')"><span class="${(b.done||b.skipped)?'is-kept':''}" style="${b.skipped?'opacity:.5;text-decoration:line-through':''}">${iconHTML(b.icon||'📌',16)} ${escapeHtml(b.title||'Untitled')}</span><small style="margin-left:auto;color:var(--muted)">${plannerTimeLabel(b.time)}</small></label>`).join('');
+const rows=list.map(b=>`<label class="learning-plan-task" style="padding:6px 0;display:flex;align-items:center;gap:8px"><input type="checkbox" ${b.done?'checked':''} ${b.skipped?'disabled':''} onchange="this.checked=${!!b.done};toggleDone('${b.id}')"><span class="${(b.done||b.skipped)?'is-kept':''}" style="${b.skipped?'opacity:.5;text-decoration:line-through':''}">${iconHTML(b.icon||'📌',16)} ${escapeHtml(b.title||'Untitled')}</span><small style="margin-left:auto;color:var(--muted)">${plannerTimeLabel(b.time)}</small></label>`).join('');
 const done=list.filter(b=>b.done).length;
 wrap.innerHTML = `<div class="sheet sheet-thin"><h3>✅ Today's checklist</h3><p class="small">${done} / ${list.length} done</p><div style="display:flex;flex-direction:column;gap:2px;max-height:60vh;overflow-y:auto">${rows||'<p class="small">Nothing scheduled yet.</p>'}</div><div class="sheetactions"><button class="btn secondary" onclick="closeRoutineChecklist()">Close</button></div></div>`;
 }
@@ -17777,5 +17984,38 @@ html body main#app#app#app[data-nest="learning"] .todaytabs[aria-label="Vidya"]{
   #sohamBanner #nestNav.bottomNav .nav-words{font-size:clamp(9px,2.5vw,11px)!important}
  }
 }
+</style>
+
+<style id="haven-v59-routines">
+.rt{display:grid;gap:12px;min-width:0}
+.rt .hb-ch{flex-wrap:wrap;gap:8px;align-items:center}
+.rt .hb-note{margin:4px 0}
+.rt-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.rt-actions button,.rt-row-actions button,.rt-group-order button,.rt-restore button{min-height:44px!important}
+.rt-group{margin:8px 0;border:1px solid var(--line,#394f75);border-radius:12px;background:rgba(15,25,42,.36);min-width:0}
+.rt-group>summary{overflow-wrap:anywhere;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px;cursor:pointer;min-height:44px}
+.rt-group>summary span{font-weight:650}.rt-group>summary small{color:var(--muted)}
+.rt-group-body{padding:0 9px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.rt-row{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:7px;padding:10px;border:1px solid rgba(155,188,227,.2);border-radius:11px;background:rgba(20,32,50,.55);overflow-wrap:anywhere;min-width:0}
+.rt-row.done{border-color:rgba(90,211,182,.35)}.rt-row.skipped{opacity:.65}
+.rt-row:has(.rt-grip){grid-template-columns:25px 36px minmax(0,1fr)}
+.rt-main{display:grid;gap:4px;min-width:0}.rt-main b{font-size:14px;line-height:1.35}.rt-main small,.rt-main span{font-size:12px;color:var(--muted);line-height:1.45}.rt-main .rt-actual{color:var(--ink)}
+.rt-check{width:36px;min-width:36px;min-height:44px!important;padding:0!important;border-radius:9px;border:1px solid var(--line,#394f75);background:rgba(155,188,227,.08);color:var(--ink);font-size:21px!important;cursor:pointer}
+.rt-check[aria-pressed=true]{color:#8fd3b6;border-color:#8fd3b666;background:#8fd3b616}
+.rt-row-actions{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}.rt-row-actions button{flex:1 1 40px;min-width:0;padding:5px!important}
+.rt-grip{min-width:25px;width:25px;min-height:44px!important;padding:0!important;touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:8px;color:var(--muted);background:transparent;font-size:19px!important}
+.rt-dragging{opacity:.5}.rt-drop{outline:2px solid #9bbce3!important;outline-offset:1px}
+.rt-restore{display:flex;gap:9px;justify-content:space-between;align-items:center;padding:8px;min-width:0}.rt-restore span{overflow-wrap:anywhere}
+.rt-omitted{margin:10px 0}.rt-omitted summary{cursor:pointer;padding:8px}
+.rt-group-order{display:grid;gap:7px}.rt-group-order-row{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid var(--line);border-radius:9px}.rt-group-order-row b{flex:1;min-width:0;overflow-wrap:anywhere}.rt-group-order-row button{padding:6px!important}
+.rt-group-pills{display:flex;gap:6px;flex-wrap:wrap}.rt-group-pills span{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12px}
+.rt-upload{display:grid;gap:6px;margin-bottom:10px;font-size:13px;min-width:0}.rt-upload input{width:100%;max-width:100%;min-width:0}
+.rt textarea,.rt-dlg textarea{width:100%;max-width:100%;box-sizing:border-box;border-radius:10px;padding:10px;background:rgba(9,17,30,.5);color:var(--ink);border:1px solid var(--line);resize:vertical;font-size:15px!important}
+.rt-preview{display:grid;gap:8px}.rt-preview article{display:grid;gap:5px;padding:9px;border:1px solid var(--line);border-radius:10px}.rt-preview article small{color:var(--muted)}
+.rt-dlg{max-width:min(680px,calc(100vw - 20px));max-height:calc(100dvh - 24px);overflow:auto}.rt-dlg .pmd-dbody{min-width:0}.rt-dlg label,.rt-dlg input,.rt-dlg select{min-width:0;max-width:100%;box-sizing:border-box}.rt-dlg input[type=time]{width:100%}
+.rt-pmd-row{display:grid!important;grid-template-columns:36px minmax(72px,auto) minmax(0,1fr)!important;gap:7px!important;align-items:center}.rt-pmd-row b{overflow-wrap:anywhere}.rt-pmd-row b small{display:block;color:var(--muted);font-weight:400}
+main#app .pmd-habit{pointer-events:auto!important;text-align:left;z-index:2;cursor:pointer;min-height:24px!important;padding:0!important}.pmd-habit:disabled{pointer-events:none!important}
+@media(max-width:700px){.rt-group-body{grid-template-columns:minmax(0,1fr)}.rt-row{padding:8px;grid-template-columns:36px minmax(0,1fr)}.rt-group-order-row{gap:4px}.rt-dlg .pmd-frow{grid-template-columns:repeat(2,minmax(0,1fr))!important}.rt-dlg input[type=time]{font-size:16px!important}.rt-expanded .rt-group-body{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1100px){.rt-group-body{grid-template-columns:repeat(3,minmax(0,1fr))}.rt-expanded .rt-group-body{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </body></html>
