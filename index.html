@@ -4751,6 +4751,22 @@ html body header .hdr-inner .hdr-top .brand b{font-family:'Audiowide',sans-serif
 <div id="undoToast" class="undo-toast" role="status" aria-live="polite" style="display:none"></div>
 
 <script>
+(function(){
+ const storage='haven.privateAccess.v51';
+ const valid=k=>typeof k==='string'&&/^[0-9a-f]{64}$/.test(k);
+ let saved=null;try{saved=localStorage.getItem(storage)}catch{}
+ if(!valid(saved))saved=null;
+ const incoming=new URLSearchParams(location.hash.slice(1)).get('haven');
+ const mismatch=valid(incoming)&&saved&&incoming!==saved;
+ let active=mismatch?saved:valid(incoming)?incoming:saved;
+ if(active)try{localStorage.setItem(storage,active)}catch{}
+ window.havenPrivateAccess={key:active||null,mismatch:!!mismatch};
+ if(valid(incoming)&&!mismatch&&active){
+  try{if(localStorage.getItem(storage)===active)history.replaceState(null,'',location.pathname+location.search)}catch{}
+ }
+})();
+</script>
+<script>
 /* ===== Haven artifact adapter =====
    1) A drop-in stand-in for the Firebase Realtime Database calls this app makes,
       backed by the artifact's own database (claude.use("db")).
@@ -4983,21 +4999,6 @@ window.firebase = {
 };
 
 /* The app lists profiles with a REST call to its old database; answer it from the artifact store. */
-var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
-window.fetch = function(input, init){
-  var url = typeof input === "string" ? input : (input && input.url) || "";
-  if(url.indexOf(OLD_URL) === 0){
-    var m = url.slice(OLD_URL.length).replace(/^\/+/, "").split("?")[0].replace(/\.json$/, "");
-    var p = parse(m);
-    if(p.kind !== "list") return Promise.resolve(new Response("null", {status:404}));
-    return listIds(p.coll).then(function(ids){
-      var o = null; if(ids.length){ o = {}; ids.forEach(function(k){ o[k] = true; }); }
-      return new Response(JSON.stringify(o), {status:200, headers:{"Content-Type":"application/json"}});
-    });
-  }
-  return nativeFetch ? nativeFetch(input, init) : Promise.reject(new Error("fetch unavailable"));
-};
-
 /* ---------- in-page dialogs ---------- */
 var lastEvt = null, replaying = false, passes = [];
 ["click","change","submit","keydown"].forEach(function(t){
@@ -5697,32 +5698,29 @@ appId: "1:1047752512506:web:ccfb5a9a5ac192cd410a43"
 };
 let fbReady = false, stateRef = null, lastPushedJSON = "", syncTimer = null;
 let profileHadCloudState = false;
-const cloudConfigKey='soham.cloudConfig.v23'
-const cloudOwnerKey='soham.cloudOwner.v23'
+const privateAccessStorage='haven.privateAccess.v51';
+let privateAccessKey=window.havenPrivateAccess?.key||null;
+let privateAccessMismatch=!!window.havenPrivateAccess?.mismatch;
 let hostedCloud=null,cloudConnectPromise=null,cloudConnecting=false,cloudConnectError="",cloudProfileRequested=false,cloudProfileLoad=null,cloudAuthMissing=false,cloudAuthSubmitting=false;
-function plannerDatabase(){if(!hostedCloud)throw Error('Connect your private Firebase account first.');return hostedCloud.database}
+function plannerDatabase(){if(!hostedCloud)throw Error('Connect your private Haven link first.');return hostedCloud.database}
 function haveSharedStorage(){return !!hostedCloud}
-function readHostedConfig(){
- try{return JSON.parse(localStorage.getItem(cloudConfigKey)||'null')}catch{return null}
+function readHostedConfig(){return firebaseConfig}
+function validPrivateAccess(key){return typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)}
+function privateHavenLink(){
+ if(!validPrivateAccess(privateAccessKey))throw Error('Create your private link first.');
+ const url=new URL(location.href);url.hash='haven='+privateAccessKey;return url.href;
 }
-async function openHostedCloud(config,credentials){
- const files=['firebase-app.js','firebase-auth.js','firebase-database.js']
- const [appSDK,authSDK,dbSDK]=await Promise.all(files.map(file=>import('https://www.gstatic.com/firebasejs/11.10.0/'+file)))
- const app=appSDK.getApps().find(a=>a.name==='soham-hosted')||appSDK.initializeApp(config,'soham-hosted')
- if(app.options.databaseURL!==config.databaseURL||app.options.projectId!==config.projectId)throw Error('Reload Haven before changing the Firebase project.')
- const auth=authSDK.getAuth(app)
- if(credentials){try{await authSDK.setPersistence(auth,authSDK.browserLocalPersistence)}catch(e){await authSDK.setPersistence(auth,authSDK.browserSessionPersistence)};if(credentials.create)await authSDK.createUserWithEmailAndPassword(auth,credentials.email,credentials.password);else await authSDK.signInWithEmailAndPassword(auth,credentials.email,credentials.password)}
- await auth.authStateReady()
- const user=auth.currentUser
- if(!user)return null
- const owner=config.projectId+':'+user.uid
- const previousOwner=localStorage.getItem(cloudOwnerKey)
- if(previousOwner&&previousOwner!==owner){
-  await authSDK.signOut(auth)
-  throw Error('This browser is paired with a different sync account. Use a separate browser profile to keep the planners separate.')
- }
- const db=dbSDK.getDatabase(app)
- const base='soham/users/'+user.uid
+function privateFirebaseRules(){
+ if(!validPrivateAccess(privateAccessKey))throw Error('Create your private link first.');
+ const permission="$space === '"+privateAccessKey+"'";
+ return JSON.stringify({rules:{".read":false,".write":false,havenPrivate:{"$space":{".read":permission,".write":permission}}}},null,2);
+}
+async function openHostedCloud(config=firebaseConfig){
+ if(!validPrivateAccess(privateAccessKey)||privateAccessMismatch)return null;
+ const key=privateAccessKey;
+ const [appSDK,dbSDK]=await Promise.all(['firebase-app.js','firebase-database.js'].map(file=>import('https://www.gstatic.com/firebasejs/11.10.0/'+file)));
+ const app=appSDK.getApps().find(a=>a.name==='haven-private')||appSDK.initializeApp(firebaseConfig,'haven-private');
+ const db=dbSDK.getDatabase(app),base='havenPrivate/'+key;
  const decode=value=>typeof value==='string'?JSON.parse(value):value
  function nativeRef(path=''){
   const raw=dbSDK.ref(db,path==='.info/connected'?path:base+(path?'/'+path:''))
@@ -5752,10 +5750,14 @@ async function openHostedCloud(config,credentials){
    }
   }
  }
- // Verify access to this account’s private namespace before enabling writes.
- await dbSDK.get(dbSDK.ref(db,base))
- localStorage.setItem(cloudOwnerKey,owner)
- return {database:{ref:nativeRef},isSignedIn:()=>!!auth.currentUser,signOut:()=>authSDK.signOut(auth),moveProfile:async(oldId,newId,expected)=>{
+ // Read only the private capability path, never the original public collections.
+ const rootRef=dbSDK.ref(db,base),initial=(await dbSDK.get(rootRef)).val();
+ if(key!==privateAccessKey)throw Error('Private link changed; reopen Haven.');
+ return {database:{ref:nativeRef},initialProfiles:Object.keys({...initial?.adhdPlannerState,...initial?.adhdPlannerProfiles}),importLegacy:async incoming=>{
+  const result=await dbSDK.runTransaction(rootRef,current=>mergePrivateBackup(current,incoming),{applyLocally:false});
+  if(!result.committed)throw Error('Backup was not imported.');
+  return result.snapshot.val();
+ },signOut:async()=>{},moveProfile:async(oldId,newId,expected)=>{
    const result=await dbSDK.runTransaction(dbSDK.ref(db,base),root=>{
     if(!root)return;
     const states=root.adhdPlannerState||{},meta=root.adhdPlannerProfiles||{};
@@ -5768,51 +5770,31 @@ async function openHostedCloud(config,credentials){
   }}
 }
 function cloudErrorMessage(error){
- const code=String(error?.code||'');
- if(/invalid-credential|wrong-password|user-not-found/.test(code))return 'Firebase sign-in failed. Use the email and password registered in your Firebase project.';
- if(code.includes('email-already-in-use'))return 'This email is already registered. Choose Sign in instead.';
- if(code.includes('weak-password'))return 'Choose a stronger password for your Firebase account.';
- if(code.includes('operation-not-allowed'))return 'Enable Email/Password in Firebase Authentication for this project.';
- if((code+' '+error?.message).toLowerCase().includes('permission'))return 'Firebase access denied. Check the private database rules for your authenticated user.';
- if(code.includes('network')||navigator.onLine===false)return 'Network unavailable. Check your internet and retry.';
- return error?.message||'Firebase connection could not be established.';
+ const code=String(error?.code||'');const msg=String(error?.message||'');
+ if(/permission|denied/i.test(code+' '+msg))return 'Firebase rules do not yet allow your private link. Open Private link setup and apply its rules.';
+ if(/network|offline|unavailable/i.test(code+' '+msg)||navigator.onLine===false)return 'Internet connection interrupted. Haven will retry automatically.';
+ return msg.replace(/[a-f0-9]{64}/g,'[private key]')||'Firebase connection could not be established.';
 }
 function refreshConnectionView(){updateSavedLabel();if(cloudAuthSubmitting)return;if(cloudProfileRequested&&!appLocked&&!cloudReady&&!document.getElementById('profileOverlay'))render()}
-async function restoreHostedConnection(credentials=null,config=readHostedConfig()||firebaseConfig){
- if(hostedCloud&&!credentials)return hostedCloud;
- if(cloudConnectPromise){if(!credentials)return cloudConnectPromise;await cloudConnectPromise.catch(()=>{})}
- if(hostedCloud&&!credentials)return hostedCloud;
+async function restoreHostedConnection(){
+ if(hostedCloud)return hostedCloud;
+ if(cloudConnectPromise)return cloudConnectPromise;
+ cloudAuthMissing=!validPrivateAccess(privateAccessKey)||privateAccessMismatch;
+ if(cloudAuthMissing){setSyncPill('Private link needed');return null}
  cloudConnecting=true;cloudConnectError='';setSyncPill('Connecting to Firebase…');refreshConnectionView();
  const promise=(async()=>{try{
-  const connection=await openHostedCloud(config,credentials);
-  if(!connection){cloudAuthMissing=true;cloudConnectError='';setSyncPill('Sign in to Haven');return null}
-  hostedCloud=connection;cloudAuthMissing=false;try{localStorage.setItem(cloudConfigKey,JSON.stringify(config))}catch(e){console.warn('Config not persisted',e)}
-  setSyncPill('Firebase connected · loading');return connection
- }catch(e){cloudConnectError=cloudErrorMessage(e);console.error('Firebase connection failed:',e);setSyncPill('Firebase connection failed');return null}
+  const connection=await openHostedCloud(firebaseConfig);
+  if(!connection)return null;
+  hostedCloud=connection;cloudAuthMissing=false;
+  setSyncPill('Firebase connected · loading');return connection;
+ }catch(e){cloudConnectError=cloudErrorMessage(e);setSyncPill('Firebase connection interrupted');return null}
  finally{cloudConnecting=false;cloudConnectPromise=null;refreshConnectionView()}})();
- cloudConnectPromise=promise;return promise
-}
-async function connectHostedCloud(event){
- event.preventDefault();
- const form=event.currentTarget,status=form.querySelector('[role="status"]'),button=event.submitter||form.querySelector('button[type="submit"]'),create=button?.value==='create';
- if(create&&!await uiConfirm('Create a Firebase Authentication account in the configured project? Use the same account on every device.'))return;
- button.disabled=true;cloudAuthSubmitting=true;status.textContent=create?'Creating account…':'Signing in…';
- try{
-  const f=new FormData(form),config=f.has('config')?JSON.parse(f.get('config')):readHostedConfig()||firebaseConfig,url=new URL(config.databaseURL);
-  if(url.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(url.hostname)||url.pathname!=='/'||url.search||url.hash||url.username||url.password||!config.apiKey||!config.projectId)throw Error('Paste a valid Firebase configuration, including databaseURL.');
-  const connection=await restoreHostedConnection({email:f.get('email'),password:f.get('password'),create},config);
-  if(!connection)throw Error(cloudConnectError||'Sign in to Firebase.');
-  cloudAuthSubmitting=false;closeFirebaseConnectPopup();closeAccountPanel();cloudProfileRequested=true;profileEntryPending=true;
-  if(cloudReady&&cloudDirty){if(stateRef)stateRef.off();stateRef=plannerDatabase().ref('adhdPlannerState/'+profileId);fbReady=true;attachRemoteListener();await flushCloud()}else await initFirebaseAndStart();
-  if(profileEntryPending)rememberOpenedProfile();
-  if(cloudReady){closeFirebaseConnectPopup();toast('Firebase connected · profile loaded')}else showFirebaseConnectPopup(true)
- }catch(error){status.textContent=cloudErrorMessage(error);button.disabled=false}
- finally{cloudAuthSubmitting=false}
+ cloudConnectPromise=promise;return promise;
 }
 async function disconnectHostedCloud(){
- if(!hostedCloud)return;
- if(cloudDirty){acctMsg('Save pending changes before disconnecting.',true);return}
- try{await hostedCloud.signOut();clearProfileResume();endSession();localStorage.removeItem(cloudConfigKey);sessionStorage.removeItem('soham.enter.v16');location.reload()}catch{acctMsg('Could not sign out of Firebase. Try again.',true)}
+ if(cloudDirty){acctMsg('Save pending changes before removing the private link.',true);return}
+ if(!await uiConfirm('Remove this private link from this device? Your Firebase records and other devices will not change. Keep a copy of your private link.'))return;
+ try{localStorage.removeItem(privateAccessStorage);clearProfileResume();endSession();sessionStorage.removeItem('soham.enter.v16');location.hash='';location.reload()}catch{acctMsg('Could not remove the private link.',true)}
 }
 let cloudRecoveryTimer=null,cloudRecoveryDelay=3000;
 function stopCloudRecovery(){clearTimeout(cloudRecoveryTimer);cloudRecoveryTimer=null;cloudRecoveryDelay=3000}
@@ -5821,60 +5803,101 @@ function scheduleCloudRecovery(){
  const wait=cloudRecoveryDelay;cloudRecoveryDelay=Math.min(wait*2,60000);
  cloudRecoveryTimer=setTimeout(()=>{cloudRecoveryTimer=null;if(!cloudAuthMissing&&!cloudReady&&cloudProfileRequested)cloudResyncNow(false)},wait);
 }
-function launchSoham(){
+async function launchSoham(){
+ if(privateAccessMismatch){welcomeHome();showFirebaseConnectPopup(true);return}
+ if(!validPrivateAccess(privateAccessKey)){welcomeHome();showFirebaseConnectPopup(true);return}
  if(pendingSpace){confirmProfile(profileId,!explicitSpace);return}
- welcomeHome();
- if(profileId!==GUEST_ID)restoreHostedConnection().then(connection=>{
-  if(connection&&cloudProfileRequested&&!cloudReady)return initFirebaseAndStart();
-  if(cloudProfileRequested&&!appLocked&&!cloudReady)render()
- })
+ // Show the welcome screen while connecting, without creating a blank profile on a new device.
+ welcomeHome();const connection=await restoreHostedConnection();
+ if(connection?.initialProfiles?.filter(x=>x!=='guest').length===1&&!localStorage.getItem(PREF_SPACE)){
+  const id=connection.initialProfiles.find(x=>x!=='guest');localStorage.setItem(PREF_SPACE,id);
+  if(document.getElementById('profileOverlay'))welcomeHome();
+ }
 }
-
-function havenLoginForm(advanced=false){
- const config=readHostedConfig()||firebaseConfig;
- const rules=escapeHtml(JSON.stringify({rules:{soham:{users:{"$uid":{".read":"auth != null && auth.uid === $uid",".write":"auth != null && auth.uid === $uid"}}}}},null,2));
- return `<form class="cloudSetup" onsubmit="connectHostedCloud(event)">
- <label>Username (email)<input name="email" type="email" autocomplete="username" required></label>
- <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
- <button type="submit" class="btn">Connect</button>
- <p class="small" role="status"></p>
- ${advanced?`<details class="cloud-config"><summary>Advanced connection settings</summary><label>Firebase web app configuration (JSON)<textarea name="config" rows="4" required>${escapeHtml(JSON.stringify(config,null,2))}</textarea></label><p class="small">Enable Email/Password in Firebase Authentication and restrict access to the authenticated owner.</p><pre class="cloudRules">${rules}</pre></details>`:''}
- </form>`;
+function backupProfiles(value){
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Choose the original Firebase database JSON export.');
+ const states=value.adhdPlannerState,meta=value.adhdPlannerProfiles||{};
+ if(!states||typeof states!=='object'||Array.isArray(states))throw Error('The backup must contain adhdPlannerState from your original Soham database.');
+ const out={adhdPlannerState:{},adhdPlannerProfiles:{}};
+ for(const [id,raw] of Object.entries(states)){
+  if(id==='guest'||['__proto__','constructor','prototype'].includes(id)||/[.#$\[\]\/\x00-\x1f\x7f]/.test(id))continue;
+  let entry=raw;try{if(typeof entry==='string')entry=JSON.parse(entry)}catch{throw Error('Invalid planner state in the backup.')}
+  if(!entry||typeof entry!=='object'||Array.isArray(entry)||Object.hasOwn(entry,'__proto__'))throw Error('Invalid planner state in the backup.');
+  out.adhdPlannerState[id]=JSON.stringify(entry);
+  const m=meta[id];out.adhdPlannerProfiles[id]=m&&typeof m==='object'&&!Array.isArray(m)?{...m,displayName:id}:{displayName:id};
+ }
+ if(!Object.keys(out.adhdPlannerState).length)throw Error('No personal profiles were found in the selected backup.');
+ return out;
+}
+function mergePrivateBackup(current,incoming){
+ const root=current&&typeof current==='object'?current:{};
+ const states={...root.adhdPlannerState},profiles={...root.adhdPlannerProfiles};
+ for(const [id,record] of Object.entries(incoming.adhdPlannerState)){
+  if(states[id]!=null||profiles[id]!=null)continue;
+  states[id]=record;profiles[id]=incoming.adhdPlannerProfiles[id];
+ }
+ return {...root,adhdPlannerState:states,adhdPlannerProfiles:profiles};
 }
 function closeFirebaseConnectPopup(){document.getElementById('firebaseConnectOverlay')?.remove()}
-const firebasePromptDayKey='haven.firebasePromptDay.v50';
-function firebasePromptDay(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function allowAutomaticFirebasePrompt(){
- try{if(localStorage.getItem(firebasePromptDayKey)===firebasePromptDay())return false;localStorage.setItem(firebasePromptDayKey,firebasePromptDay());return true}catch{return !firebasePromptShownInMemory}
-}
-let firebasePromptShownInMemory=false;
 function showFirebaseConnectPopup(force=false){
- if(profileId===GUEST_ID||appLocked||cloudAuthSubmitting||(!force&&document.getElementById('profileOverlay')))return;
- const existing=document.getElementById('firebaseConnectOverlay');
- const mode=cloudAuthMissing?'login':'retry';
- if(existing?.dataset.mode===mode)return;
- if(!force&&(mode!=='login'||!allowAutomaticFirebasePrompt()))return;
- if(!force)firebasePromptShownInMemory=true;
- closeFirebaseConnectPopup();closeAccountPanel();
- const el=document.createElement('div');el.id='firebaseConnectOverlay';el.className='pc-overlay';el.dataset.mode=mode;
- el.innerHTML=`<div class="pc-box" role="dialog" aria-modal="true" aria-label="Connect Firebase">
- <h3>Connect to Firebase</h3>
- <p class="small">${mode==='login'?'Sign in to access your cloud planner and sync across devices.':escapeHtml(cloudConnectError||'Cloud sync was interrupted. Reconnect to continue syncing.')}</p>
- ${mode==='login'?havenLoginForm(false):'<button class="btn" onclick="retryFirebasePopup()">Reconnect</button>'}
- <button class="btn secondary" onclick="closeFirebaseConnectPopup()">Not now</button>
- </div>`;
- document.body.appendChild(el);setTimeout(()=>el.querySelector('input,button')?.focus(),0);
+ if(!force||cloudAuthSubmitting||document.getElementById('firebaseConnectOverlay'))return;
+ closeAccountPanel();
+ const el=document.createElement('div');el.id='firebaseConnectOverlay';el.className='pc-overlay';el.style.zIndex='12000';
+ el.innerHTML=`<div class="pc-box" role="dialog" aria-modal="true" aria-label="Private Haven link" style="max-width:480px;width:calc(100% - 28px);max-height:85vh;overflow:auto">
+ <h3>Private Haven link</h3><p id="privateSetupStatus" class="small" role="status"></p>
+ ${privateAccessMismatch?'<p class="small">This browser already has a different private link. Open the new link in a separate browser profile to prevent mixing data.</p>':!validPrivateAccess(privateAccessKey)?'<p class="small">Create your private link on your first device, or open the existing link from another device. No Firebase login is required.</p><button class="btn" onclick="createPrivateHavenLink()">Create private link</button>':`<p class="small">Keep this link private. Anyone with it can access your planner.</p>
+ <label>Private link<textarea id="havenLinkText" readonly rows="3" style="width:100%;overflow-wrap:anywhere"></textarea></label><button class="btn secondary" onclick="copyPrivateSetupText('havenLinkText')">Copy private link</button>
+ <details ${hostedCloud?'':'open'}><summary>One-time Firebase setup</summary>
+ <p class="small">1. In Firebase Console → Realtime Database → Data, export the original database as JSON and keep it safe.</p>
+ <p class="small">2. Replace the Realtime Database rules with the code below and publish. The old public records will be blocked, not deleted.</p>
+ <textarea id="havenRulesText" readonly rows="8" style="width:100%"></textarea><button class="btn secondary" onclick="copyPrivateSetupText('havenRulesText')">Copy Firebase rules</button>
+ <p class="small">3. Import your original Firebase JSON backup here to recover the existing profiles. Existing private records will not be overwritten.</p>
+ <input id="havenLegacyFile" type="file" accept=".json,application/json"><button class="btn secondary" onclick="importPrivateFirebaseBackup()">Restore old Firebase backup</button>
+ </details>
+ <button class="btn" onclick="openPrivateHaven()">Open Haven</button>`}
+ <button class="btn secondary" onclick="closeFirebaseConnectPopup()">Close</button></div>`;
+ document.body.appendChild(el);
+ if(validPrivateAccess(privateAccessKey)&&!privateAccessMismatch){el.querySelector('#havenLinkText').value=privateHavenLink();el.querySelector('#havenRulesText').value=privateFirebaseRules()}
 }
-async function retryFirebasePopup(){closeFirebaseConnectPopup();await cloudResyncNow(false);if(!cloudReady||cloudDirty)showFirebaseConnectPopup(false)}
+function privateSetupMessage(msg){const el=document.getElementById('privateSetupStatus');if(el)el.textContent=msg}
+function createPrivateHavenLink(){
+ if(validPrivateAccess(privateAccessKey))return;
+ if(!crypto?.getRandomValues){privateSetupMessage('Open Haven on a secure HTTPS website to create the link.');return}
+ const bytes=crypto.getRandomValues(new Uint8Array(32));privateAccessKey=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+ try{localStorage.setItem(privateAccessStorage,privateAccessKey)}catch{privateSetupMessage('Browser storage unavailable. Keep the private link safely.')}
+ cloudAuthMissing=false;closeFirebaseConnectPopup();showFirebaseConnectPopup(true);
+}
+async function copyPrivateSetupText(id){
+ const field=document.getElementById(id);if(!field)return;
+ try{await navigator.clipboard.writeText(field.value);privateSetupMessage('Copied. Keep the private link confidential.')}catch{field.select();privateSetupMessage('Select and copy the displayed text.')}
+}
+async function importPrivateFirebaseBackup(){
+ const file=document.getElementById('havenLegacyFile')?.files?.[0];if(!file){privateSetupMessage('Choose the original Firebase JSON export first.');return}
+ if(cloudDirty){privateSetupMessage('Save pending edits before restoring a backup.');return}
+ try{
+  const incoming=backupProfiles(JSON.parse(await file.text()));
+  if(!await uiConfirm('Restore '+Object.keys(incoming.adhdPlannerState).length+' profile(s) to your private Firebase storage? Existing private records will not be overwritten.'))return;
+  privateSetupMessage('Connecting and restoring…');const connection=await restoreHostedConnection();
+  if(!connection)throw Error(cloudConnectError||'Publish the private rules first.');
+  const root=await connection.importLegacy(incoming);connection.initialProfiles=Object.keys({...root.adhdPlannerState,...root.adhdPlannerProfiles});
+  privateSetupMessage('Backup processed successfully. Existing private profiles were not overwritten. Choose Open Haven.');
+ }catch(e){privateSetupMessage(cloudErrorMessage(e))}
+}
+async function openPrivateHaven(){
+ if(privateAccessMismatch)return;
+ privateSetupMessage('Connecting…');const connection=await restoreHostedConnection();
+ if(!connection){privateSetupMessage(cloudConnectError||'Publish your private Firebase rules first.');return}
+ closeFirebaseConnectPopup();
+ const names=(connection.initialProfiles||[]).filter(x=>x!=='guest');
+ if(names.length===1){localStorage.setItem(PREF_SPACE,names[0]);confirmProfile(names[0]);return}
+ if(names.length>1&&!names.includes(preferredSpace())){showProfilePicker({mode:'switch',page:'switch',home:true});return}
+ confirmProfile(preferredSpace());
+}
 function renderHostedCloudSetup(){
  if(profileId===GUEST_ID)return '<p class="small">Guest is temporary.</p>';
- if(hostedCloud)return '<details><summary>Automatic cloud sync</summary><p class="small">Haven saves changes immediately, receives live updates, and checks your private cloud every five minutes while open. It also checks on reconnect and when reopened. If older Soham records are missing, import a backup from that version.</p><button class="btn secondary" onclick="disconnectHostedCloud()">Sign out of this device</button></details>';
- if(cloudConnecting||cloudProfileLoad)return '<p class="small" role="status">Restoring your cloud connection…</p>';
- return '<button class="btn secondary" onclick="showFirebaseConnectPopup(true)">Connect Firebase</button>';
+ return '<details><summary>Automatic cloud sync</summary><p class="small">Changes save immediately, with live updates and a five-minute cloud check.</p><button class="btn secondary" onclick="showFirebaseConnectPopup(true)">Private link &amp; setup</button> <button class="btn secondary" onclick="disconnectHostedCloud()">Remove link from this device</button></details>';
 }
-function ensureFirebaseInit(){
-if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
-}
+function ensureFirebaseInit(){if(!hostedCloud)throw Error('Connect your private Haven link first.');}
 /* ---- front-door profile picker: on a device that's never opened this tracker before, ask which
 profile to open (like signing in), instead of silently assuming one. A device that's already
 been used skips straight in — "Switch profile" in the ⚙️ Account panel reopens this any time. ---- */
@@ -5892,53 +5915,9 @@ try{ toast('⚠️ Something didn’t load right: '+((e.reason&&e.reason.message
 });
 // Discovery only: never modifies or deletes existing profile data.
 // Profile discovery reads only fresh Firebase keys; browser profile caches are never used.
-async function fetchFirebaseProfileIndexDC(path){
-const controller = new AbortController();
-const timeout = setTimeout(()=>controller.abort(),9000);
-try{
-const response = await fetch(firebaseConfig.databaseURL.replace(/\/$/,'')+'/'+path+'.json?shallow=true',{
-cache:'no-store',signal:controller.signal
-});
-if(!response.ok){
-const error = new Error(response.status===401||response.status===403?'Firebase permission denied':'Firebase request failed ('+response.status+')');
-throw error;
-}
-const values = await response.json();
-if(values!==null && (typeof values!=='object'||Array.isArray(values))) throw new Error('Invalid Firebase profile index');
-return {val:()=>values};
-}finally{clearTimeout(timeout);}
-}
-// Only display cloud profiles after a live Firebase connection is confirmed.
 function readConnectedProfilesDC(db){
-if(hostedCloud)return Promise.allSettled(['adhdPlannerState','adhdPlannerProfiles'].map(path=>db.ref(path).once('value')));
-return new Promise((resolve,reject)=>{
-const connection = db.ref(".info/connected");
-let started = false, settled = false;
-const finish = (error,value)=>{
-if(settled) return;
-settled = true;
-clearTimeout(timer);
-connection.off("value",onConnection);
-if(error) reject(error); else resolve(value);
-};
-const timer = setTimeout(()=>finish(new Error("cloud storage didn't respond in 10s — tap reopen to retry")),10000);
-const onConnection = snapshot=>{
-if(settled) return;
-if(snapshot.val()!==true){
-// The artifact adapter only reports "not connected" when its storage handle failed outright,
-// so say so right away instead of waiting out the 10s timer with a misleading "timed out".
-finish(new Error(started?"Cloud storage disconnected while loading profiles":(window.__sohamDbError||"Cloud storage isn't available in this view — open Haven from its claude.ai artifact link")));
-return;
-}
-if(started) return;
-started = true;
-Promise.allSettled([
-fetchFirebaseProfileIndexDC("adhdPlannerState"),
-fetchFirebaseProfileIndexDC("adhdPlannerProfiles")
-]).then(results=>finish(null,results),error=>finish(error));
-};
-connection.on("value",onConnection,error=>finish(error));
-});
+ if(!hostedCloud)throw Error('Connect your private Haven link first.');
+ return Promise.allSettled(['adhdPlannerState','adhdPlannerProfiles'].map(path=>db.ref(path).once('value')));
 }
 async function fetchExistingProfilesDC(){
 const ids = new Set();
@@ -6062,7 +6041,7 @@ function welcomeHome(){
  root.onkeydown=e=>{if(e.key==='Escape'&&!menu.hidden)toggle(false)}
  root.onclick=e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))toggle(false)}
  menu.onclick=e=>{if(e.target.dataset.page)showProfilePicker({mode:'switch',page:e.target.dataset.page,home:true})}
- el('.enter').onclick=()=>confirmProfile(preferredSpace())
+ el('.enter').onclick=async()=>{if(!validPrivateAccess(privateAccessKey)||privateAccessMismatch){showFirebaseConnectPopup(true);return}const connection=await restoreHostedConnection();if(!connection){showFirebaseConnectPopup(true);return}const names=(connection.initialProfiles||[]).filter(x=>x!=='guest');if(names.length===1&&!names.includes(preferredSpace())){localStorage.setItem(PREF_SPACE,names[0]);confirmProfile(names[0]);return}if(names.length>1&&!names.includes(preferredSpace())){showProfilePicker({mode:'switch',page:'switch',home:true});return}confirmProfile(preferredSpace())}
  el('.explore').onclick=()=>confirmProfile(GUEST_ID)
  document.body.append(root)
  el('.enter').focus({preventScroll:true})
@@ -6195,7 +6174,7 @@ const err = document.createElement("div");
 err.className = "pp-empty-dc pp-error-dc";
 const isPerm = /permission/i.test(profilesLoadErrorDC);
 err.textContent = isPerm
-? "Couldn't load the profile list — permission denied. Sign in to claude.ai to reach your saved profiles — they haven't been deleted."
+? "Couldn't load the profile list — permission denied. Connect your private Haven link to reach your saved profiles — they haven't been deleted."
 : "Couldn't load the profile list ("+profilesLoadErrorDC+"). Check your connection and reopen this — your data may still be fine.";
 listEl.appendChild(err);
 } 
@@ -6340,7 +6319,7 @@ async function initFirebaseAndStart(){
  if(profileId===GUEST_ID){fbReady=false;stateRef=null;setSyncPill('Guest · temporary');updateSavedLabel();return false}
  if(cloudProfileLoad)return cloudProfileLoad;
  if(cloudReady&&fbReady&&stateRef)return true;
- if(!hostedCloud){const connection=await restoreHostedConnection();if(!connection){fbReady=false;stateRef=null;setSyncPill(cloudAuthMissing?'Sign in to Haven':'Cloud connection interrupted');updateSavedLabel();if(!appLocked)render();scheduleCloudRecovery();return false}}
+ if(!hostedCloud){const connection=await restoreHostedConnection();if(!connection){fbReady=false;stateRef=null;setSyncPill(cloudAuthMissing?'Private link needed':'Cloud connection interrupted');updateSavedLabel();if(!appLocked)render();scheduleCloudRecovery();return false}}
  if(cloudProfileLoad)return cloudProfileLoad;
  const id=profileId;
  const pending=(async()=>{try{
@@ -6541,17 +6520,11 @@ async function flushCloud(manual=false){
  finally{cloudFlight=null}})();
  return cloudFlight
 }
-function checkMissingFirebaseAuth(){
- if(hostedCloud?.isSignedIn&&!hostedCloud.isSignedIn()){
-  if(stateRef)try{stateRef.off()}catch{}
-  hostedCloud=null;fbReady=false;cloudAuthMissing=true;setSyncPill('Sign in to Haven');showFirebaseConnectPopup(false);return true;
- }
- return false;
-}
+function checkMissingFirebaseAuth(){return false}
 async function cloudResyncNow(manual){
  if(checkMissingFirebaseAuth())return;
  if(profileId===GUEST_ID){if(manual)acctMsg('Guest is temporary. Enter a personal profile to sync.',true);return}
- if(!hostedCloud||!fbReady||!stateRef||!cloudReady){if(!manual&&(!cloudProfileRequested||cloudAuthMissing||cloudAuthSubmitting))return;const ok=await initFirebaseAndStart();if(!ok&&manual){if(document.getElementById('acctOverlay')){await openAccountPanel();acctMsg(cloudConnectError||'Sign in to Haven to load your profile.',true)}}else if(ok&&manual){await openAccountPanel();acctMsg('Connected and loaded ✓',false)}return}
+ if(!hostedCloud||!fbReady||!stateRef||!cloudReady){if(!manual&&(!cloudProfileRequested||cloudAuthMissing||cloudAuthSubmitting))return;const ok=await initFirebaseAndStart();if(!ok&&manual){if(document.getElementById('acctOverlay')){await openAccountPanel();acctMsg(cloudConnectError||'Open your private link to load your profile.',true)}}else if(ok&&manual){await openAccountPanel();acctMsg('Connected and loaded ✓',false)}return}
  if(syncingPlanner||cloudBlocked)return;syncingPlanner=true;
  try{
   await flushCloud(manual);
@@ -15089,9 +15062,9 @@ if(profileId!==GUEST_ID&&!cloudReady){
  dismissPlannerReminder();updateSavedLabel();
  if(cloudAuthSubmitting)return;
  const waiting=cloudConnecting||cloudProfileLoad||(!cloudAuthMissing&&!cloudConnectError&&!hostedCloud);
- const title=waiting?'Opening your space…':cloudAuthMissing?'Sign in to Haven':'Unable to load your space';
- const detail=waiting?'Connecting automatically to your private cloud.':cloudAuthMissing?'Use your Haven account to access the same planner on every device.':cloudConnectError||'Check your connection and try again.';
- const actions=waiting?'':'<button class="btn" onclick="showFirebaseConnectPopup(true)">Connect Firebase</button>';
+ const title=waiting?'Opening your space…':cloudAuthMissing?'Private Haven link needed':'Cloud connection interrupted';
+ const detail=waiting?'Connecting automatically to your private cloud.':cloudAuthMissing?'Open your existing private link or create one to connect.':cloudConnectError||'Check your connection and try again.';
+ const actions=waiting?'':'<button class="btn" onclick="showFirebaseConnectPopup(true)">Private link setup</button>';
  document.getElementById('app').innerHTML='<section class="card haven-connect-card"><h3>'+escapeHtml(title)+'</h3><p class="small">'+escapeHtml(detail)+'</p>'+actions+'</section>';
  if(!waiting)showFirebaseConnectPopup(false);
  return;
