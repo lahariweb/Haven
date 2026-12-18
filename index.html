@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<style>@layer havenFieldFit,havenStandard,sohamNew,weekLayout,eventFit,rituRefine,sohamSidebar,responsiveFit,controls,typography;</style>
+<style>@layer havenTypeScale,havenReview,havenFieldFit,havenStandard,sohamNew,weekLayout,eventFit,rituRefine,sohamSidebar,responsiveFit,controls,typography;</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -839,7 +839,7 @@ header,main,.pc-overlay{position:relative;z-index:1}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px}
 
 
-header{background:radial-gradient(ellipse at 15% -20%,#121C2B 0%,transparent 50%),linear-gradient(150deg,#0d121b 0%,#0d121b 55%,#121C2B 100%);padding:0 0 0;color:#d9e1e9;position:sticky;top:0;z-index:30;box-shadow:0 6px 24px rgba(232,236,240,0.160),0 1px 0 rgba(111,151,219,.25)}
+header{background:radial-gradient(ellipse at 15% -20%,#121C2B 0%,transparent 50%),linear-gradient(150deg,#0d121b 0%,#0d121b 55%,#121C2B 100%);padding:0 0 0;color:#d9e1e9;position:relative;top:auto;z-index:1;box-shadow:0 6px 24px rgba(232,236,240,0.160),0 1px 0 rgba(111,151,219,.25)}
 .hdr-inner{padding:18px 0 0}
 .hdr-trim{height:9px;background-image:linear-gradient(135deg,var(--gold) 25%,transparent 25.5%),linear-gradient(225deg,var(--gold) 25%,transparent 25.5%);background-position:0 0,7px 0;background-size:14px 9px;opacity:.6;box-shadow:0 0 12px 1px rgba(111,151,219,.35)}
 .affirm-strip{text-align:center;font-family:"Fraunces",serif;font-style:italic;font-size:14px;color:var(--accent-2);background:var(--mint);border:1px solid var(--line);border-radius:14px;padding:11px 16px;margin-bottom:14px}
@@ -1328,8 +1328,7 @@ main{padding:22px 0 60px}
 .income-item .iamt{font-family:"Fraunces",serif;font-size:15px;color:var(--turquoise)}
 .income-stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
 
-.pomo-ring{width:190px;height:190px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p,0)*1%),var(--mint) 0);display:flex;align-items:center;justify-content:center;margin:10px auto}
-.pomo-ring .inner{width:160px;height:160px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+
 .macro-kcal-wrap{display:flex;flex-direction:column;align-items:center;margin:8px 0 2px}
 .macroring-main{width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--ring-c,var(--accent)) calc(var(--p,0)*1%),var(--mint) 0);display:flex;align-items:center;justify-content:center;transition:background 0.3s}
 .macroring-main .inner{width:78px;height:78px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.03)}
@@ -1343,9 +1342,7 @@ main{padding:22px 0 60px}
 .macroring .inner{width:40px;height:40px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8.5px;color:var(--muted);line-height:1.1;text-align:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.03)}
 .macroring .inner b{font-size:11px;color:var(--ink)}
 .macroring-lbl{font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-.pomo-ring .inner b{font-family:"Fraunces",serif;font-size:34px;color:var(--accent-2)}
-.pomo-ring .inner span{font-size:11px;color:var(--muted);text-transform:capitalize}
-.pomo-actions{display:flex;gap:8px;justify-content:center;margin-top:16px}
+
 
 
 .sankalp-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -4721,7 +4718,8 @@ html body header .hdr-inner .brand #omGlyph#omGlyph{color:#D8C49B!important}
 @font-face{font-family:'CormItalic';font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtGmSqn7B6DxjY.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'CormItalic';font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSqn7B6D.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 html body header .hdr-inner .hdr-top .brand b{font-family:'Audiowide',sans-serif!important;letter-spacing:.04em}</style>
-<style id="haven53-summary">html{scroll-behavior:auto!important}.sk-group{margin:16px 0;display:grid;gap:12px;min-width:0}.sk-group .hb-card{min-width:0;overflow-x:auto}.sk-toggle-tabs{flex-wrap:wrap;position:relative}.sk-laya{display:grid;gap:10px;min-width:0}.sk-editor{z-index:11000}.intimacyHistory .rHist{align-items:flex-start}.intimacyHistory .rHist p{margin:4px 0}.sk .hb-table{min-width:480px}.sk .lFilters{flex-wrap:wrap}</style></head>
+<style id="haven53-summary">html{scroll-behavior:auto!important}.sk-group{margin:16px 0;display:grid;gap:12px;min-width:0}.sk-group .hb-card{min-width:0;overflow-x:auto}.sk-toggle-tabs{flex-wrap:wrap;position:relative}.sk-laya{display:grid;gap:10px;min-width:0}.sk-editor{z-index:11000}.intimacyHistory .rHist{align-items:flex-start}.intimacyHistory .rHist p{margin:4px 0}.sk .hb-table{min-width:480px}.sk .lFilters{flex-wrap:wrap}</style>
+</head>
 <body>
 <div class="bg-wm" id="bgWm"></div>
 <header id="sohamBanner">
@@ -4745,6 +4743,7 @@ html body header .hdr-inner .hdr-top .brand b{font-family:'Audiowide',sans-serif
 <div class="hdr-trim"></div>
 </header>
 <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importBackup(event)">
+<button type="button" id="havenRailToggle" aria-controls="desktopPageRail" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar">‹</button>
 <nav id="desktopPageRail" aria-label="App pages"></nav>
 <div id="desktopSubpages" role="region" aria-label="Subpages" hidden></div>
 <main class="wrap" id="app"></main>
@@ -5228,28 +5227,28 @@ Planned:"#c9a227", TT:"#9ba2af"
 const QUOTES = [
 ['Shiva’s stillness can be a reminder: you do not need every answer before you take your place in the world.','Original devotional reflection · Shiva',null,'devotional'],
 ['Let your devotion to Venkateswara travel with you into ordinary work: attention, honesty, and the courage to begin.','Original devotional reflection · Venkateswara',null,'devotional'],
-['Your past explains some of your patterns. It does not have to write every choice that comes next.','Original reflection · self-understanding',null,'reflective'],
-['Confidence can grow from evidence: notice what you tried, what you learned, and what you can now do.','Original reflection · learning and confidence',null,'reflective'],
-['A difficult season is part of your story, not a verdict on your future.','Original reflection · hope and resilience',null,'reflective'],
-['You can be uncertain about belief and still practise compassion, curiosity, and courage.','Original reflection · belief and inquiry',null,'reflective'],
+['Your past explains some of your patterns. It does not have to write every choice that comes next.','Haven reflection · self-understanding',null,'reflective'],
+['Confidence can grow from evidence: notice what you tried, what you learned, and what you can now do.','Haven reflection · learning and confidence',null,'reflective'],
+['A difficult season is part of your story, not a verdict on your future.','Haven reflection · hope and resilience',null,'reflective'],
+['You can be uncertain about belief and still practise compassion, curiosity, and courage.','Haven reflection · belief and inquiry',null,'reflective'],
 ['Let Saraswati remind you to approach learning with attention, curiosity, and room for mistakes.','Original devotional reflection · Saraswati',null,'devotional'],
 ['When the path feels blocked, let Ganesha remind you to look for another way through.','Original devotional reflection · Ganesha',null,'devotional'],
-['Let sincerity matter more than display. Return to the practice with a clear heart.','Original reflection · Shiva Purana 7.2, chapter 10','https://www.wisdomlib.org/hinduism/book/shiva-purana-english/d/doc226682.html','devotional'],
+['Let sincerity matter more than display. Return to the practice with a clear heart.','Haven reflection · Shiva Purana 7.2, chapter 10','https://www.wisdomlib.org/hinduism/book/shiva-purana-english/d/doc226682.html','devotional'],
 ['Offer one careful act of service today, with no need to make it look grand.','Original devotional reflection · Venkateswara seva tradition','https://tirumala.org/DailySevas.aspx','devotional'],
-['Let your daily effort become a quiet form of devotion.','Original reflection · Bhagavata Purana 1.2.6','https://vedabase.io/en/library/sb/1/2/6/','devotional'],
-['Meet uncertainty with compassion; strength and gentleness can belong together.','Original reflection · Vishnu Purana, Book 1, chapter 9','https://www.wisdomlib.org/hinduism/book/vishnu-purana-wilson/d/doc115945.html','devotional'],
+['Let your daily effort become a quiet form of devotion.','Haven reflection · Bhagavata Purana 1.2.6','https://vedabase.io/en/library/sb/1/2/6/','devotional'],
+['Meet uncertainty with compassion; strength and gentleness can belong together.','Haven reflection · Vishnu Purana, Book 1, chapter 9','https://www.wisdomlib.org/hinduism/book/vishnu-purana-wilson/d/doc115945.html','devotional'],
 ['Make room for both courage and care as you begin again.','Original devotional reflection · Devi tradition',null,'devotional'],
 ['Let the first obstacle become a question you can work on, one small step at a time.','Original devotional reflection · Ganesha tradition',null,'devotional'],
 ['Carry courage into one honest, useful action today.','',null,'devotional'],
-['Choose patient effort over the demand for an immediate reward.','Original reflection · Bhagavad Gita, karma-yoga tradition',null,'devotional'],
-['When anger rises, leave space for a response that does not add more harm.','Original reflection · Dhammapada 5','https://accesstoinsight.org/tipitaka/kn/dhp/dhp.01.budd','reflective'],
-['You can examine a belief carefully without treating yourself harshly for having questions.','Original reflection · curiosity and self-awareness',null,'reflective'],
-['Make the next task small enough to begin. Then give it your full attention.','Original reflection · practical self-discipline',null,'reflective'],
-['A job search contains uncertainty. Your next well-chosen action can still be concrete.','Original reflection · work and resilience',null,'reflective'],
-['Like a mountain path, progress becomes clearer one step at a time.','Original reflection · Himalayan stillness',null,'reflective'],
-['Build the business around a real problem, and let evidence guide the next step.','Original reflection · learning through action',null,'reflective'],
-['Pause long enough to notice what you need; begin gently with what you can do.','Original reflection · care and awareness',null,'reflective'],
-['Let learning turn into one thing you can demonstrate today.','Original reflection · study and practice',null,'reflective'],
+['Choose patient effort over the demand for an immediate reward.','Haven reflection · inspired by the Bhagavad Gita (karma yoga)',null,'devotional'],
+['When anger rises, leave space for a response that does not add more harm.','Haven reflection · Dhammapada 5','https://accesstoinsight.org/tipitaka/kn/dhp/dhp.01.budd','reflective'],
+['You can examine a belief carefully without treating yourself harshly for having questions.','Haven reflection · curiosity and self-awareness',null,'reflective'],
+['Make the next task small enough to begin. Then give it your full attention.','Haven reflection · practical self-discipline',null,'reflective'],
+['A job search contains uncertainty. Your next well-chosen action can still be concrete.','Haven reflection · work and resilience',null,'reflective'],
+['Like a mountain path, progress becomes clearer one step at a time.','Haven reflection · Himalayan stillness',null,'reflective'],
+['Build the business around a real problem, and let evidence guide the next step.','Haven reflection · learning through action',null,'reflective'],
+['Pause long enough to notice what you need; begin gently with what you can do.','Haven reflection · care and awareness',null,'reflective'],
+['Let learning turn into one thing you can demonstrate today.','Haven reflection · study and practice',null,'reflective'],
 ['I am not lost to him nor is he lost to me.','Translation excerpt · Shiva Purana 7.2, chapter 10','https://www.wisdomlib.org/hinduism/book/shiva-purana-english/d/doc226682.html','devotional'],
 ['Such devotional service must be unmotivated and uninterrupted to completely satisfy the self.','Translation excerpt · Bhagavata Purana 1.2.6','https://vedabase.io/en/library/sb/1/2/6/','devotional'],
 ['Spirit of all, have compassion upon us.','Translation excerpt · Vishnu Purana, Book 1, chapter 9','https://www.wisdomlib.org/hinduism/book/vishnu-purana-wilson/d/doc115945.html','devotional'],
@@ -5935,7 +5934,7 @@ profileIdWasRemembered = true;
 hideProfilePicker();
 state = loadState();
 resetSyncSession();
-if(profileId!==GUEST_ID&&!cloudReady){clearInterval(pomo.timer);pomo.timer=null;dismissPlannerReminder()}
+if(profileId!==GUEST_ID&&!cloudReady){dismissPlannerReminder()}
 if(appLocked) showLockScreen();
 if(profileId===GUEST_ID){if(!appLocked)render();initFirebaseAndStart();return}
 if(!appLocked)document.getElementById('app').innerHTML='<section class="card haven-connect-card" role="status">Opening your space…</section>';
@@ -6091,7 +6090,7 @@ function clearLegacyAfterCloud(){
 }
 function loadCloudState(remote){
  const keepDate=cloudReady?dateForDay(selectedDay):null,keepMonth=calMonthOffset;
- state=normalizeStateArrays({...defaultState(),...remote});restoreCloudEditTracking(state);cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(keepDate||plannerNow().iso));calMonthOffset=keepDate?keepMonth:0;restorePomoState();renderUndoToast()
+ state=normalizeStateArrays({...defaultState(),...remote});restoreCloudEditTracking(state);cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;cloudRemoteJSON=comparableState(state);cloudDirty=false;lastUndoJSON=JSON.stringify(state);undoStack=[];redoStack=[];selectedDay=Math.max(1,dayNumberFor(keepDate||plannerNow().iso));calMonthOffset=keepDate?keepMonth:0;renderUndoToast()
 }
 function mergeOriginalCloudExtras(target,extras){
  if(target._legacyCloudExtrasMigrated||!extras||!Object.keys(extras).length)return;
@@ -6124,7 +6123,7 @@ async function pullInitialState(retriesLeft){
   if(useLegacy)Object.assign(candidate,legacy);
   if(useLegacy&&adapter&&(!local||(Date.parse(adapter.value.lastSaved)||0)>(Date.parse(local.lastSaved)||0)))adapterMigration={...adapter,id:profileId};
   const before=comparableState(candidate);mergeLegacyData(candidate);mergeOriginalCloudExtras(candidate,hostedCloud?.legacyExtras?.(profileId));
-  loadCloudState(remote||candidate);state=candidate;restorePomoState();cloudReady=true;cloudConnectError='';cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;
+  loadCloudState(remote||candidate);state=candidate;cloudReady=true;cloudConnectError='';cloudRemoteStamp=remote?.lastSaved||null;cloudAck=cloudRemoteStamp;
   cloudRemoteJSON=remote?comparableState(normalizeStateArrays({...defaultState(),...remote})):'';
   lastUndoJSON=JSON.stringify(state);profileHadCloudState=remoteExists;attachRemoteListener();
   if(!remoteExists||comparableState(candidate)!==cloudRemoteJSON||legacyKeys().some(k=>legacyRead(k)!=null)){markCloudChange(false);try{await flushCloud()}catch(e){console.error('Migration not yet saved:',e)}}
@@ -6278,7 +6277,7 @@ function snapshotForUndo(label){
 }
 function restoreHistorySnapshot(entry){
  const stamp=state.lastSaved;historyApplying=true;
- try{state=normalizeStateArrays(JSON.parse(entry.json));state.lastSaved=stamp;selectedDay=Math.max(1,selectedDay);if(entry.label==='Tracking start date'){selectedDay=Math.max(1,todayDayNum());calMonthOffset=0}restorePomoState();markCloudChange(false);render();lastUndoJSON=JSON.stringify(state);pushToFirebase();renderUndoToast()}
+ try{state=normalizeStateArrays(JSON.parse(entry.json));state.lastSaved=stamp;selectedDay=Math.max(1,selectedDay);if(entry.label==='Tracking start date'){selectedDay=Math.max(1,todayDayNum());calMonthOffset=0}markCloudChange(false);render();lastUndoJSON=JSON.stringify(state);pushToFirebase();renderUndoToast()}
  finally{historyApplying=false}
 }
 function performUndo(){if(!undoStack.length)return;const entry=undoStack.pop();redoStack.push({label:entry.label,json:JSON.stringify(state)});restoreHistorySnapshot(entry)}
@@ -6292,7 +6291,7 @@ el.textContent = (bad? "⚠️ " : "") + msg;
 el.className = "toast-msg" + (bad? " bad" : "");
 el.style.display = "block";
 clearTimeout(toastTimer);
-toastTimer = setTimeout(()=>{ el.style.display="none"; }, bad? 3600 : 2600);
+toastTimer = setTimeout(()=>{ el.style.display="none"; }, 3000);
 }
 function renderUndoToast(){
 const headerBtn = document.getElementById("undoBtnHeader");
@@ -6304,7 +6303,7 @@ if(!undoStack.length){ el.style.display="none"; el.innerHTML=""; return; }
 const top = undoStack[undoStack.length-1];
 el.style.display="flex";
 el.innerHTML = `<span>${top.label}${undoStack.length>1?` <span style="opacity:.7">(${undoStack.length-1} more)</span>`:""}</span><button onclick="performUndo()">Undo</button>`;
-undoToastTimer = setTimeout(()=>{ el.style.display="none"; }, 8000); // hides the pop-up only — the stack itself stays intact
+undoToastTimer = setTimeout(()=>{ el.style.display="none"; }, 3000); // hides the pop-up only — the stack itself stays intact
 }
 
 
@@ -7543,25 +7542,26 @@ function layaPlannerLogs(){
  layaPlannerLogs._k=k;layaPlannerLogs._v=out;return out
 }
 /* ---- UI helpers ---- */
-function layaPredBox(){return '<p class="lAsk">Log how you feel. Predicted and logged ratings are compared in the trend graphs.</p>'}
+function layaPredBox(){return '<p class="lAsk">Log how you feel. Your ratings are saved to your actual history.</p>'}
 function layaFormHTML(){
  if(!layaUi.open||!layaUi.draft||layaUi.ownerDate!==dateForDay(selectedDay))return ''
  const L=layaLoad(),D=layaUi.draft,today=plannerNow().iso,morning=toMin(D.time)<720
  const rate=(k,label)=>`<div class="rRate" role="group" aria-label="${label}"><span>${label}</span>${[1,2,3,4,5].map(v=>`<button type="button" data-v="${v}" aria-pressed="${D[k]===v}" onclick="layaSet('${k}',${v},this)">${v}</button>`).join('')}</div>`
  const syms=[...new Set([...L.symptomList,...Object.keys(D.symptoms)])]
- return `<form id="layaForm" class="rForm lForm" onsubmit="event.preventDefault();layaSaveForm()"><h4>${layaUi.editId?'Edit check-in':'Check in'}</h4>
+ return `<form id="layaForm" class="rForm lForm" onsubmit="event.preventDefault();layaSaveForm()"><h4 tabindex="-1" autofocus>${layaUi.editId?'Edit check-in':'Check in'}</h4>
  <div class="rRow"><label>Date<input type="date" required max="${today}" value="${D.date}" onchange="layaWhen('date',this.value)"></label><label>Time<input type="time" required value="${D.time}" onchange="layaWhen('time',this.value)"></label></div>
  <div id="layaPredBox">${layaPredBox()}</div>
  ${rate('energy','Energy')}${rate('mood','Mood')}${rate('focus','Focus')}${rate('stress','Stress')}
  <div class="lSymHead"><span>Symptoms</span><small>tap to set: mild → moderate → severe</small></div>
  <div class="lSyms">${syms.map(s=>`<button type="button" data-sev="${+D.symptoms[s]||0}" onclick="layaSym('${s.replace(/'/g,"\\'")}',this)">${escapeHtml(lCap(s))}<small>${+D.symptoms[s]?LAYA_SEV[+D.symptoms[s]]:''}</small></button>`).join('')}</div>
  <div class="lAddSym"><input id="layaNewSym" maxlength="40" placeholder="Add custom symptom" aria-label="Add custom symptom"><button type="button" class="btn secondary" onclick="layaAddSymptom()">Add</button></div>
- <div class="rBtns"><button class="btn" aria-label="Save check-in" title="Save check-in">✓</button><button type="button" class="btn ghost" onclick="layaCloseForm()">Cancel</button></div></form>`
+ <p id="layaFormError" role="status" aria-live="polite" hidden></p><div class="rBtns"><button class="btn" aria-label="Save check-in" title="Save check-in">✓</button><button type="button" class="btn ghost" onclick="layaCloseForm()">Cancel</button></div></form>`
 }
+function layaFormMessage(message){const el=document.getElementById("layaFormError");if(el){el.hidden=false;el.textContent=message;el.scrollIntoView({block:"nearest"})}else toast(message)}
 function layaSaveForm(){
  const L=layaLoad(),S=layaCycle(),D=layaUi.draft;if(!D)return
- if(!D.date||D.date>plannerNow().iso||D.date<trackStartDate())return toast('Choose a past or current date within your tracker.')
- if([D.energy,D.mood,D.focus,D.stress].every(v=>v==null))return toast('Rate at least one of energy, mood, focus or stress.')
+ if(!D.date||D.date>plannerNow().iso||D.date<trackStartDate())return layaFormMessage('Choose a past or current date within your tracker.')
+ if([D.energy,D.mood,D.focus,D.stress].every(v=>v==null))return layaFormMessage('Rate at least one of energy, mood, focus or stress.')
  const old=layaUi.editId?L.checkins.find(c=>c.id===layaUi.editId):null
  const keepPred=old&&old.date===D.date&&old.time===D.time&&old.predicted?.energy!=null
  const opt={excludeId:layaUi.editId,beforeTime:D.time}
@@ -7600,86 +7600,73 @@ function layaConfirmHTML(){
  return ''
 }
 /* ---- page ---- */
+function havenOpenChakraAnalytics(){openRoute('today','routine');document.querySelector('[data-hb="tab"][data-v="stats"]')?.click()}
+function havenResetHistory(){
+ const t=plannerNow().iso,w=addDaysISO(t,-((new Date(t+'T12:00:00').getDay()+6)%7)),m=t.slice(0,7),ss=state.resetRituals?.sessions||{},esc=escapeHtml;
+ const current=[['weekly',w,'Weekly reset'],['monthly',m,'Monthly reset']];
+ const old=Object.values(ss).filter(r=>['weekly','monthly'].includes(r.type)&&!current.some(([k,p])=>r.type===k&&r.period===p)).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+ const row=(title,done)=>`<div class="haven-history-row"><span>${esc(title)}</span><span class="${done?'haven-done':'hb-note'}">${done?'Completed':'Not completed'}</span></div>`;
+ return `<section class="hb-card haven-history"><h3>Reset rituals</h3>${current.map(([k,p,label])=>row(label,ss[k+':'+p]?.status==='done')).join('')}${old.length?`<details><summary>Past resets</summary>${old.map(r=>row(r.label||r.period,r.status==='done')).join('')}</details>`:''}</section>`
+}
+function havenSleepForm(d){
+ if(d>plannerNow().iso)return '';
+ const w=scheduleSleepRecord(d).wake||'',b=scheduleSleepRecord(addDaysISO(d,-1)).bed||'';
+ return `<details class="haven-history haven-sleep-form"><summary>Log wake-up & sleep</summary><form onsubmit="event.preventDefault();havenSaveSleep(this)"><label>Date<input name="date" type="date" required value="${d}" min="${trackStartDate()}" max="${plannerNow().iso}" onchange="this.form.elements.bed.value='';this.form.elements.wake.value=''"></label><label>Previous bedtime<input name="bed" type="time" value="${escapeHtml(b)}"></label><label>Wake-up<input name="wake" type="time" value="${escapeHtml(w)}"></label><button class="hb-btn">Save sleep</button></form></details>`
+}
+function havenSaveSleep(form){
+ const d=form.elements.date.value,w=form.elements.wake.value,b=form.elements.bed.value;
+ if(!rituCanLog(d)||(!w&&!b))return toast('Select a date and enter a time.');
+ snapshotForUndo('Sleep log updated');state.scheduleSleep??={};
+ if(w)state.scheduleSleep[d]={...scheduleSleepRecord(d),wake:w};
+ if(b){const prev=addDaysISO(d,-1);state.scheduleSleep[prev]={...scheduleSleepRecord(prev),bed:b}}
+ save();toast('Sleep log saved')
+}
+function havenVitaData(){
+ const L=layaLoad(),R=rituRaw()||{},S=layaCycle(),intimacy=cycPriv(),sleep=state.scheduleSleep||{},today=plannerNow().iso;
+ const dates=new Set([...L.checkins.map(c=>c.date),...L.sleep.map(c=>c.date),...Object.keys(sleep),...Object.keys(R.daily||{}),...Object.keys(intimacy),...(R.checkins||[]).map(c=>c.date)]);
+ const avg=xs=>{const v=xs.filter(x=>x!=null&&Number.isFinite(+x)).map(Number);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100)/100:null};
+ const rows=[...dates].filter(d=>d&&d<=today).sort().map(date=>{
+ const ci=L.checkins.filter(c=>c.date===date),ri=(R.checkins||[]).filter(c=>c.date===date),rating=k=>avg(ci.some(c=>c.actual?.[k]!=null)?ci.map(c=>c.actual?.[k]):ri.map(c=>c[k])),ph=layaPhase(date,S);
+ return {date,wake:scheduleSleepRecord(date).wake||null,previousBedtime:scheduleSleepRecord(addDaysISO(date,-1)).bed||null,sleepHours:scheduleSleepHours(date)??L.sleep.find(c=>c.date===date)?.hours??null,phaseEstimate:ph?.phase??null,energy:rating('energy'),mood:rating('mood'),checkins:ci.length,periodStatus:(R.periods||[]).some(p=>p.start===date)?'start':(R.periods||[]).some(p=>p.end===date)?'end':null,rituDaily:R.daily?.[date]||null,intimacyLogged:!!intimacy[date]}
+ });
+ return {rows,avg,L,R,intimacy,today}
+}
+function havenHistoryExport(){
+ const {rows,L,R,intimacy}=havenVitaData();
+ const activities=Object.entries(state.days||{}).flatMap(([k,blocks])=>(Array.isArray(blocks)?blocks:[]).map(b=>({date:dateForDay(Number(k.slice(1))),title:b.title,plannedStart:b.time,plannedMinutes:b.dur,actualStart:b.actualStart??null,actualEnd:b.actualEnd??null,actualNote:b.actualNote??'',completed:!!b.done,skipped:!!b.skipped,omitted:!!b.routineOmitted})));
+ return {exported:new Date().toISOString(),description:'Actual history for personal timetable planning; cycle phases are estimated. Missing logs are not zero values.',daily:rows,checkins:L.checkins.map(({date,time,actual,phase,symptoms,note,source,weather})=>({date,time,actual,phaseEstimate:phase,symptoms,note,source,weather})),sleepRecords:state.scheduleSleep||{},sleepDurationLogs:L.sleep,periods:R.periods||[],rituDaily:R.daily||{},rituCheckins:R.checkins||[],intimacy,activities,wakeAdjustments:state.routineWakeAdjustments||{},sankshepa:state.sankshepa||{}}
+}
+function havenVitaHistory(){
+ const {rows,avg,L,R,intimacy,today}=havenVitaData(),esc=escapeHtml,since=addDaysISO(today,-29),week=addDaysISO(today,-6),weekMood=avg(rows.filter(r=>r.date>=week).map(r=>r.mood)),monthMood=avg(rows.filter(r=>r.date.startsWith(today.slice(0,7))).map(r=>r.mood));
+ const dates=Array.from({length:30},(_,i)=>addDaysISO(since,i)),by=Object.fromEntries(rows.map(r=>[r.date,r])),x=i=>24+i*16,y=v=>114-20*v;
+ const path=k=>{let d='',prev=false;dates.forEach((date,i)=>{const v=by[date]?.[k];if(v==null){prev=false;return}d+=(prev?' L':' M')+x(i)+','+y(v);prev=true});return d};
+ const points=(k,color)=>dates.map((d,i)=>by[d]?.[k]!=null?`<circle cx="${x(i)}" cy="${y(by[d][k])}" r="2.7" fill="${color}"/>`:'').join('');
+ const display=v=>v==null?'—':Number(v).toFixed(1);
+ const dateLabel=d=>niceDate(d,{day:'numeric',month:'short'});
+ const hist=(label,entries,render)=>`<details class="haven-history"><summary>${label} · ${entries.length}</summary>${entries.length?entries.slice().reverse().map(render).join(''):'<p class="hb-note">Nothing logged.</p>'}</details>`;
+ const ov=Object.entries(R.daily||{}).filter(([d,r])=>(r.mucus&&r.mucus!=='none')||(r.thermal&&r.thermal!=='none'));
+ return `<section class="hb-card haven-vita-history"><div class="hb-ch"><h3>Vita history</h3><button class="hb-btn" onclick="SK.exportJSON()">Export history (JSON)</button></div>
+ <div class="haven-mood-stats"><div><small>Avg mood · last 7 days</small><b>${display(weekMood)} / 5</b></div><div><small>Avg mood · this month</small><b>${display(monthMood)} / 5</b></div><div><small>Check-ins · last 30 days</small><b>${L.checkins.filter(c=>c.date>=since&&c.date<=today).length}</b></div></div>
+ <h4>Energy & mood · logged daily averages</h4><div class="haven-chart-legend"><span style="color:#70cfb5">● Energy</span><span style="color:#a9bafa">● Mood</span></div>
+ <svg viewBox="0 0 510 126" role="img" aria-label="Actual energy and mood over the last 30 days" class="haven-history-chart">${[1,2,3,4,5].map(v=>`<path d="M24 ${y(v)}H488" stroke="#829bcd30"/><text x="7" y="${y(v)+4}" fill="#a4b4ca" font-size="9">${v}</text>`).join('')}<path d="${path('energy')}" fill="none" stroke="#70cfb5" stroke-width="1.6"/><path d="${path('mood')}" fill="none" stroke="#a9bafa" stroke-width="1.6"/>${points('energy','#70cfb5')}${points('mood','#a9bafa')}${[0,7,14,21,29].map(i=>`<text x="${x(i)}" y="123" text-anchor="middle" font-size="9" fill="#a4b4ca">${dateLabel(dates[i])}</text>`).join('')}</svg>
+ <h4>Cycle phase vs logged ratings</h4><p class="hb-note">Estimated phase · all logged dates; gaps are not zero ratings.</p><div class="haven-phase-table">${Object.entries(LAYA_PH_NAME).map(([k,label])=>{const a=rows.filter(r=>(r.phaseEstimate||"none")===k),e=avg(a.map(r=>r.energy)),m=avg(a.map(r=>r.mood));return `<div><span>${esc(label)}</span><span title="Energy" style="--v:${(e||0)*20}%;--c:#70cfb5">${display(e)}</span><span title="Mood" style="--v:${(m||0)*20}%;--c:#a9bafa">${display(m)}</span><small>${a.filter(r=>r.energy!=null||r.mood!=null).length} days</small></div>`}).join('')}</div>
+ ${havenSleepForm(today)}
+ ${hist('Wake-up & sleep',rows.filter(r=>r.wake||r.sleepHours!=null),r=>`<div class="haven-history-row"><span>${dateLabel(r.date)}</span><span>${r.wake?fmt12(r.wake):'—'} wake · ${r.sleepHours==null?'—':display(r.sleepHours)+' h'}</span></div>`)}
+ ${hist('Period records',R.periods||[],p=>`<div class="haven-history-row"><span>${dateLabel(p.start)}</span><span>${p.end?dateLabel(p.end):'End not logged'}</span></div>`)}
+ ${hist('Intimacy check-ins',Object.keys(intimacy).sort(),d=>`<div class="haven-history-row"><span>${dateLabel(d)}</span><span>Logged</span></div>`)}
+ ${hist('Ovulation check-ins',ov.sort(),([d,r])=>`<div class="haven-history-row"><span>${dateLabel(d)}</span><span>${esc([r.temperature||r.temp||r.tempFeeling||r.thermal,r.mucus].filter(Boolean).join(' · ')||'Logged')}</span></div>`)}
+ <p class="hb-note">Export includes actual sleep, cycle, intimacy and activity records. Review before sharing.</p></section>`
+}
 function renderLaya(analytics=false){
- queueMicrotask(()=>refreshLayaWeather())
- const L=layaLoad(),S=layaCycle(),clock=plannerNow(),today=analytics?clock.iso:dateForDay(selectedDay),isToday=today===clock.iso,now={iso:today,time:isToday?clock.time:'12:00'},fmt=x=>niceDate(x,{day:'numeric',month:'short'})
- const ph=layaPhase(today,S),conf=layaConfidence(L,S),X=layaDayCtx(L,today,null,null)
- const todayCi=L.checkins.filter(c=>c.date===today).sort((a,b)=>a.time.localeCompare(b.time))
- const nx=layaNext(L)
- // header
- const head=ph?`<div class="rHead" style="--pc:${RITU_PH[ph.phase].c}"><div><span class="rDay">Cycle day ${ph.day} of ~${ph.L}</span><span class="rChip">${LAYA_PH_NAME[ph.phase]}${ph.phase==='late'?' · Mood watch':''}</span></div><dl><div><dt>Next period</dt><dd>${fmt(addDaysISO(S.predicted,-S.typDev))} – ${fmt(addDaysISO(S.predicted,S.typDev))}</dd></div><div><dt>Confidence</dt><dd>${conf}</dd></div><div><dt>Wake · sleep</dt><dd>${fmt12(layaWake().wake)} · ${fmt12(layaWake().sleep)} <button class="btn ghost lTiny" onclick="Pr.settings()">Edit</button></dd></div></dl></div>`
-  :`<div class="rHead"><div><span class="rDay">${niceDate(today,{weekday:'long',day:'numeric',month:'short'})}</span><span class="rChip">Time of day only</span></div><dl><div><dt>Cycle</dt><dd>Log your period in Ritu to add cycle-based predictions.</dd></div><div><dt>Confidence</dt><dd>${conf}</dd></div></dl></div>`
- // next check-in
- 
- const banner=isToday&&nx.due?`<div class="lBanner">${nx.overdue?'Check-in overdue':'Check-in due now'} · ${fmt12(nx.t)}<button class="btn" onclick="layaOpenForm()">Check in now</button></div>`:''
- const nextCard=`<section class="rSub lNext"><div><h4>Next check-in: ${fmt12(nx.t)}${nx.done?' tomorrow':''} <span id="layaCountdown" class="lCount">${layaCountText(nx)}</span></h4>
- <p class="rMuted">${layaLearning(L)?'Learning mode · building a personal pattern.':'Your next check-in helps compare predictions with what you log.'}</p></div>
- <div class="rBtns"><button class="btn" onclick="layaOpenForm()">Check in now</button></div></section>`
- const result=layaUi.result?`<p class="lResult">${layaUi.result}</p>`:''
- if(layaUi.result)setTimeout(()=>{layaUi.result=null},0)
- // symptoms
- const tSym={};for(const c of todayCi)for(const [k,v] of Object.entries(c.symptoms||{}))if(+v)tSym[k]=Math.max(tSym[k]||0,+v)
- const pat=layaPatterns(L,S),ahead=[]
- if(S)for(const [k,pcts] of Object.entries(pat.sym)){for(const p of pcts){const days=[];for(let i=0;i<7;i++){const d=addDaysISO(today,i),q=layaPhase(d,S);if(q&&Math.abs(q.pct-p)<=.05)days.push(q.day)}if(days.length){ahead.push(`${lCap(k)} may show up around day ${Math.min(...days)}${days.length>1?'–'+Math.max(...days):''}.`);break}}}
- const notes=[]
- const sevRun=[...new Set(L.symptomList.concat(Object.keys(tSym)))].find(s=>{let run=0,best=0;for(let i=13;i>=0;i--){const d=addDaysISO(today,-i),sev=Math.max(0,...L.checkins.filter(c=>c.date===d).map(c=>+c.symptoms?.[s]||0));run=sev>=3?run+1:0;best=Math.max(best,run)}return best>=3})
- if(sevRun)notes.push(`${lCap(sevRun)} has been severe for 3 or more days in a row. Consider checking in with a GP.`)
- const nausea=L.checkins.some(c=>c.date>=addDaysISO(today,-3)&&+c.symptoms?.nausea>=1)
- if(nausea&&S&&S.lateBy>=5)notes.push('Nausea while your period is 5+ days late — consider a home pregnancy test.')
- const symCard=`<section class="rSub"><h4>Symptoms</h4><p>${Object.keys(tSym).length?Object.entries(tSym).map(([k,v])=>`${lCap(k)} <em class="sev${v}">${LAYA_SEV[v]}</em>`).join(' · '):'<span class="rMuted">None logged today.</span>'}</p>
- ${ahead.length?`<h5>Next 7 days</h5>${ahead.map(a=>`<p>${a}</p>`).join('')}`:`<p class="rMuted">${S&&S.cycles.length>=2?'No repeating symptoms expected this week.':'Symptom predictions start after 2 cycles with check-ins.'}</p>`}
- ${notes.map(n=>`<p class="rGp">${n}</p>`).join('')}</section>`
- // accuracy & data
- const aE=layaAccuracy(L,'energy'),aM=layaAccuracy(L,'mood'),days14=Array.from({length:14},(_,i)=>addDaysISO(today,i-13))
- const accTile=(lab,a)=>`<div><b>${a.acc==null?'—':a.acc+'%'}</b><span>${lab} accuracy${a.trend?` · ${a.trend}`:''}</span><small>${a.n} check-in${a.n===1?'':'s'}</small></div>`
- const phases=S?LAYA_PH:['none']
- const cnt=(slot,phase)=>L.checkins.filter(c=>c.slot===slot&&(S?(c.phase||layaPhase(c.date,S)?.phase)===phase:true)).length
- const cells=LAYA_SLOTS.map(([k,l])=>phases.map(p=>({k,l,p,n:cnt(k,p)}))).flat()
- const weakest=cells.filter(c=>c.n<8).sort((a,b)=>a.n-b.n).slice(0,2)
- const heat=`<div class="lHeat" style="--cols:${phases.length}"><span></span>${phases.map(p=>`<span class="h">${S?LAYA_PH_NAME[p].replace(' window',''):'All days'}</span>`).join('')}${LAYA_SLOTS.map(([k,l])=>`<span class="h">${l}</span>${phases.map(p=>{const n=cnt(k,p);return `<b class="${n>=8?'g':n>=3?'a':'z'}" title="${l} · ${S?LAYA_PH_NAME[p]:'all days'} · ${n} check-ins">${n}</b>`}).join('')}`).join('')}</div>
- ${weakest.length?`<p class="rMuted">Check in more during: ${weakest.map(c=>`${c.l.toLowerCase()}${S?' on '+LAYA_PH_NAME[c.p].toLowerCase()+' days':''}`).join(' and ')}.</p>`:'<p class="rMuted">Every cell has 8+ check-ins.</p>'}`
- const cyclesCovered=S?new Set(L.checkins.map(c=>{const q=layaPhase(c.date,S);return q&&!q.projected?q.start:null}).filter(Boolean)).size:0
- const acc=`<section class="rSub"><h4>Accuracy & data points</h4><div class="rStats lAcc">${accTile('Energy',aE)}${accTile('Mood',aM)}<div><b>${L.checkins.length}</b><span>Check-ins</span></div><div><b>${cyclesCovered}</b><span>Cycles covered</span></div><div><b>${layaStreak(L)}</b><span>Day streak (2+ a day)</span></div></div>
- <h5>Energy · predicted vs actual, last 14 days</h5>${layaLine(days14,'energy',L,S)}<h5>Mood · predicted vs actual</h5>${layaLine(days14,'mood',L,S)}<div class="rKey"><span><b class="kp"></b>Predicted</span><span><b class="ka"></b>Actual</span></div>
- <h5>Coverage</h5>${heat}</section>`
- // insights
- const ins=[]
- if(S&&S.cycles.length>=2){
-  const bySlot={};for(const c of L.checkins){const v=[c.actual?.energy,c.actual?.focus].filter(x=>x!=null).map(Number);if(v.length)(bySlot[c.slot]??=[]).push(lAvg(v))}
-  if(LAYA_SLOTS.every(([k])=>(bySlot[k]||[]).length>=8)){const a=LAYA_SLOTS.map(([k,l,t])=>({l,t,v:lAvg(bySlot[k])})).sort((x,y)=>y.v-x.v);ins.push(`Your energy and focus tend to peak in the ${a[0].l.toLowerCase()} (${a[0].t}) and dip in the ${a.at(-1).l.toLowerCase()} (${a.at(-1).t}).`)}
-  for(const p of ['follicular','ovulation','late']){const best=LAYA_SLOTS.map(([k,l,t])=>{const v=L.checkins.filter(c=>c.slot===k&&(c.phase||layaPhase(c.date,S)?.phase)===p&&c.actual?.focus!=null).map(c=>+c.actual.focus);return {l,t,v:v.length>=3?lAvg(v):null}}).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v)[0];if(best){ins.push(`Your focus tends to peak ${best.l.toLowerCase()} (${best.t}) on ${LAYA_PH_NAME[p].toLowerCase()} days.`);break}}
-  const by={};for(const c of L.checkins){if(c.actual?.mood==null)continue;const cy=S.cycles.find(x=>c.date>=x.start&&c.date<=x.end);if(!cy)continue;const b=isoDayDistance(c.date,addDaysISO(cy.end,1));if(b>=1&&b<=10)(by[b]??=[]).push(+c.actual.mood)}
-  const allM=L.checkins.filter(c=>c.actual?.mood!=null).map(c=>+c.actual.mood),mean=lAvg(allM)
-  let dip=null;for(const [b,v] of Object.entries(by)){if(v.length<2)continue;const a=lAvg(v);if(mean!=null&&a<=mean-.5&&(!dip||a<dip.a))dip={b:+b,a}}
-  if(dip)ins.push(`Mood tends to dip ~${dip.b} day${dip.b===1?'':'s'} before your period.`)
-  const symPh={};for(const c of L.checkins)for(const [k,v] of Object.entries(c.symptoms||{}))if(+v>=1){const q=c.phase||layaPhase(c.date,S)?.phase;if(q)((symPh[k]??={})[q]=(symPh[k][q]||0)+1)}
-  for(const [k,o] of Object.entries(symPh)){const tot=Object.values(o).reduce((a,b)=>a+b,0),top=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];if(tot>=3&&top[1]/tot>=.5)ins.push(`You tend to log ${escapeHtml(k)} in the ${LAYA_PH_NAME[top[0]].replace(' window','').toLowerCase()} phase.`)}
-  let lowCycles=0;for(const c of S.cycles){const v=L.checkins.filter(x=>x.actual?.mood!=null&&x.date>=addDaysISO(c.end,-5)&&x.date<=c.end).map(x=>+x.actual.mood);if(v.length&&lAvg(v)<=1.5)lowCycles++}
-  if(lowCycles>=3)ins.push('<span class="rGp">Very low mood has shown up before your period in 3 or more cycles. Consider chatting with a GP.</span>')
- }
- const peakLine=LAYA_SLOTS.every(([k])=>L.checkins.filter(c=>c.slot===k).length>=8)?'':'<p class="rMuted">Learning your peak time…</p>'
- const insights=`<section class="rSub"><h4>Insights</h4>${ins.length?ins.map(x=>`<p>${x}</p>`).join(''):`<p class="rMuted">${S?'Insights appear after 2 full cycles of check-ins.':'Insights by cycle phase need period dates in Ritu.'}</p>`}${peakLine}</section>`
- // history
- const F=layaUi.filter
- const historyDate=F.date??''
- const dateCard=`<section class="rSub"><div class="prline"><h4>Check-ins for ${niceDate(today,{day:'numeric',month:'short'})}</h4>${!isToday&&today<=clock.iso?'<button class="btn" onclick="layaOpenForm()">Check in</button>':''}</div>
- ${todayCi.map(c=>`<p>${fmt12(c.time)} · ${c.actual?.energy!=null?'Energy '+c.actual.energy+'/5':'Energy —'} · ${c.actual?.mood!=null?'Mood '+c.actual.mood+'/5':'Mood —'}</p>`).join('')||'<p class="rMuted">No check-ins recorded for this date.</p>'}</section>`
- const list=[...L.checkins].filter(c=>(!historyDate||c.date===historyDate)&&(!F.phase||(c.phase||layaPhase(c.date,S)?.phase||'none')===F.phase)&&(!F.symptom||+c.symptoms?.[F.symptom]>=1)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))
- const symAll=[...new Set(L.checkins.flatMap(c=>Object.keys(c.symptoms||{}).filter(k=>+c.symptoms[k])))].sort()
- const hist=`<details class="rSub" ${layaUi.historyOpen!==false?'open':''} ontoggle="layaUi.historyOpen=this.open"><summary>History · ${list.length} check-ins</summary>
- <div class="lFilters"><label>Date<input type="date" value="${historyDate}" onchange="layaFilter('date',this.value)"></label><button class="btn ghost" type="button" onclick="layaFilter('date','')">All dates</button><label>Phase<select onchange="layaFilter('phase',this.value)"><option value="">All</option>${(S?LAYA_PH:[]).concat(['none']).map(p=>`<option value="${p}" ${F.phase===p?'selected':''}>${LAYA_PH_NAME[p]}</option>`).join('')}</select></label><label>Symptom<select onchange="layaFilter('symptom',this.value)"><option value="">All</option>${symAll.map(s=>`<option value="${escapeHtml(s)}" ${F.symptom===s?'selected':''}>${escapeHtml(lCap(s))}</option>`).join('')}</select></label></div>
- ${list.map(c=>`<div class="rHist"><span>${niceDate(c.date,{day:'numeric',month:'short',year:'numeric'})} · ${fmt12(c.time)} · ${[['E','energy'],['M','mood'],['F','focus'],['S','stress']].filter(([,k])=>c.actual?.[k]!=null).map(([a,k])=>a+c.actual[k]).join(' ')}${c.predicted?.energy!=null&&c.actual?.energy!=null?` <em class="lErr">E ${(c.error?.energy??(c.actual.energy-c.predicted.energy))>=0?'+':''}${(+(c.error?.energy??(c.actual.energy-c.predicted.energy))).toFixed(1)}</em>`:''}${Object.entries(c.symptoms||{}).filter(([,v])=>+v).map(([k,v])=>` · ${escapeHtml(k)} ${LAYA_SEV[v]}`).join('')}${c.note?' · '+escapeHtml(c.note):''}${c.source==='migrated'?' <em class="lMig">migrated</em>':''}</span><button class="btn ghost" onclick="layaOpenForm('${c.id}')">Edit</button><button class="btn ghost" onclick="layaDel('${c.id}')">Delete</button></div>`).join('')||'<p class="rMuted">No check-ins match.</p>'}
- </details>`
- if(analytics){
-  const editor=layaFormHTML()+layaConfirmHTML();
-  const sleep=L.sleep||[];
-  return `<div class="ritu laya sk-laya">${head}${renderLayaPersonalPatterns(L,S,now)}${symCard}${acc}${insights}${hist}<details class="rSub"><summary>Sleep history · ${sleep.length}</summary>${sleep.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<p>${niceDate(x.date,{day:'numeric',month:'short',year:'numeric'})} · ${escapeHtml(String(x.hours??'—'))} h · Quality ${escapeHtml(String(x.quality??'—'))}</p>`).join('')||'<p>No sleep records yet.</p>'}</details>${editor?`<div class="pc-overlay sk-editor"><div class="pc-box" style="max-height:85vh;overflow:auto">${editor}</div></div>`:''}</div>`;
- }
- return `<section class="card ritu laya"><div class="prline"><h3>Laya</h3><span>${niceDate(today,{weekday:'short',day:'numeric',month:'short'})}</span></div>
- ${banner}${result}${isToday?nextCard:today<=clock.iso?'<button class="btn" onclick="layaOpenForm()">Check in</button>':''}${layaFormHTML()}${layaConfirmHTML()}
- <button class="btn secondary" type="button" onclick="openRoute('sankshepa','sankshepa')">View history & predictions in Sankshepa</button>
- </section>
- <details class="card cyFert"><summary>Your data</summary><p class="rMuted">Laya records sync with your Firebase profile. Older entries were copied in and marked "migrated"; the originals are untouched.</p><div class="rBtns"><button class="btn secondary" onclick="layaExport()">Export Laya data (JSON)</button><button class="btn ghost rDanger" onclick="layaWipe()">Delete all Laya data</button></div></details>`
+ if(analytics)return havenVitaHistory();
+ queueMicrotask(()=>refreshLayaWeather());
+ const L=layaLoad(),clock=plannerNow(),d=dateForDay(selectedDay),nx=layaNext(L),rows=L.checkins.filter(c=>c.date===d).sort((a,b)=>a.time.localeCompare(b.time)),editor=layaFormHTML()+layaConfirmHTML();
+ return `<section class="card ritu laya"><div class="prline"><h3>Laya</h3><span>${niceDate(d,{weekday:'short',day:'numeric',month:'short'})}</span></div>
+ <section class="rSub lNext"><div><h4>Next check-in: ${fmt12(nx.t)}${nx.done?' tomorrow':''} <span id="layaCountdown" class="lCount">${layaCountText(nx)}</span></h4></div><button class="btn" onclick="layaOpenForm()" ${d>clock.iso?'disabled':''}>Check in now</button></section>
+ <div class="haven-history"><h4>Logged check-ins</h4>${rows.length?rows.map(c=>`<div class="haven-history-row"><span>${fmt12(c.time)}</span><span>Energy ${c.actual?.energy??'—'} / 5 · Mood ${c.actual?.mood??'—'} / 5</span><button class="hb-btn sm" onclick="layaOpenForm('${escapeHtml(c.id)}')">Edit</button></div>`).join(''):'<p class="hb-note">Nothing logged for this day.</p>'}</div>
+ ${havenSleepForm(d)}<div class="rBtns"><button class="btn secondary" onclick="openRoute('sankshepa','sankshepa')">View history in Sankshepa</button></div>
+ ${editor?`<dialog id="havenLayaModal" class="haven-laya-dialog" aria-label="Laya check-in"><div class="haven-laya-modal-content">${editor}</div></dialog>`:''}</section>
+ <details class="card cyFert"><summary>Your data</summary><div class="rBtns"><button class="btn secondary" onclick="layaExport()">Export Laya data (JSON)</button><button class="btn ghost rDanger" onclick="layaWipe()">Delete all Laya data</button></div></details>`
 }
 function layaCountText(nx){if(nx.done)return '';const d=nx.diff;if(d<=0)return d<-60?'(overdue)':'(due now)';const h=Math.floor(d/60),m=d%60;return `(in ${h?h+'h ':''}${m}m)`}
 let layaHashDone=false
@@ -7710,6 +7697,9 @@ function reminderCandidates(){
   const missing=[!logged.wake?'wake-up time':'',!logged.bed?'bedtime':''].filter(Boolean)
   if(missing.length)candidates.push({id:'sleep:'+yesterday,title:'Finish yesterday’s sleep log',detail:'Missing: '+missing.join(' and ')+'.',action:'Open Schedule',sleepDate:yesterday})
  }
+ const todaySleep=scheduleSleepRecord(iso),wakeTime=toMin(state.prana?.wake||"07:30"),bedTime=toMin(state.prana?.sleep||"23:00");
+ if(!todaySleep.wake&&minute>=wakeTime+20)candidates.push({id:"wake:"+iso,title:"Log today’s wake-up time",detail:"Required for your daily sleep and energy records.",action:"Open Routines",sleepDate:iso});
+ if(!todaySleep.bed&&minute>=bedTime&&minute>=1080)candidates.push({id:"bed:"+iso,title:"Log today’s bedtime",detail:"Required for your daily sleep and energy records.",action:"Open Routines",sleepDate:iso});
  if(slot!==undefined&&minute<1380){
   const logged=(layaRaw()?.checkins||[]).some(c=>c.date===iso&&toMin(c.time)>=slot&&toMin(c.time)<=minute&&c.actual?.energy!=null&&c.actual?.mood!=null)
   if(!logged)candidates.push({id:'laya:'+slot,title:'Track energy and mood',detail:'Log both in Laya.',action:'Check in'})
@@ -7781,7 +7771,7 @@ function plannerReminderTick(){
    RR.openFromReminder(item.reset,item.off)
   }else if(item.habit){
    currentNest='today'
-   Pr.view('routine')
+   Pr.view('habits')
    HB.open(item.habit)
   }else if(item.task){
    currentNest='today'
@@ -7827,7 +7817,7 @@ if(existing[0]?.originalPlan&&existing[0].originalPlan===planSignature(existing)
  const next=cyclePlan(n)
  if(planSignature(next)!==existing[0].originalPlan){
   const kept=existing.filter(b=>b.done||b.skipped)
-  if(kept.every(b=>next.some(x=>x.id===b.id&&x.title===b.title))){
+  if(!existing.some(b=>b.actualStart||b.actualEnd||b.actualLoggedAt)&&kept.every(b=>next.some(x=>x.id===b.id&&x.title===b.title))){
    const updated=putCycle(n)
    for(const b of kept)Object.assign(updated.find(x=>x.id===b.id),{done:b.done,skipped:b.skipped})
    return updated
@@ -7842,9 +7832,57 @@ list.forEach(b=>{ if(!activeFutureRoutine(n) && !DYNAMIC_SLOT_IDS.has(b.id) && T
 // again" means for an activity that recurs by name.
 if(state.iconOverrides){ list.forEach(b=>{ const key=(b.title||'').trim().toLowerCase(); if(key && state.iconOverrides[key]) b.icon=state.iconOverrides[key]; }); }
 applyDynamicSlots(list, n);
-return list;
+return havenSleepMilestones(n,list);
 }
-function setDayBlocks(n, list){ state.days[dayKey(n)] = list; }
+function havenDissolve(el,action){
+ if(!el||matchMedia('(prefers-reduced-motion:reduce)').matches)return action();
+ if(el.dataset.dissolving)return;el.dataset.dissolving='1';
+ const r=el.getBoundingClientRect(),dust=document.createElement('div');dust.className='haven-dust';dust.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+ for(let i=0;i<20;i++){const dot=document.createElement('i');dot.style.cssText=`left:${(i*37)%100}%;top:${(i*23)%100}%;--dx:${((i*19)%90)-45}px;--dy:${-10-(i*11)%37}px;animation-delay:${i%5*16}ms`;dust.append(dot)}
+ document.body.append(dust);el.classList.add('haven-dissolving');setTimeout(()=>{dust.remove();action()},260);
+}
+function havenCurrentActivity(d,rows){
+ if(d!==plannerNow().iso)return null;
+ const m=toMin(plannerNow().time),open=rows.filter(b=>!b.done&&!b.skipped&&!b.routineOmitted&&b.time);
+ return open.find(b=>b.actualStart&&!b.actualEnd)||open.find(b=>{const a=toMin(b.time);return m>=a&&m<a+Math.max(1,Number(b.dur)||1)})||null;
+}
+function havenNowBanner(d,rows){
+ if(d!==plannerNow().iso)return '';
+ const n=plannerNow(),m=toMin(n.time),b=havenCurrentActivity(d,rows),part=m<720?'Morning':m<1020?'Afternoon':m<1260?'Evening':'Night';
+ return `<div class="haven-now-banner" data-haven-now><span class="haven-now-tag">NOW</span><span>${part} · ${fmt12(n.time)}</span><b>${escapeHtml(b?.title||'No activity scheduled now')}</b></div>`
+}
+function havenRoutineHistory(){
+ const today=plannerNow().iso,from=addDaysISO(today,-29),records=[];
+ for(const [k,blocks] of Object.entries(state.days||{})){const date=dateForDay(Number(k.slice(1)));if(date<from||date>today||!Array.isArray(blocks))continue;for(const b of blocks)if(!b.routineOmitted&&!b.skipped)records.push({date,b})}
+ const done=records.filter(r=>r.b.done),timed=done.filter(r=>r.b.actualStart&&r.b.actualEnd&&!scheduleSleepType(r.b));
+ const map=new Map();for(const {b} of timed){const t=b.title||'Activity',n=(toMin(b.actualEnd)-toMin(b.actualStart)+1440)%1440;const a=map.get(t)||[];a.push(n);map.set(t,a)}
+ const stats=[...map].sort((a,b)=>b[1].length-a[1].length).slice(0,12);
+ return `<section class="hb-card"><div class="hb-ch"><h3>Routine analytics · last 30 days</h3></div><div class="hb-kpis"><div class="hb-kpi"><b>${done.length}/${records.length}</b><small>Completed</small></div><div class="hb-kpi"><b>${timed.length}</b><small>Timed activities</small></div></div><p class="hb-note">Duration averages use only activities with both actual times. Untimed completions count towards completion, not duration.</p><table class="hb-table"><thead><tr><th>Activity</th><th>Average actual</th><th>Logs</th></tr></thead><tbody>${stats.map(([t,a])=>`<tr><td>${escapeHtml(t)}</td><td>${Math.round(a.reduce((x,y)=>x+y,0)/a.length)} min</td><td>${a.length}</td></tr>`).join('')}</tbody></table></section>`
+}
+function havenSleepMilestones(n,list){
+ if(!Array.isArray(list)||n<1)return list;
+ const d=dateForDay(n),record=scheduleSleepRecord(d),valid=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t||'');
+ let wake=findWakeBlock(list),bed=list.find(b=>scheduleSleepType(b)==='bed');
+ if(!wake){wake={id:'haven_wake',title:'Wake up',time:state.prana?.wake||'07:30',dur:0,plannerRole:'wake',icon:'neon:sun',routineGroup:'Morning routine',routineType:'Habit',done:false};list.unshift(wake)}
+ if(!bed){bed={id:'haven_bed',title:'Sleep',time:state.prana?.sleep||'23:00',dur:0,plannerRole:'bed',icon:'neon:moon',routineGroup:'Evening routine',routineType:'Habit',done:false};list.push(bed)}
+ if(/fresh|wash|brush/i.test(wake.title||'')){
+  const old={title:wake.title,time:wake.time,dur:wake.dur,actualStart:wake.actualStart,actualEnd:wake.actualEnd,actualMinutes:wake.actualMinutes,done:wake.done,actualNote:wake.actualNote};
+  if(!list.some(b=>b.id===wake.id+'_freshen'||b.plannerRole==='freshen'||/^freshen(?:ing)?(?: up)?$/i.test(b.title||''))){
+   list.splice(list.indexOf(wake)+1,0,{id:wake.id+'_freshen',title:'Freshen up',time:wake.time,dur:Number(wake.dur)||15,plannerRole:'freshen',routineGroup:'Morning routine',routineType:'Habit',icon:'🚿',done:!!wake.done,skipped:false,legacyCombinedLog:old});
+  }
+  wake.legacyCombinedLog=old;wake.title='Wake up';wake.dur=0;delete wake.actualEnd;delete wake.actualMinutes;delete wake.originalPlan;
+ }
+ wake.plannerRole='wake';wake.title='Wake up';wake.dur=0;wake.wakeSplitVersion=1;
+ bed.plannerRole='bed';bed.title='Sleep';bed.dur=0;
+ for(const [b,k] of [[wake,'wake'],[bed,'bed']]){
+  b.routineOmitted=false;b.skipped=false;
+  const actual=record[k]||(k==='wake'?b.actualStart:(b.actualEnd||b.actualStart));
+  if(valid(actual)&&d<=plannerNow().iso){b.actualStart=actual;b.actualEnd=actual;b.actualMinutes=0;b.done=true;if(record[k]!==actual){(state.scheduleSleep??={})[d]={...scheduleSleepRecord(d),[k]:actual}}}
+  else {b.done=false;delete b.actualStart;delete b.actualEnd;delete b.actualMinutes;}
+ }
+ return list;
+}
+function setDayBlocks(n, list){ state.days[dayKey(n)] = havenSleepMilestones(n,list); }
 
 /* ---- cascade edit logic ---- */
 const DAY_END_TARGET = 23*60; // 11:00pm sleep target
@@ -8087,8 +8125,8 @@ function eventSheet(i,d=day()){
  $('evEdit').onclick=()=>{close();openParallelEditor(a.id)}
 }
 function home(){
- const menu=`<div class="todaytabs mergeNav haven-group-tabs" style="--haven-tabs:3" role="group" aria-label="Chakra views">${[['day','Plan My Day'],['routine','Habits & Routines'],['brain','Brain Dump']].map(([k,name])=>`<button aria-pressed="${panel===k}" class="${panel===k?'on':''}" onclick="Pr.view('${k}')">${name}</button>`).join('')}</div>`
- return renderMantraLine()+menu+(panel==='day'?PMD.render():panel==='routine'?HB.page():panel==='brain'?`${renderBrainDump('today')}${listTasks()}`:`<div class="prline small"><span>${dayNames[state.picks?.[day()]?.after??recommend(dayInputs(day()))]} day</span><button class="btn secondary" onclick="pickDay()">Pick my day</button></div><div class="routineOnly">${renderToday()}${choreExtras()}</div>`)
+ const menu=`<div class="todaytabs mergeNav haven-group-tabs" style="--haven-tabs:4" role="group" aria-label="Chakra views">${[['day','Plan My Day'],['habits','Habits'],['routine','Routines'],['brain','Brain Dump']].map(([k,name])=>`<button aria-pressed="${panel===k}" class="${panel===k?'on':''}" onclick="Pr.view('${k}')">${name}</button>`).join('')}</div>`
+ return renderMantraLine()+menu+(panel==='day'?PMD.render():panel==='routine'?HB.page('routine'):panel==='habits'?HB.page('habits'):panel==='brain'?`${renderBrainDump('today')}${listTasks()}`:`<div class="prline small"><span>${dayNames[state.picks?.[day()]?.after??recommend(dayInputs(day()))]} day</span><button class="btn secondary" onclick="pickDay()">Pick my day</button></div><div class="routineOnly">${renderToday()}${choreExtras()}</div>`)
 }
 function view(k){panel=k;todaySubpage=k==='brain'?'brain':'plan';render()}
 
@@ -8096,7 +8134,7 @@ function view(k){panel=k;todaySubpage=k==='brain'?'brain':'plan';render()}
 
 function curve(p,d){
  const {factors,notes}=pattern(p,d)
- const start=toMin(p.wake),end=toMin(p.sleep)+(toMin(p.sleep)<=start?1440:0),logs=p.logs.concat(layaPlannerLogs()).filter(x=>week(x.date)===week(d)),slots=[]
+ const actual=scheduleSleepRecord(d),start=toMin(actual.wake||p.wake),sleep=toMin(actual.bed||p.sleep),end=sleep+(sleep<=start?1440:0),logs=p.logs.concat(layaPlannerLogs()).filter(x=>week(x.date)===week(d)),slots=[];if(actual.wake||actual.bed)notes.push('Logged wake / sleep times')
  for(let m=start;m<end;m+=30){
  const i=slots.length,base=model(i/2,(end-m)/60,p.rest[d]||4),a=logs.filter(x=>x.slot===i&&x.value!=null),adjust=logs.filter(x=>x.slot===i&&x.adjust).reduce((sum,x)=>sum+x.adjust,0)
  slots.push({m,w:a.length/(a.length+5),raw:clamp((5*base+a.reduce((s,x)=>s+x.value,0))/(5+a.length)+adjust+factors[Math.floor(i/4)])})
@@ -8777,6 +8815,7 @@ function itemsFor(d){
  for(const a of events()){if(a.date!==d||a.allDay||!a.time)continue;const m=toMin(a.time),len=Math.max(15,+a.dur||30);out.push({kind:'event',id:a.id,a,m,len,title:a.title||'Calendar event',cat:cat('appointment'),color:evColor(a),done:!!a.done,status:statusAt(d,m,len,a.done)})}
  return out.sort((a,b)=>a.m-b.m||b.len-a.len)
 }
+function currentRows(d){return itemsFor(d).map(x=>({id:x.id,title:x.title,time:toHHMM(x.m),dur:x.len,done:x.done})).concat(getDayBlocks(dayNumberFor(d))||[])}
 function allDayFor(d){
  const out=[]
  for(const t of p().tasks)if(t.allDay&&t.date===d){const c=catOf(t);out.push({kind:'task',id:t.id,t,title:t.name,cat:c,color:c.color,done:!!t.done,status:statusAt(d,null,0,t.done)})}
@@ -8885,9 +8924,10 @@ function render(){
  const d=sel();if(d>=trackStartDate())getDayBlocks(dayNumberFor(d));const c=ctx(d)
  return `<div class="pmd" data-view="${view}">
  ${header(c)}
+ ${havenNowBanner(d,currentRows(d))}
  <div class="pmd-layout">
-  <aside class="pmd-side">${mini()}${inbox()}${modeCard()}</aside>
-  <section class="pmd-main" aria-label="Calendar">${toolbar()}${view==='month'?monthGrid(r):timeGrid(r)}</section>
+  <aside class="pmd-side">${inbox()}${modeCard()}</aside>
+  <section class="pmd-main" aria-label="Calendar">${toolbar()}${view==='month'?monthGrid(r):timeGrid(r)}${havenPlannerCompleted(r)}</section>
   <div class="pmd-panels">${panels(c)}</div>
  </div>
  <div class="pmd-bottom">${energySection(c)}${progressSection()}</div>
@@ -8902,17 +8942,22 @@ function header(c){
  <div class="pmd-htitle"><span class="pmd-kicker">Chakra</span><h2>Plan my day</h2><p>${niceDate(sel(),{weekday:'long',day:'numeric',month:'long'})}</p></div>
  <button type="button" class="pmd-eprof" data-act="profile" aria-label="Energy profile: edit wake, sleep and rest">
   <svg viewBox="0 0 120 32" width="120" height="32" aria-hidden="true"><polyline points="${spark}" fill="none" stroke="#cbb27a" stroke-width="1.6"/>${nx?`<line x1="${nx}" x2="${nx}" y1="2" y2="30" stroke="#e9eef6" stroke-width="1" opacity=".7"/>`:''}</svg>
-  <span class="pmd-estats"><b>${e!=null?'Now '+Math.round(e)+' · '+trend:'Energy profile'}</b><small>Peak ${clock(c.peak.m)} · Dip ${clock(c.dip.m)}</small><small>Wake ${fmt12(q.wake)} · Sleep ${fmt12(q.sleep)} · Rested ${q.rest[sel()]||4}/5</small></span>
+  <span class="pmd-estats"><b>${e!=null?'Now '+Math.round(e)+' · '+trend:'Energy profile'}</b><small>Peak ${clock(c.peak.m)} · Dip ${clock(c.dip.m)}</small><small>Wake ${fmt12(scheduleSleepRecord(sel()).wake||q.wake)} · Sleep ${fmt12(scheduleSleepRecord(sel()).bed||q.sleep)} · Rested ${q.rest[sel()]||4}/5</small></span>
  </button>
  <div class="pmd-hact">
   <button type="button" class="pmd-ibtn" data-act="undo" aria-label="Undo" title="Undo (Ctrl+Z)" ${undoStack.length?'':'disabled'}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button type="button" class="pmd-ibtn" data-act="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" ${redoStack.length?'':'disabled'}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-  <button type="button" class="pmd-primary" data-act="new"><span aria-hidden="true">+</span> New activity</button>
+  
  </div></div>`
+}
+function havenPlannerCompleted(r){
+ const list=r.flatMap(d=>allDayFor(d).concat(itemsFor(d)).filter(x=>x.done).map(x=>({...x,d})));
+ return `<details class="haven-completed" data-haven-section="pmd-completed"><summary>Completed · ${list.length}</summary>${list.map(x=>`<div class="haven-completed-row"><span>${esc(x.title)} · ${short(x.d)}</span><button class="pmd-btn" data-act="toggle" data-kind="${x.kind}" data-id="${esc(x.id)}">Undo</button><button class="pmd-btn" data-act="completedEdit" data-kind="${x.kind}" data-id="${esc(x.id)}">Edit</button></div>`).join('')||'<p class="pmd-note">Nothing completed yet.</p>'}</details>`
 }
 function toolbar(){
  return `<div class="pmd-bar">
  <div class="pmd-nav"><button type="button" class="pmd-btn" data-act="today">Today</button><button type="button" class="pmd-ibtn" data-act="prev" aria-label="Previous ${view}">‹</button><button type="button" class="pmd-ibtn" data-act="next" aria-label="Next ${view}">›</button><h3 class="pmd-range">${title()}</h3></div>
+ <button type="button" class="pmd-primary" data-act="new"><span aria-hidden="true">+</span> New activity</button>
  <div class="pmd-seg" role="group" aria-label="Calendar view">${['day','week','month'].map(v=>`<button type="button" data-act="view" data-v="${v}" aria-pressed="${view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>
  </div>`
 }
@@ -8944,10 +8989,10 @@ function timeGrid(days){
   const st=dayStats(d),pct=st.planned?Math.round(st.done/st.planned*100):null
   return `<button type="button" class="pmd-dh${d===n.iso?' is-today':''}${d===sel()?' is-sel':''}" data-act="${view==='week'?'dayview':'noop'}" data-v="${d}" aria-label="${niceDate(d)}${view==='week'?', open day view':''}"><span class="pmd-dow">${niceDate(d,{weekday:view==='day'?'long':'short'})}</span><span class="pmd-dnum">${niceDate(d,{day:'numeric'})}</span>${pct!=null?`<span class="pmd-dpct">${pct}%</span>`:''}</button>`
  }).join('')
- const ad=days.map(d=>`<div class="pmd-adcell" data-iso="${d}" data-act="addallday" data-v="${d}">${allDayFor(d).map(x=>`<div class="pmd-chip s-${x.status}" data-drag="${x.kind}" data-id="${x.id}" role="button" tabindex="0" style="--c:${x.color}"><button type="button" class="pmd-chk sm" data-act="toggle" data-kind="${x.kind}" data-id="${x.id}" aria-pressed="${x.done}" aria-label="Toggle ${esc(x.title)}">${CHECK}</button><span>${esc(x.title)}</span></div>`).join('')}</div>`).join('')
+ const ad=days.map(d=>`<div class="pmd-adcell" data-iso="${d}" data-act="addallday" data-v="${d}">${allDayFor(d).filter(x=>!x.done).map(x=>`<div class="pmd-chip s-${x.status}" data-drag="${x.kind}" data-id="${x.id}" role="button" tabindex="0" style="--c:${x.color}"><button type="button" class="pmd-chk sm" data-act="toggle" data-kind="${x.kind}" data-id="${x.id}" aria-pressed="${x.done}" aria-label="Toggle ${esc(x.title)}">${CHECK}</button><span>${esc(x.title)}</span></div>`).join('')}</div>`).join('')
  const hours=Array.from({length:24},(_,h)=>`<span style="top:${h*60*px}px">${h?clock(h*60):''}</span>`).join('')
  const cols=days.map(d=>{
-  const c=ctx(d),items=itemsFor(d),hidden=lanes(items,view==='day'?4:innerWidth<1280?1:2)
+  const c=ctx(d),items=itemsFor(d).filter(x=>!x.done),hidden=lanes(items,view==='day'?4:innerWidth<1280?1:2)
   const awake=[];if(c.start>0)awake.push(`<i class="pmd-sleep" style="top:0;height:${Math.min(c.start,1440)*px}px"></i>`);if(c.end<1440)awake.push(`<i class="pmd-sleep" style="top:${c.end*px}px;height:${(1440-c.end)*px}px"></i>`)
   const free=view==='day'?freeSlots(d).map(([s,e])=>`<i class="pmd-free" style="top:${s*px}px;height:${(e-s)*px-2}px"><span>Free · ${hm(e-s)}</span></i>`).join(''):''
   const mark=view==='day'?[[c.peak.m,'Peak'],[c.dip.m,'Dip']].filter(([m])=>m<1440).map(([m,l])=>`<i class="pmd-emark" style="top:${m*px}px">${l}</i>`).join(''):''
@@ -8968,7 +9013,7 @@ function monthGrid(days){
  const m=sel().slice(0,7),n=now().iso
  return `<div class="pmd-month" role="grid" aria-label="${title()}">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<span class="pmd-mwd">${x}</span>`).join('')}
  ${days.map(d=>{
-  const list=allDayFor(d).concat(itemsFor(d)),st=dayStats(d)
+  const list=allDayFor(d).concat(itemsFor(d)).filter(x=>!x.done),st=dayStats(d)
   return `<div class="pmd-mcell${d.slice(0,7)!==m?' is-out':''}${d===n?' is-today':''}${d===sel()?' is-sel':''}" data-iso="${d}" data-act="dayview" data-v="${d}" role="gridcell" tabindex="0" aria-label="${niceDate(d)}, ${list.length} activities">
   <span class="pmd-mnum">${+d.slice(8)}</span>${st.planned?`<span class="pmd-mpct">${st.done}/${st.planned}</span>`:''}
   ${list.slice(0,3).map(x=>`<div class="pmd-mchip s-${x.status}" data-drag="${x.kind}" data-id="${x.id}" role="button" tabindex="0" style="--c:${x.color}"><i></i>${x.m!=null?`<time>${clock(x.m)}</time>`:''}<span>${esc(x.title)}</span></div>`).join('')}
@@ -9012,7 +9057,7 @@ function panels(c){
  const pr=q.tasks.filter(t=>!t.done&&(pos(t)?.d===d||!t.date&&RANK[pri(t)]===0)).sort((a,b)=>RANK[pri(a)]-RANK[pri(b)]||(pos(a)?.m??9999)-(pos(b)?.m??9999)).slice(0,6)
  const od=overdue()
  const dl=q.tasks.filter(t=>!t.done&&t.due&&t.due<=shift(now().iso,14)).sort((a,b)=>a.due.localeCompare(b.due))
- const hb=habitsFor(d)
+ const hb=habitsFor(d).filter(b=>!b.done)
  const free=freeSlots(d),freeTotal=free.reduce((s,[a,b])=>s+b-a,0)
  const focus=windows(c,e=>e>=65),low=windows(c,e=>e<42,45)
  return panel('pri','Today’s priorities',pr.length,(pr.map(t=>row(t,' · '+['Must','Should','Could'][RANK[pri(t)]]||'')).join('')||'<p class="pmd-note">Nothing urgent. Mark something 🔴 Do Now to see it here.</p>')+(nextDayCandidates(d).length?'<button type="button" class="pmd-btn sm pmd-nextday" data-act="nextday">Move unfinished to next day</button>':''),desk)
@@ -9020,7 +9065,7 @@ function panels(c){
  +panel('due','Upcoming deadlines',dl.length,dl.map(t=>row(t,` · due ${short(t.due)}${t.due<now().iso?' (passed)':''}`)).join('')||'<p class="pmd-note">Add a deadline to an activity to track it here.</p>',false)
  +panel('rout','Daily routines',hb.length,hb.map(b=>`<div class="pmd-hrow rt-pmd-row"><button type="button" class="rt-check" data-act="routineLog" data-id="${esc(b.id)}" data-d="${d}" aria-pressed="${b.done}" aria-label="Log actual time for ${esc(b.title)}" ${d>now().iso?'disabled':''}>${b.done?'✓':'○'}</button><span>${clock(b.m)}${b.len?' – '+clock(b.m+b.len):''}</span><b>${esc(b.title)}${b.actualStart&&b.actualEnd?`<small>Actual ${clock(toMin(b.actualStart))} – ${clock(toMin(b.actualEnd))}</small>`:''}</b></div>`).join('')||'<p class="pmd-note">No routine for this day.</p>',false)
  +panel('free','Available time',hm(freeTotal),free.map(([s,e])=>`<button type="button" class="pmd-free-row" data-act="newat" data-v="${s}">${clock(s)} – ${clock(e)}<small>${hm(e-s)}</small><span>+ Add</span></button>`).join('')||'<p class="pmd-note">No free blocks of 30 minutes or more left.</p>',desk)
- +panel('energy','Energy predictions',null,`<p><b>Peak</b> ${clock(c.peak.m)} · <b>Dip</b> ${clock(c.dip.m)}</p>${focus.length?`<p><b>Focus windows</b> ${focus.map(([a,b])=>clock(a)+'–'+clock(b)).join(', ')}</p>`:''}${low.length?`<p><b>Lighter tasks or rest</b> ${low.map(([a,b])=>clock(a)+'–'+clock(b)).join(', ')}</p>`:''}<p class="pmd-note">${K().basis(c)}</p>`,false)
+
 }
 /* ---------- energy section ---------- */
 function energySection(c){
@@ -9472,18 +9517,18 @@ function openItem(kind,id){
 }
 /* ============================= EVENT WIRING ============================= */
 const ACT={
- view:el=>{view=el.dataset.v;render()},
+ view:el=>{view=el.dataset.v;go(sel())},
  today:()=>{miniBase=null;go(now().iso)},prev:()=>step(-1),next:()=>step(1),
  date:el=>{miniBase=null;go(el.dataset.v)},
  dayview:(el,e)=>{if(e.target.closest('[data-drag]')&&el.classList.contains('pmd-mcell'))return;if(Date.now()<suppress)return;view='day';go(el.dataset.v)},
  noop:()=>{},
- mini:el=>{const [y,m]=(miniBase||sel().slice(0,7)).split('-').map(Number),x=new Date(y,m-1+(+el.dataset.v),1);miniBase=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render()},
+ mini:el=>{const [y,m]=(miniBase||sel().slice(0,7)).split('-').map(Number),x=new Date(y,m-1+(+el.dataset.v),1);miniBase=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');go(sel())},
  profile:()=>K().settings(),
  undo:()=>performUndo(),redo:()=>performRedo(),
  new:()=>open({}),
  newat:el=>open({m:+el.dataset.v,d:sel()}),
  addallday:(el,e)=>{if(e.target.closest('[data-drag]'))return;open({d:el.dataset.v,allDay:true})},
- toggle:el=>{if(Date.now()<suppress)return;complete(el.dataset.kind,el.dataset.id)},
+ toggle:el=>{if(Date.now()<suppress)return;const kind=el.dataset.kind,id=el.dataset.id,task=kind==='event'?events().find(x=>x.id===id):K().find(id);if(task&&!task.done)havenDissolve(el.closest('.pmd-ev,.pmd-chip,.pmd-prow')||el,()=>complete(kind,id));else complete(kind,id)},completedEdit:el=>{if(el.dataset.kind==='event')openParallelEditor(el.dataset.id);else open({id:el.dataset.id})},
  open:el=>open({id:el.dataset.id}),
  autoplace:el=>autoPlace(el.dataset.kind,el.dataset.id),
  nextday:()=>moveNextDialog(),pull:()=>pull(),pullgo:el=>pullGo(el.dataset.v),
@@ -9498,7 +9543,7 @@ const ACT={
  catdel:el=>{const q=p();snapshotForUndo('Category deleted');q.cats=(q.cats||[]).filter(c=>c.key!==el.dataset.v);saveQuiet();$('pmdCats')?.close();catsDlg(false)},
  laya:()=>{currentNest='arogya';sectionIndex.arogya=1;render()},
  habit:el=>{if(typeof toggleDone==='function')toggleDone(el.dataset.v)},
- routineLog:el=>RT.log(el.dataset.d,el.dataset.id),
+ routineLog:el=>RT.check(el.dataset.d,el.dataset.id,el),
  dlgclose:()=>closeDlg(),
  sched:el=>{F.sched=el.dataset.v;skip=[];if(F.sched==='manual'){const x=suggestion();if(x&&!F.id)F.m=x.m}drawTime()},
  another:()=>{const x=suggestion();if(x)skip.push(x.m);drawTime()},
@@ -9565,7 +9610,7 @@ function after(k){
  s.scrollTop=Math.max(0,m*px)
  if(view==='week'){const col=s.querySelector('.pmd-col.is-today')||s.querySelector(`.pmd-col[data-iso="${sel()}"]`);if(col&&s.scrollWidth>s.clientWidth)s.scrollLeft=Math.max(0,col.offsetLeft-s.clientWidth/2)}
 }
-return {render,capture,after,open,complete,moveNext,cats,cat,catOf,pos,status,itemsFor,weekStats,setView(v){view=v},get view(){return view},taskForBrain}
+return {render,capture,after,open,complete,moveNext,currentRows,cats,cat,catOf,pos,status,itemsFor,weekStats,setView(v){view=v},get view(){return view},taskForBrain}
 })();
 
 /* ============================= HABITS & CONSISTENCY =============================
@@ -9761,12 +9806,11 @@ function saveSankshepa(){
  if(changed)saveQuiet()
 }
 /* ============================= RENDER ============================= */
-function page(){
- const tabs=`<div class="hb-tabs" role="group" aria-label="Habits and routines">${[['habits','Habits'],['routine','Routines'],['stats','Analytics']].map(([k,l])=>`<button type="button" data-hb="tab" data-v="${k}" aria-pressed="${ui.tab===k}">${l}</button>`).join('')}</div>`
- if(ui.tab==='routine')return `<div class="hb">${tabs}${RT.schedule()}</div>`
- saveSankshepa()
- if(ui.detail&&find(ui.detail))return `<div class="hb">${tabs}${detail(find(ui.detail))}</div>`
- return `<div class="hb">${tabs}${ui.tab==='stats'?heatmap(null)+analytics():dashboard()+cards()}</div>`
+function page(mode='habits'){
+ if(mode==='routine')return `<div class="hb">${RT.schedule()}</div>`;
+ saveSankshepa();
+ if(ui.detail&&find(ui.detail))return `<div class="hb">${detail(find(ui.detail))}</div>`;
+ return `<div class="hb">${dashboard()+cards()}</div>`
 }
 function legacyRoutine(){return Pr.kit.legacyRoutine()}
 function dashboard(){
@@ -9921,7 +9965,7 @@ function analytics(){
  <section class="hb-card"><div class="hb-ch"><h3>By category · 30 days</h3></div>${catRows.map(r=>`<div class="hb-cbar"><span>${esc(r.c.label)}</span><i style="--w:${(r.v||0)*100}%;--c:${r.c.color}"></i><small>${pct(r.v)}</small></div>`).join('')||'<p class="hb-note">No habits yet.</p>'}
  <h4 class="hb-gh">Compare date ranges</h4><form class="hb-cmp" data-hbform="cmp"><label>A<input type="date" name="a1" value="${A[0]}"> – <input type="date" name="a2" value="${A[1]}"></label><label>B<input type="date" name="b1" value="${B[0]}"> – <input type="date" name="b2" value="${B[1]}"></label><button class="hb-btn sm">Compare</button></form>
  <p class="hb-cmpres">A: <b>${pct(rangeOverall(A[0],A[1]))}</b> · B: <b>${pct(rangeOverall(B[0],B[1]))}</b></p>
- ${patterns(list)}<p class="hb-note">Weekly snapshots are saved to Sankshepa.</p></section></div>`
+ ${patterns(list)}</section></div>${SK.chakraHistory()}`
 }
 /* ============================= POPUPS ============================= */
 function dlg(title,body){
@@ -10002,7 +10046,7 @@ function confirmDelete(h){
 const A={
  tab:el=>{ui.tab=el.dataset.v;ui.detail=null;render()},
  add:()=>edit(null),edit:el=>edit(el.dataset.v),close:()=>close(),
- open:el=>{ui.detail=el.dataset.v;ui.month=null;render()},
+ open:el=>{ui.detail=el.dataset.v;ui.month=null;if(currentNest==='sankshepa')openRoute('today','habits');else render()},
  back:()=>{ui.detail=null;render()},
  quick:el=>{ui.detail=el.dataset.v;render()},
  toggle:el=>toggle(find(el.dataset.v),el.dataset.d||today()),
@@ -10033,7 +10077,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-hbform]')
  if(k==='habit')saveHabit(f);else if(k==='day')saveDay(f)
  else if(k==='note'){const text=f.elements.text.value.trim();if(!text)return;snapshotForUndo('Habit note');const r=root();(r.notes[f.dataset.v]??=[]).push({id:'n'+Date.now().toString(36),date:today(),text});save()}
  else if(k==='cmp'){const x=f.elements;ui.cmpA=[x.a1.value,x.a2.value].sort();ui.cmpB=[x.b1.value,x.b2.value].sort();render()}})
-return {get tab(){return ui.tab},page,fromPlanner,fromRoutine,reminders,open(id){ui.tab='habits';ui.detail=id;render()},find,status,consistency,habits,syncTask(){},rangeOverall,streaks,root}
+return {get tab(){return ui.tab},page,history(){saveSankshepa();return heatmap(null)+analytics()},fromPlanner,fromRoutine,reminders,open(id){ui.tab='habits';ui.detail=id;render()},find,status,consistency,habits,syncTask(){},rangeOverall,streaks,root}
 })();
 
 /* Shared routine records: the calendar and routine workspace use state.days, not a second timetable. */
@@ -10083,7 +10127,7 @@ const RT=(()=>{
  function freeze(l){if(l[0])delete l[0].originalPlan;for(const b of l)delete b.originalPlan}
  function saveRows(d,l){freeze(l);setDayBlocks(dayNumberFor(d),l);save()}
  function planned(b){return b.time?fmt12(b.time)+(b.dur?' – '+fmt12(toHHMM(toMin(b.time)+Number(b.dur))):''):'No planned time'}
- function actual(b){return b.actualStart&&b.actualEnd?fmt12(b.actualStart)+' – '+fmt12(b.actualEnd)+' · '+minutes(b.actualStart,b.actualEnd)+' min':b.actualStart?'Started '+fmt12(b.actualStart):b.done?'Completed · times not logged':'Not logged'}
+ function actual(b){if(scheduleSleepType(b))return b.actualStart?fmt12(b.actualStart):'Required · not logged';return b.actualStart&&b.actualEnd?fmt12(b.actualStart)+' – '+fmt12(b.actualEnd)+' · '+minutes(b.actualStart,b.actualEnd)+' min':b.actualStart?'Started '+fmt12(b.actualStart):b.done?'Completed · times not logged':'Not logged'}
  function minutes(a,b){return (toMin(b)-toMin(a)+1440)%1440}
  function timeOK(t){return /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'')}
  function groupOptions(g){return names().map(x=>'<option '+(x===g?'selected':'')+'>'+esc(x)+'</option>').join('')}
@@ -10095,15 +10139,14 @@ const RT=(()=>{
  }
  function close(){document.getElementById('rtDlg')?.close()}
  function log(d,id){if(!editable(d,true))return;const b=list(d).find(x=>x.id===id);if(!b||b.routineOmitted)return;
-  const sl=scheduleSleepType(b),known=sl?scheduleSleepRecord(d)[sl]:'';
-  const a=b.actualStart||known||'',z=b.actualEnd||known||'';
+  const sl=scheduleSleepType(b),known=sl?scheduleSleepRecord(d)[sl]:'';const a=b.actualStart||known||'',z=b.actualEnd||known||'';
   showDialog(b.title,`<form class="pmd-form" data-rtform="log" data-d="${esc(d)}" data-id="${esc(id)}"><p class="hb-note">Planned: ${esc(planned(b))}</p>
-  <div class="pmd-frow"><label>Actual start<input type="time" name="start" value="${esc(a)}" required></label><label>Actual end<input type="time" name="end" value="${esc(z)}" required></label></div>
-  <div class="rt-actions"><button type="button" class="hb-btn" data-rt="now" data-field="start">Start now</button><button type="button" class="hb-btn" data-rt="savestart">Save start / check in</button><button type="button" class="hb-btn" data-rt="now" data-field="end">End now</button></div>
-  <p class="hb-note">An end before the start is treated as ending after midnight. For a milestone, start and end can be the same.</p>
+  ${sl?`<label>${sl==='wake'?'Actual wake-up time':'Actual sleep time'}<input type="time" name="start" value="${esc(known||a||(d===now().iso?now().time:''))}" required></label><input type="hidden" name="end" value=""><p class="hb-note">Required daily for sleep and energy analysis.</p>`:`<div class="pmd-frow"><label>Actual start (optional)<input type="time" name="start" value="${esc(a)}"></label><label>Actual end (optional)<input type="time" name="end" value="${esc(z)}"></label></div>
+  <div class="rt-actions"><button type="button" class="hb-btn" data-rt="now" data-field="start">Start now</button><button type="button" class="hb-btn" data-rt="savestart">Save start</button><button type="button" class="hb-btn" data-rt="now" data-field="end">End now</button></div>`}
   <label>Notes (optional)<textarea name="note" rows="3" maxlength="1000">${esc(b.actualNote||'')}</textarea></label>
-  <div class="pmd-dfoot">${b.done?'<button type="button" class="hb-btn" data-rt="reopen" data-d="'+esc(d)+'" data-id="'+esc(id)+'">Uncheck</button>':''}<span class="pmd-sp"></span><button type="button" class="hb-btn" data-rt="close">Cancel</button><button type="submit" class="pmd-primary">${b.done?'Update log':'Check out & complete'}</button></div></form>`);
+  <div class="pmd-dfoot">${b.done?`<button type="button" class="hb-btn" data-rt="reopen" data-d="${esc(d)}" data-id="${esc(id)}">Undo completion</button>`:''}<span class="pmd-sp"></span><button type="button" class="hb-btn" data-rt="close">Cancel</button><button type="submit" class="pmd-primary">${b.done?'Update log':'Complete'}</button></div></form>`);
  }
+ function check(d,id,el){const b=list(d).find(x=>x.id===id);if(!b||!editable(d,true))return;if(scheduleSleepType(b)||b.done)return log(d,id);const a=b.actualStart||'',z=b.actualEnd||'';havenDissolve(el?.closest('.rt-row,.pmd-hrow')||el,()=>applyLog(d,id,a,z,b.actualNote||''));}
  function saveStart(d,id,a,note){
   if(!editable(d,true)||!timeOK(a)){toast('Enter your actual start time first.',true);return false}
   const l=list(d),b=l.find(x=>x.id===id);if(!b||b.routineOmitted||b.done){toast('Reopen a completed activity before checking in again.',true);return false}
@@ -10112,18 +10155,24 @@ const RT=(()=>{
  function applyLog(d,id,a,z,note='',done=true){
   if(!editable(d,true))return false;
   const l=list(d),b=l.find(x=>x.id===id);if(!b||b.routineOmitted)return false;
-  if(done&&(!timeOK(a)||!timeOK(z)))return false;
-  snapshotForUndo(done?'Routine actual times logged':'Routine reopened');
-  b.done=done;
-  if(done){b.actualStart=a;b.actualEnd=z;b.actualMinutes=minutes(a,z);b.actualNote=note;b.actualLoggedAt=new Date().toISOString();b.skipped=false;clearSkipOwnership(b);delete b.statusReset;
-   const sl=scheduleSleepType(b);if(sl){state.scheduleSleep??={};state.scheduleSleep[d]={...scheduleSleepRecord(d),[sl]:sl==='wake'?a:z}}
-  }else{b.statusReset=true;delete b.actualLoggedAt;}
+  const sl=scheduleSleepType(b);
+  if(done&&sl&&!timeOK(a)){toast('Log the actual time first.',true);return false}
+  if(done&&((a&&!timeOK(a))||(z&&!timeOK(z))))return false;
+  snapshotForUndo(done?'Routine completed':'Routine reopened');b.done=done;
+  if(done){
+   if(sl)z=a;
+   if(a)b.actualStart=a;else delete b.actualStart;
+   if(z)b.actualEnd=z;else delete b.actualEnd;
+   if(a&&z)b.actualMinutes=minutes(a,z);else delete b.actualMinutes;
+   b.actualNote=note;b.actualLoggedAt=new Date().toISOString();b.skipped=false;clearSkipOwnership(b);delete b.statusReset;
+   if(sl){state.scheduleSleep??={};state.scheduleSleep[d]={...scheduleSleepRecord(d),[sl]:a}}
+  }else{b.statusReset=true;delete b.actualLoggedAt;if(sl){delete b.actualStart;delete b.actualEnd;delete b.actualMinutes;if(state.scheduleSleep?.[d])delete state.scheduleSleep[d][sl]}}
   const h=matchedHabit(b,d);if(h)HB.fromRoutine(h,d,b,done);
   saveRows(d,l);return true;
  }
  function edit(d,id){if(!editable(d))return;const b=list(d).find(x=>x.id===id);if(!b)return;
   showDialog('Edit routine activity',`<form class="pmd-form" data-rtform="edit" data-d="${esc(d)}" data-id="${esc(id)}">
-  <label>Activity<input name="title" required maxlength="150" value="${esc(b.title)}"></label>
+  <label>Activity<input name="title" required maxlength="150" value="${esc(b.title)}" ${scheduleSleepType(b)?'readonly':''}></label>
   <div class="pmd-frow"><label>Group<select name="group">${groupOptions(group(b))}</select></label><label>Type<select name="type">${typeOptions(type(b))}</select></label></div>
   <div class="pmd-frow"><label>Planned start<input type="time" name="time" required value="${esc(b.time||'')}"></label><label>Planned minutes<input type="number" name="dur" min="0" max="1440" required value="${Number(b.dur)||0}"></label></div>
   <label>Notes<textarea name="desc" rows="3">${esc(b.desc||'')}</textarea></label>
@@ -10131,7 +10180,7 @@ const RT=(()=>{
   <div class="pmd-dfoot"><button type="button" class="hb-btn" data-rt="legacy" data-id="${esc(id)}">Advanced edit</button><span class="pmd-sp"></span><button type="button" class="hb-btn" data-rt="close">Cancel</button><button class="pmd-primary">Save</button></div></form>`);
  }
  function add(d){if(!editable(d))return;showDialog('Add routine activity',`<form class="pmd-form" data-rtform="add" data-d="${esc(d)}"><label>Activity<input name="title" maxlength="150" required></label><div class="pmd-frow"><label>Group<select name="group">${groupOptions('Miscellaneous')}</select></label><label>Type<select name="type">${typeOptions('Activity')}</select></label></div><div class="pmd-frow"><label>Planned start<input type="time" name="time" required value="09:00"></label><label>Planned minutes<input type="number" name="dur" min="0" max="1440" value="30" required></label></div><label>Notes<textarea name="desc" rows="2"></textarea></label><div class="pmd-dfoot"><button class="pmd-primary">Add activity</button></div></form>`)}
- function omit(d,id,on=true){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===id);if(!b)return;
+ function omit(d,id,on=true){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===id);if(!b)return;if(scheduleSleepType(b)&&on)return toast('Wake-up and sleep are required daily.',true);
   snapshotForUndo(on?'Routine omitted for this day':'Routine restored');
   if(on){b.routineWasSkipped=!!b.skipped;b.routineOmitted=true;b.skipped=true;}else{b.skipped=!!b.routineWasSkipped;delete b.routineOmitted;delete b.routineWasSkipped}
   saveRows(d,l);
@@ -10148,18 +10197,29 @@ const RT=(()=>{
  function renameGroup(g){showDialog('Rename custom group',`<form class="pmd-form" data-rtform="renamegroup" data-group="${esc(g)}"><label>Group name<input name="name" value="${esc(g)}" required maxlength="40"></label><button class="pmd-primary">Save</button></form>`)}
  function reorderGroup(g,dir){const order=orderedGroups(rows(DAY())),i=order.indexOf(g),j=i+dir;if(j<0||j>=order.length)return;snapshotForUndo('Routine groups rearranged');[order[i],order[j]]=[order[j],order[i]];prefs().groupOrder=order;save();close();groupDialog()}
  function shiftRow(d,id,dir){const l=list(d),b=l.find(x=>x.id===id);if(!b)return;const arr=sorted(l.filter(x=>!x.routineOmitted&&group(x)===group(b))),i=arr.findIndex(x=>x.id===id),j=i+dir;if(j<0||j>=arr.length)return;moveRow(d,id,group(b),arr[j].id,dir>0)}
- function rowHTML(b,d){const g=group(b),h=matchedHabit(b,d);
-  return `<article class="rt-row${b.done?' done':''}${b.skipped&&!b.done?' skipped':''}" data-rtrow="${esc(b.id)}" data-d="${esc(d)}" data-group="${esc(g)}">
-  ${expanded||reorder?'<button class="rt-grip" data-rtgrip="row" aria-label="Drag activity">⠿</button>':''}
-  <button class="rt-check" data-rt="log" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="${b.done?'Edit completed log':'Log actual time'}" aria-pressed="${!!b.done}" ${d>now().iso?'disabled':''}>${b.done?'✓':'○'}</button>
-  <div class="rt-main"><b>${esc(b.title)}</b><small>${esc(type(b))}${h?' · Linked habit':''}${b.locked?' · Locked':''}</small><span>Planned: ${esc(planned(b))}</span><span class="rt-actual">Actual: ${esc(actual(b))}</span>${b.skipped&&!b.done?'<small>Skipped</small>':''}</div>
-  <div class="rt-row-actions">${expanded?'<button class="hb-btn sm" data-rt="row-up" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity up">↑</button><button class="hb-btn sm" data-rt="row-down" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity down">↓</button>':''}<button class="hb-btn sm" data-rt="edit" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="Edit activity">Edit</button><button class="hb-btn sm" data-rt="omit" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="Remove from this day">Remove</button></div></article>`
+ function havenTypicalDuration(b,d){
+ const from=addDaysISO(d,-30),target=key(b.title),vals=[];
+ for(const [dk,blocks] of Object.entries(state.days||{})){
+  const date=dateForDay(Number(dk.slice(1)));if(date<from||date>=d||!Array.isArray(blocks))continue;
+  for(const r of blocks)if(r.done&&key(r.title)===target&&r.actualStart&&r.actualEnd){const n=minutes(r.actualStart,r.actualEnd);if(n>0&&n<=1440)vals.push(n)}
+ }
+ return vals.length>=2?`<small>Typical: ${Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)} min · ${vals.length} logs</small>`:''
+}
+function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
+  return `<article class="rt-row${havenCurrentActivity(d,list(d))?.id===b.id?' haven-current':''}${b.done?' done':''}${b.skipped&&!b.done?' skipped':''}" data-rtrow="${esc(b.id)}" data-time="${esc(b.time||'')}" data-duration="${Number(b.dur)||0}" data-d="${esc(d)}" data-group="${esc(g)}">
+  ${timeline?`<time class="rt-time"><small>Planned</small>${esc(planned(b))}</time>`:''}
+   ${!timeline&&(expanded||reorder)?'<button class="rt-grip" data-rtgrip="row" aria-label="Drag activity">⠿</button>':''}
+  <button class="rt-check" data-rt="${b.done||scheduleSleepType(b)?'log':'check'}" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="${b.done?'Edit completed log':scheduleSleepType(b)?'Log required actual time':'Complete activity'}" aria-pressed="${!!b.done}" ${d>now().iso?'disabled':''}>${b.done?'✓':'○'}</button>
+  <div class="rt-main"><b>${esc(b.title)}</b><small>${timeline?esc(g)+' · ':''}${esc(type(b))}${h?' · Linked habit':''}${b.locked?' · Locked':''}</small>${timeline?'':`<span>Planned: ${esc(planned(b))}</span>`}${timeline?'':`<span class="rt-actual">Logged: ${esc(actual(b))}</span>`}${b.skipped&&!b.done?'<small>Skipped</small>':''}</div>
+  ${timeline?`<div class="haven-logged"><small>Logged</small><span>${esc(actual(b))}</span>${havenTypicalDuration(b,d)}</div>`: ''}<div class="rt-row-actions">${expanded&&!timeline?'<button class="hb-btn sm" data-rt="row-up" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity up">↑</button><button class="hb-btn sm" data-rt="row-down" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity down">↓</button>':''}<button class="hb-btn sm" data-rt="${b.done?'log':'edit'}" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="${b.done?'Edit log':'Edit activity'}">${b.done?'Edit log':'Edit'}</button>${b.done?`<button class="hb-btn sm" data-rt="reopen" data-id="${esc(b.id)}" data-d="${esc(d)}">Undo</button>`:`<button class="hb-btn sm" data-rt="log" data-id="${esc(b.id)}" data-d="${esc(d)}">${scheduleSleepType(b)?'Log time':'Log'}</button>${scheduleSleepType(b)?'':`<button class="hb-btn sm" data-rt="omit" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="Remove from this day">Remove</button>`}`}</div></article>`
  }
  function schedule(){if(draftOwner!==profileId){draftOwner=profileId;importDraft='';preview=null;importDay=null;reportText=''}const d=DAY(),all=list(d),visible=all.filter(b=>!b.routineOmitted),omitted=all.filter(b=>b.routineOmitted);
-  const groups=orderedGroups(visible),done=visible.filter(b=>b.done).length;
+  const groups=orderedGroups(visible),done=visible.filter(b=>b.done).length,open=visible.filter(b=>!b.done),completed=visible.filter(b=>b.done);
   const groupHabits=HB.habits().filter(h=>h.group&&!all.some(b=>matchedHabit(b,d)?.id===h.id)&&HB.status(h,d)!=='none'&&HB.status(h,d)!=='rest');
-  return `<div class="rt ${expanded?'rt-expanded':''}"><section class="hb-card rt-schedule"><div class="hb-ch"><div><h3>Schedule</h3><p class="hb-note">${esc(niceDate(d))} · ${done}/${visible.length} complete</p></div><div class="rt-actions"><button class="hb-btn" data-rt="add">+ Activity</button><button class="hb-btn" data-rt="expand">${expanded?'Collapse':'Expand'}</button></div></div>
-  ${groups.filter(g=>visible.some(b=>group(b)===g)||reorder||expanded).map(g=>{const l=sorted(visible.filter(b=>group(b)===g));return `<details data-haven-section="rt:${esc(g)}" class="rt-group" data-rtgroup="${esc(g)}" open><summary><span>${esc(g)}</span><small>${l.filter(b=>b.done).length}/${l.length}</small></summary><div class="rt-group-body" data-rtgroup="${esc(g)}">${l.map(b=>rowHTML(b,d)).join('')||'<p class="hb-note">Drop an activity here</p>'}</div></details>`}).join('')||'<p class="hb-note">Nothing scheduled. Add an activity or import a time plan.</p>'}
+  return `<div class="rt ${expanded?'rt-expanded':''}"><section class="hb-card rt-schedule"><div class="hb-ch"><div><h3>Routines</h3><p class="hb-note">${esc(niceDate(d))} · ${done}/${visible.length} complete</p></div><div class="rt-actions"><button class="hb-btn" onclick="startLateToday()" title="Shift timetable from actual wake-up time">◷ Late-ish</button><button class="hb-btn" data-rt="add">+ Activity</button><button class="hb-btn" data-rt="expand">${expanded?'Timeline':'Group editing'}</button></div></div>
+  ${havenNowBanner(d,open)}
+  ${expanded||reorder?groups.filter(g=>open.some(b=>group(b)===g)||reorder||expanded).map(g=>{const l=sorted(open.filter(b=>group(b)===g));return `<details data-haven-section="rt:${esc(g)}" class="rt-group" data-rtgroup="${esc(g)}" open><summary><span>${esc(g)}</span><small>${l.filter(b=>b.done).length}/${l.length}</small></summary><div class="rt-group-body" data-rtgroup="${esc(g)}">${l.map(b=>rowHTML(b,d)).join('')||'<p class="hb-note">Drop an activity here</p>'}</div></details>`}).join('')||'<p class="hb-note">Nothing scheduled. Add an activity or import a time plan.</p>':`<div class="rt-timeline" aria-label="Chronological daily schedule">${open.slice().sort((a,b)=>(a.time?planMinute(a.time):Infinity)-(b.time?planMinute(b.time):Infinity)).map(b=>rowHTML(b,d,true)).join('')||'<p class="hb-note">Nothing scheduled. Add an activity or import a time plan.</p>'}</div>`}
+  <details class="haven-completed" data-haven-section="rt-completed"><summary>Completed · ${completed.length}</summary><div class="rt-timeline">${completed.map(b=>rowHTML(b,d,true)).join('')||'<p class="hb-note">Nothing completed yet.</p>'}</div></details>
   ${omitted.length?`<details class="rt-omitted" data-haven-section="rt-omitted"><summary>Removed for this day · ${omitted.length}</summary>${omitted.map(b=>`<div class="rt-restore"><span>${esc(b.title)} · ${esc(planned(b))}</span><button class="hb-btn" data-rt="restore" data-d="${esc(d)}" data-id="${esc(b.id)}">Restore</button></div>`).join('')}</details>`:''}
   ${groupHabits.length?`<details data-haven-section="rt-unscheduled-habits" class="rt-group"><summary>Grouped habits not in schedule · ${groupHabits.length}</summary>${groupHabits.map(h=>`<div class="rt-restore"><span>${esc(h.name)} · ${esc(h.group)}</span><button class="hb-btn" data-rt="addhabit" data-id="${esc(h.id)}">Add to schedule</button></div>`).join('')}</details>`:''}
   <div class="rt-actions"><button class="hb-btn" data-rt="summary">Copy routine patterns</button><button class="hb-btn" data-rt="legacy-tools">Advanced schedule tools</button></div></section>
@@ -10183,7 +10243,7 @@ const RT=(()=>{
    return merged;
   });
   snapshotForUndo('Time plan imported');
-  for(const b of prior)if(!used.has(b.id)){if(!b.routineOmitted){b.routineWasSkipped=!!b.skipped;b.routineOmitted=true;b.skipped=true}current.push(b)}
+  for(const b of prior)if(!used.has(b.id)){if(!scheduleSleepType(b)&&!b.routineOmitted){b.routineWasSkipped=!!b.skipped;b.routineOmitted=true;b.skipped=true}if(!scheduleSleepType(b)||!current.some(x=>scheduleSleepType(x)===scheduleSleepType(b)))current.push(b)}
   if(future){
    const from=addDaysISO(d<now().iso?now().iso:d,1);const blocks=data.map((b,i)=>({...b,id:'rt_'+crypto.randomUUID(),cat:'TT',icon:timetableIconFor(b,prior),routineRank:i,done:false,skipped:false,fromText:true,wakeSplitVersion:1,...(/^wake( up)?$/i.test(b.title)?{plannerRole:'wake'}:{})}));
    (state.futureRoutineDefaults??={})[from]={blocks};
@@ -10209,7 +10269,7 @@ const RT=(()=>{
  }
  function showSummary(){reportText=summary();showDialog('Routine patterns · last 30 days',`<p class="hb-note">Review the report before sharing. It includes activity titles, actual times and your optional routine notes.</p><textarea id="rtReport" rows="14" readonly>${esc(reportText)}</textarea><div class="rt-actions"><button class="pmd-primary" data-rt="copy">Copy for AI</button></div>`)}
  function legacyTools(){showDialog('Advanced schedule tools','<div class="rt-actions"><button class="hb-btn" data-rt="late">Shift routine later</button><button class="hb-btn" data-rt="oldreorder">Rearrange planned times</button><button class="hb-btn" data-rt="pickday">Pick my day</button></div><p class="hb-note">These original tools remain available. Rearranging planned times can move the schedule.</p>')}
- const A={close,'row-up':e=>shiftRow(e.dataset.d,e.dataset.id,-1),'row-down':e=>shiftRow(e.dataset.d,e.dataset.id,1),log:e=>log(e.dataset.d,e.dataset.id),edit:e=>edit(e.dataset.d,e.dataset.id),add:()=>add(DAY()),omit:e=>omit(e.dataset.d,e.dataset.id),restore:e=>omit(e.dataset.d,e.dataset.id,false),reopen:e=>{if(applyLog(e.dataset.d,e.dataset.id,'','','',false))close()},now:e=>{e.closest('form').elements[e.dataset.field].value=now().time},savestart:e=>{const f=e.closest('form');if(saveStart(f.dataset.d,f.dataset.id,f.elements.start.value,f.elements.note.value))close()},expand:()=>{expanded=!expanded;render()},groups:groupDialog,'rename-group':e=>renameGroup(e.dataset.group),'group-up':e=>reorderGroup(e.dataset.group,-1),'group-down':e=>reorderGroup(e.dataset.group,1),preview:previewImport,summary:showSummary,addhabit:e=>addHabit(e.dataset.id),copy:async()=>{const t=document.getElementById('rtReport');try{await navigator.clipboard.writeText(t.value);toast('Routine summary copied')}catch{t.select();try{document.execCommand('copy')?toast('Routine summary copied'):toast('Select and copy the report manually',true)}catch{toast('Select and copy the report manually',true)}}},legacy:e=>{close();openSheetFor(e.dataset.id)},'legacy-tools':legacyTools,late:()=>{close();startLateToday()},oldreorder:()=>{close();openRearrangeModal()},pickday:()=>{close();pickDay()}};
+ const A={close,'row-up':e=>shiftRow(e.dataset.d,e.dataset.id,-1),'row-down':e=>shiftRow(e.dataset.d,e.dataset.id,1),log:e=>log(e.dataset.d,e.dataset.id),check:e=>check(e.dataset.d,e.dataset.id,e),edit:e=>edit(e.dataset.d,e.dataset.id),add:()=>add(DAY()),omit:e=>omit(e.dataset.d,e.dataset.id),restore:e=>omit(e.dataset.d,e.dataset.id,false),reopen:e=>{if(applyLog(e.dataset.d,e.dataset.id,'','','',false))close()},now:e=>{e.closest('form').elements[e.dataset.field].value=now().time},savestart:e=>{const f=e.closest('form');if(saveStart(f.dataset.d,f.dataset.id,f.elements.start.value,f.elements.note.value))close()},expand:()=>{expanded=!expanded;render()},groups:groupDialog,'rename-group':e=>renameGroup(e.dataset.group),'group-up':e=>reorderGroup(e.dataset.group,-1),'group-down':e=>reorderGroup(e.dataset.group,1),preview:previewImport,summary:showSummary,addhabit:e=>addHabit(e.dataset.id),copy:async()=>{const t=document.getElementById('rtReport');try{await navigator.clipboard.writeText(t.value);toast('Routine summary copied')}catch{t.select();try{document.execCommand('copy')?toast('Routine summary copied'):toast('Select and copy the report manually',true)}catch{toast('Select and copy the report manually',true)}}},legacy:e=>{close();openSheetFor(e.dataset.id)},'legacy-tools':legacyTools,late:()=>{close();startLateToday()},oldreorder:()=>{close();openRearrangeModal()},pickday:()=>{close();pickDay()}};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const f=A[b.dataset.rt];if(f){e.preventDefault();e.stopPropagation();f(b)}});
  document.addEventListener('input',e=>{if(e.target.id==='rtImportText')importDraft=e.target.value});
  document.addEventListener('change',e=>{if(e.target.id==='rtImportFile')upload(e.target.files?.[0])});
@@ -10231,13 +10291,13 @@ const RT=(()=>{
   const n=Date.now(),id=row.dataset.rtrow,d=row.dataset.d;if(tap&&tap.id===id&&tap.d===d&&n-tap.at<400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){tap=null;log(d,id)}else tap={id,d,at:n,x:e.clientX,y:e.clientY}
  });
  document.addEventListener('pointercancel',()=>{if(drag){(drag.row||drag.g)?.classList.remove('rt-dragging');drag=null;document.querySelectorAll('.rt-drop').forEach(x=>x.classList.remove('rt-drop'))}});
- return {schedule,log,saveStart,applyLog,applyImport,omit,moveRow,summary,classify,importRows,rows,planned,actual,group,type,names,minutes,groupMove}
+ return {schedule,log,check,history:havenRoutineHistory,saveStart,applyLog,applyImport,omit,moveRow,summary,classify,importRows,rows,planned,actual,group,type,names,minutes,groupMove}
 })();
 
 /* ============================= NAVIGATION: 6 groups ============================= */
 const SOHAM_GROUPS=[
  {g:'core',label:'Core',sub:'',icon:'home',pages:[['dashboard','core','Dashboard'],['reset','reset','Reset Rituals'],['sankshepa','sankshepa','Sankshepa']]},
- {g:'today',label:'Chakra',sub:'Planning & Discipline',icon:'clock',pages:[['today','day','Plan My Day'],['today','routine','Habits & Routines'],['today','brain','Brain Dump']]},
+ {g:'today',label:'Chakra',sub:'Planning & Discipline',icon:'clock',pages:[['today','day','Plan My Day'],['today','habits','Habits'],['today','routine','Routines'],['today','brain','Brain Dump']]},
  {g:'arogya',label:'Vita',sub:'Health & Wellbeing',icon:'leaf',pages:[['arogya','ritu','Ritu'],['arogya','laya','Laya'],['arogya','workouts','Workouts'],['arogya','meals','Meals']]},
  {g:'journal',label:'Sthira',sub:'Personal Growth',icon:'lamp',pages:[['journal','sankalp','Vows'],['journal','journal','Reflections'],['journal','keepsakes','Keepsakes']]},
  {g:'business',label:'Artha',sub:'Business & Wealth',icon:'coin',pages:[['business','business','Business'],['business','clients','Clients'],['business','projects','Projects'],['business','money','Money']]},
@@ -10322,9 +10382,9 @@ const SK=(()=>{
  const groups=[['core','Core'],['chakra','Chakra'],['vita','Vita'],['sthira','Sthira'],['artha','Artha'],['vidya','Vidya']];
  function hidden(){return (state.uiPrefs?.skHidden||[]).filter(k=>groups.some(([id])=>id===k))}
  function groupBody(k){
-  if(k==='core')return sectionBody('overview')+sectionBody('resets');
-  if(k==='chakra')return sectionBody('planner')+sectionBody('habits');
-  if(k==='vita')return sectionBody('vita')+`<section class="hb-card"><div class="hb-ch"><h3>Laya · History & predictions</h3></div>${renderLaya(true)}</section>`;
+  if(k==='core')return havenResetHistory();
+  if(k==='chakra')return HB.history()+RT.history();
+  if(k==='vita')return havenVitaHistory()+sectionBody('vita');
   if(k==='artha')return sectionBody('projects');
   if(k==='sthira')return `<section class="hb-card"><div class="hb-ch"><h3>Reflections & vows</h3></div><div class="hb-kpis"><div class="hb-kpi"><b>${Object.keys(state.journal||{}).length}</b><small>Journal records</small></div><div class="hb-kpi"><b>${Object.values(state.sankalp?.done||{}).filter(Boolean).length}</b><small>Vow check-ins</small></div></div></section>`;
   return `<section class="hb-card"><div class="hb-ch"><h3>Career & learning</h3></div><div class="hb-kpis"><div class="hb-kpi"><b>${(state.learningSkills||[]).length}</b><small>Learning skills</small></div><div class="hb-kpi"><b>${(state.reading||[]).length}</b><small>Reading records</small></div></div></section>`;
@@ -10338,11 +10398,11 @@ const SK=(()=>{
  function toggle(k){if(!groups.some(([id])=>id===k))return;const off=new Set(hidden());off.has(k)?off.delete(k):off.add(k);(state.uiPrefs??={}).skHidden=[...off];saveQuiet();render()}
  function showAll(){(state.uiPrefs??={}).skHidden=[];saveQuiet();render()}
  function exportJSON(){
-  const data=JSON.stringify({exported:new Date().toISOString(),sankshepa:state.sankshepa||{},laya:state.wellbeing?.laya||{}},null,2)
+  const data=JSON.stringify(havenHistoryExport(),null,2)
   try{if(window.claude?.use){const dl=claude.use('downloads');if(dl?.save)return dl.save({filename:'sankshepa.json',content:data,mimeType:'application/json'})}}catch{}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='sankshepa.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
- return {page,tab:toggle,showAll,exportJSON}
+ return {page,tab:toggle,showAll,exportJSON,chakraHistory:()=>sectionBody("planner")}
 })();
 
 /* ============================= WORKOUTS & MEALS (weekly plan + last 2 weeks) ============================= */
@@ -10381,7 +10441,7 @@ const VW=(()=>{
   const freq={};for(const x of days)for(const [k] of SLOTS){const v=(m.log[x][k]||'').trim().toLowerCase();if(v)freq[v]=(freq[v]||0)+1}
   const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,5)
   const di=new Date(d+'T12:00:00').getDay(),pi=(di+6)%7
-  return `<div class="hb vw"><section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Vita</span><h2>Meals</h2><p class="hb-note">Plan your week and note what you ate. No calorie counting.</p></div></div></section>
+  return `<div class="hb vw"><section class="hb-dash hb-glass haven-meals-head"><div class="hb-dhead"><div><span class="hb-kicker">Vita</span><h2>Meals</h2><p class="hb-note">Plan your week and note what you ate. No calorie counting.</p></div></div></section>
   <section class="hb-card">${weekHead(ws,'m')}<div class="vw-mscroll">${grid}</div></section>
   <div class="hb-two"><section class="hb-card"><div class="hb-ch"><h3>${niceDate(d,{weekday:'long',day:'numeric',month:'short'})}</h3>${plan[pi]?`<button type="button" class="hb-btn sm" onclick="VW.usePlan('${d}')">Use planned meals</button>`:''}</div>
    ${d>t?'<p class="hb-note">You can log meals for today or earlier.</p>':SLOTS.map(([k,l])=>`<label class="vw-mlog">${l}<input value="${esc(log[k]||'')}" maxlength="120" placeholder="${esc(plan[pi]?.[k]||'')}" onchange="VW.mealLog('${d}','${k}',this.value)"></label>`).join('')}
@@ -10463,7 +10523,7 @@ const NT=(()=>{
  }
  const captures=()=> (state.brainDump||[]).filter(x=>x?.text&&!pages().some(p=>p.captureId===x.id))
  function captureList(){return captures().map(x=>`<div class="nt-capture-row"><span>${esc(x.text)}</span><button type="button" class="hb-btn" onclick="NT.fromCapture('${key(x.id)}')">Make note</button></div>`).join('')||'<p class="nt-empty-msg">No uncopied thoughts yet.</p>'}
- function header(){return `<header class="nt-heading"><details class="nt-mobile-menu"><summary aria-label="Open navigation menu">☰</summary><nav aria-label="Haven pages">${SOHAM_GROUPS.map(g=>`<strong>${esc(g.label)}</strong>${g.pages.map(([n,k,l])=>`<button type="button" onclick="openRoute('${n}','${k}')">${esc(l)}</button>`).join('')}`).join('')}</nav></details><div><h2>Notes</h2><p>Lists, ideas and anything you want to keep.</p></div></header>`}
+ function header(){return `<header class="nt-heading"><div><h2>Notes</h2><p>Lists, ideas and anything you want to keep.</p></div></header>`}
  function editor(p){
   if(!p)return '<section class="nt-main hb-card nt-empty"><p>Select a note or start a new one.</p><button type="button" class="hb-primary" onclick="NT.add()">+ New note</button></section>'
   const id=key(p.id), par=find(parent(p)), ch=kids(p.id)
@@ -10638,7 +10698,7 @@ function business(){
  ${sec('pipeline','Deals & sales pipeline',renderPipeline(),true,`<span class="pmd-count">${open.length}</span>`)}
  ${sec('leads','Leads',leads.length?`<div class="ar-tw"><table class="hb-table"><thead><tr><th>Lead</th><th>Value</th><th>Stage</th><th>Client</th><th></th></tr></thead><tbody>${leadRows}</tbody></table></div>`:'<p class="hb-note">Add leads in the pipeline above. Convert a lead to create its client record.</p>',false,`<span class="pmd-count">${leads.length}</span>`)}
  ${sec('reach','Reach & outreach',renderMarketing())}
- ${sec('studio','Studio',renderPomodoroCompact()+renderBrainDump())}
+ ${sec('studio','Studio',renderBrainDump())}
  ${sec('roadmap','Roadmap',renderPlan())}
  ${sec('strategy','Strategy & goals',`<div class="ar-strat">${field('vision','Vision','Where is the business going?')}${field('offer','Offer','What you sell and to whom')}${field('clients','Ideal clients','Who you serve best')}${field('pricing','Pricing','How you price')}${field('channels','Channels','Where clients find you')}${field('focus','This quarter’s focus','Top 1–3 priorities')}</div>`+renderGoals())}`
 }
@@ -10945,8 +11005,8 @@ return api
    performs that one action). It never clears or resets app data. */
 const RR=(()=>{
 const esc=escapeHtml,$=id=>document.getElementById(id)
-const TYPES=[['weekly','Weekly','Review the week, clear the decks, set up the next one.'],['monthly','Monthly','Look at the month’s patterns, money and goals.'],['quarterly','Quarterly','Step back: strategy, projects and direction.'],['yearly','Yearly','Year in review and intentions for the next.']]
-const LINKS=[['','No link'],['today:day','Plan My Day'],['today:routine','Habits & Routines'],['today:brain','Brain Dump'],['arogya:ritu','Ritu'],['arogya:laya','Laya'],['arogya:workouts','Workouts'],['arogya:meals','Meals'],['journal:sankalp','Vows'],['journal:journal','Reflections'],['journal:keepsakes','Keepsakes'],['business:business','Business'],['business:clients','Clients'],['business:projects','Projects'],['business:money','Money'],['learning:career','Career'],['learning:learn','Learning'],['learning:notes','Notes'],['sankshepa:sankshepa','Sankshepa']]
+const TYPES=[['weekly','Weekly','Review the week, clear the decks, set up the next one.'],['monthly','Monthly','Look at the month’s patterns, money and goals.']]
+const LINKS=[['','No link'],['today:day','Plan My Day'],['today:habits','Habits'],['today:routine','Routines'],['today:brain','Brain Dump'],['arogya:ritu','Ritu'],['arogya:laya','Laya'],['arogya:workouts','Workouts'],['arogya:meals','Meals'],['journal:sankalp','Vows'],['journal:journal','Reflections'],['journal:keepsakes','Keepsakes'],['business:business','Business'],['business:clients','Clients'],['business:projects','Projects'],['business:money','Money'],['learning:career','Career'],['learning:learn','Learning'],['learning:notes','Notes'],['sankshepa:sankshepa','Sankshepa']]
 const DEF={
  weekly:[['Clear the Brain Dump inbox','today:brain'],['Look back at last week’s calendar','today:day'],['Check habits and routines','today:routine'],['Log workouts and meals you missed','arogya:workouts'],['Energy and mood check-in','arogya:laya'],['Review invoices and expenses','business:money'],['Follow up with clients','business:clients'],['Update project tasks','business:projects'],['Tidy notes','learning:notes'],['Write a weekly reflection','journal:journal'],['Plan next week’s priorities','today:day']],
  monthly:[['Review monthly habit consistency','today:routine'],['Income vs expenses this month','business:money'],['Project budgets and deadlines','business:projects'],['Update business goals','business:business'],['Check in on your vows','journal:sankalp'],['Cycle and energy patterns','arogya:ritu'],['Learning progress','learning:learn'],['Career applications and leads','learning:career'],['Set next month’s focus','']],
@@ -11058,7 +11118,7 @@ function page(){
  if(ui.view&&r.sessions[ui.view])return wrap(viewSession(r.sessions[ui.view]))
  if(ui.run)return wrap(guided())
  const type=ui.type,p=period(type,ui.offset),s=sess(type,p)
- const cards=TYPES.map(([k,l,d])=>{const st=dueState(k),last=Object.values(r.sessions).filter(x=>x.type===k&&x.status==='done').sort((a,b)=>(b.completedAt||'').localeCompare(a.completedAt||''))[0]
+ const cards=TYPES.slice(0,2).map(([k,l,d])=>{const st=dueState(k),last=Object.values(r.sessions).filter(x=>x.type===k&&x.status==='done').sort((a,b)=>(b.completedAt||'').localeCompare(a.completedAt||''))[0]
   return `<button type="button" class="rr-type${k===type?' on':''} st-${st.k}" onclick="RR.type('${k}'${st.off?','+st.off:''})" aria-pressed="${k===type}"><span class="rr-tl"><b>${l} reset</b><em>${st.l}</em></span><small>${d}</small><small>${last?'Last done '+short(last.completedAt.slice(0,10)):'Not done yet'} · streak ${streak(k)}</small></button>`}).join('')
  const tmpl=r.templates[type],checks=s?.checks||{},done=tmpl.filter(i=>checks[i.id]).length
  const sm=summary(p.start,p.end)
@@ -11097,10 +11157,10 @@ function guided(){
 function history(){
  const r=root(),all=Object.values(r.sessions).filter(s=>s.status==='done').sort((a,b)=>(b.completedAt||'').localeCompare(a.completedAt||''))
  const list=all.filter(s=>ui.histType==='all'||s.type===ui.histType)
- const stat=TYPES.map(([k,l])=>{const xs=all.filter(s=>s.type===k),onTime=xs.filter(s=>s.completedAt.slice(0,10)<=shift(s.end,7)).length,ck=xs.map(s=>s.checkRate).filter(x=>x!=null);return {k,l,n:xs.length,onTime:xs.length?onTime/xs.length:null,ck:ck.length?ck.reduce((a,b)=>a+b,0)/ck.length:null,streak:streak(k)}})
+ const stat=TYPES.slice(0,2).map(([k,l])=>{const xs=all.filter(s=>s.type===k),onTime=xs.filter(s=>s.completedAt.slice(0,10)<=shift(s.end,7)).length,ck=xs.map(s=>s.checkRate).filter(x=>x!=null);return {k,l,n:xs.length,onTime:xs.length?onTime/xs.length:null,ck:ck.length?ck.reduce((a,b)=>a+b,0)/ck.length:null,streak:streak(k)}})
  const wk=all.filter(s=>s.type==='weekly').slice(0,10).reverse(),W=Math.max(300,wk.length*48)
  const line=(f,c)=>wk.map((s,i)=>{const v=f(s);return v==null?null:`${20+i*(W-40)/Math.max(1,wk.length-1)},${100-v*86}`}).filter(Boolean).join(' ')
- return `<section class="hb-card"><div class="hb-ch"><h3>Reset history & analytics</h3><select aria-label="Show" onchange="RR.hist(this.value)"><option value="all">All resets</option>${TYPES.map(([k,l])=>`<option value="${k}" ${ui.histType===k?'selected':''}>${l}</option>`).join('')}</select></div>
+ return `<section class="hb-card"><div class="hb-ch"><h3>Reset history & analytics</h3><select aria-label="Show" onchange="RR.hist(this.value)"><option value="all">All resets</option>${TYPES.slice(0,2).map(([k,l])=>`<option value="${k}" ${ui.histType===k?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="hb-kpis">${stat.map(s=>`<div class="hb-kpi"><b>${s.n}</b><small>${s.l} · streak ${s.streak} · on time ${pct(s.onTime)} · checklist ${pct(s.ck)}</small></div>`).join('')}</div>
  ${wk.length>1?`<h4 class="hb-gh">Weekly resets · plan and habit completion</h4><svg class="sk-line" viewBox="0 0 ${W} 120" role="img" aria-label="Plan completion and habit consistency at each weekly reset">${[0,.5,1].map(v=>`<line x1="14" x2="${W-14}" y1="${100-v*86}" y2="${100-v*86}" class="pmd-gl"/>`).join('')}<polyline fill="none" stroke="#8fd3b6" stroke-width="2" points="${line(s=>s.summary?.chakra?.rate)}"/><polyline fill="none" stroke="#b9a6e6" stroke-width="2" points="${line(s=>s.summary?.chakra?.hab)}"/>${wk.map((s,i)=>`<text x="${20+i*(W-40)/Math.max(1,wk.length-1)}" y="116" text-anchor="middle" class="pmd-gt">${short(s.start)}</text>`).join('')}</svg><p class="hb-note"><span style="color:#8fd3b6">— Plan My Day</span> · <span style="color:#b9a6e6">— Habits</span></p>`:''}
  <div class="rr-hist">${list.map(s=>`<button type="button" class="rr-hi" onclick="RR.view('${s.id}')"><span><b>${esc(s.label)}</b><small>${TYPES.find(t=>t[0]===s.type)[1]} · completed ${short(s.completedAt.slice(0,10))}</small></span><small>${pct(s.checkRate)} checklist · ${Object.values(s.answers||{}).filter(x=>(x||'').trim()).length} reflections</small></button>`).join('')||'<p class="hb-note">Completed resets will appear here.</p>'}</div></section>`
@@ -11159,7 +11219,7 @@ return {page,coreTabs,summary,
  edit(type,what){editDlg(type,what)},
  goto(route){const [n,k]=route.split(':');openRoute(n,k)},
  reminders(){const out=[],d=today();for(const [k,l] of TYPES){const st=dueState(k);if(st.k==='due'&&(k!=='weekly'||[0,5,6].includes(new Date(d+'T12:00').getDay())))out.push({id:'reset:'+k+':'+period(k,st.off||0).key,title:l+' reset is due',detail:'Reset Rituals · '+period(k,st.off||0).label,action:'Open',reset:k,off:st.off||0})}return out},
- openFromReminder(k,off){ui.type=k;ui.offset=off;ui.run=null;ui.view=null;openRoute('reset','reset')}}
+ openFromReminder(k,off){if(!['weekly','monthly'].includes(k))return;ui.type=k;ui.offset=off;ui.run=null;ui.view=null;openRoute('reset','reset')}}
 })();
 
 const NESTS = [
@@ -11389,7 +11449,7 @@ if(!Array.isArray(list))return null;
 return list.find(b=>b.plannerRole==='wake')||list.find(b=>b.id==='t1')||list.find(b=>/\b(?:wake(?:[\s-]*up)?|waking|rise\s*(?:&|and)\s*shine)\b/i.test(String(b.title||'')))||null;
 }
 
-function isWakeMilestone(block){return !!block&&(block.plannerRole==='wake'||block.id==='t1');}
+function isWakeMilestone(block){return !!block&&(block.plannerRole==='wake'||block.id==='t1'||/^wake(?: up)?$/i.test(block.title||''));}
 
 function plannerNow(){const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:PLANNER_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));return {iso:parts.year+'-'+parts.month+'-'+parts.day,time:parts.hour+':'+parts.minute};}
 
@@ -11417,7 +11477,7 @@ openSheetId=null;sheetDraft=null;save();toast('Wake-up target saved for this day
 
 function scheduleSleepType(block){
  if(isWakeMilestone(block))return 'wake'
- if(block?.id==='t24'||/^(bedtime( window)?|sleep|night sanctuary)$/i.test((block?.title||'').trim()))return 'bed'
+ if(block?.plannerRole==='bed'||block?.id==='t24'||/^(bedtime( window)?|sleep|night sanctuary)$/i.test((block?.title||'').trim()))return 'bed'
  return null
 }
 function scheduleSleepRecord(iso){return state.scheduleSleep?.[iso]||{}}
@@ -11463,7 +11523,7 @@ function saveScheduleSleep(type){
  state.scheduleSleep??={}
  state.scheduleSleep[iso]={...scheduleSleepRecord(iso),[type]:input.value}
  const block=getDayBlocks(selectedDay).find(item=>item.id===openSheetId&&scheduleSleepType(item)===type)
- if(block){block.done=true;block.skipped=false;clearSkipOwnership(block)}
+ if(block){block.done=true;block.actualStart=input.value;block.actualEnd=input.value;block.actualMinutes=0;block.skipped=false;clearSkipOwnership(block)}
  openSheetId=null;sheetDraft=null
  save()
  toast(type==='wake'?'Actual wake-up time logged':'Actual bedtime logged')
@@ -11577,19 +11637,27 @@ function scheduleMinute(time,n=selectedDay){
  return m<boundary?m+1440:m
 }
 function startLateToday(){
-const list = getDayBlocks(selectedDay);
-const current = list[0]?.time || "08:00";
-const entered = prompt("What time are you starting today? The timetable will shift later from your wake-up time.", current);
-if(entered===null) return;
-if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(entered)){ alert("Enter a valid time in 24-hour format, e.g. 09:30."); return; }
-const delta = planMinute(entered)-planMinute(current);
-if(delta===0) return;
-// A skipped block isn't actually happening today, so shifting "the rest of today's schedule
-// later" shouldn't drag its time along with it — only the blocks still in play move.
-list.forEach(b=>{ if(!b.skipped) b.time = toHHMM(planMinute(b.time)+delta); });
-save();
-toast("Timetable shifted by "+Math.abs(delta)+" min "+(delta>0?"later":"earlier")+" ✓");
-render();
+ const d=dateForDay(selectedDay),list=getDayBlocks(selectedDay),wake=findWakeBlock(list);
+ if(d>plannerNow().iso)return toast('Choose today or a past date.');
+ if(!wake||!wake.time)return toast('Add a wake-up activity first.');
+ if(wake.done||wake.actualStart)return toast('Wake-up is already logged. Edit its actual time instead.');
+ document.getElementById('havenLateDlg')?.remove();
+ const dlg=document.createElement('dialog');dlg.id='havenLateDlg';dlg.className='pmd-dlg';
+ dlg.innerHTML=`<div class="pmd-dhd"><h3>Late-ish</h3><button class="pmd-ibtn" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><form class="pmd-dbody" onsubmit="event.preventDefault();havenApplyLateWake(this)"><label>Actual wake-up time<input name="wake" type="time" required value="${escapeHtml(scheduleSleepRecord(d).wake||wake.time)}"></label><p class="hb-note">Shift the remaining timetable by the wake-up difference. Completed, logged and locked activities stay where they are.</p><button class="btn" type="submit">Adjust timetable</button></form>`;
+ dlg.addEventListener('close',()=>dlg.remove());document.body.append(dlg);dlg.showModal()
+}
+function havenApplyLateWake(form){
+ const d=dateForDay(selectedDay),list=getDayBlocks(selectedDay),wake=findWakeBlock(list),entered=form.elements.wake.value;
+ if(!wake||!entered)return;
+ const delta=toMin(entered)-toMin(wake.time);
+ if(list.some(b=>!b.done&&!b.skipped&&!b.routineOmitted&&!b.actualStart&&!b.actualEnd&&!b.locked&&b.time&&(planMinute(b.time)+delta<0||planMinute(b.time)+delta>=2880)))return toast('This shift goes outside the timetable.');
+ snapshotForUndo('Late-ish wake adjustment');
+ const updates=list.map(b=>b.done||b.skipped||b.routineOmitted||b.actualStart||b.actualEnd||(b.locked&&b!==wake)||!b.time?b:{...b,time:toHHMM(planMinute(b.time)+delta)});
+ const revisedWake=updates.find(b=>b.id===wake.id);if(revisedWake){revisedWake.actualStart=entered;revisedWake.actualEnd=entered;revisedWake.done=true;}
+ (state.scheduleSleep??={})[d]={...scheduleSleepRecord(d),wake:entered};
+ setDayBlocks(selectedDay,updates);
+ const a=(state.routineWakeAdjustments??={});(a[d]??=[]).push({plannedWake:wake.time,actualWake:entered,shiftMinutes:delta,previousSchedule:list.map(b=>({id:b.id,title:b.title,time:b.time,duration:b.dur})),at:new Date().toISOString()});
+ form.closest('dialog').close();save();toast('Wake-up logged · timetable adjusted')
 }
 
 /* Reset a day's Schedule back to the default template — but stay in sync with whatever's
@@ -11642,14 +11710,6 @@ const merged=blockBeads.concat(parallelBeads).sort((a,b)=>a.t-b.t).map(r=>r.html
 return `<div class="activity-strip-shell activity-strip-all"><button class="strip-arrow" aria-label="Scroll earlier activities" onclick="scrollActivityStrip(this,-1)">‹</button><div class="strip-scroll" tabindex="0" role="region" aria-label="All daily activities" onkeydown="if(event.target===this&&(event.key==='ArrowLeft'||event.key==='ArrowRight')){event.preventDefault();this.scrollBy({left:event.key==='ArrowLeft'?-180:180,behavior:'auto'});}">${merged}</div><button class="strip-arrow" aria-label="Scroll later activities" onclick="scrollActivityStrip(this,1)">›</button></div>`;
 }
 
-function renderCheckinDropdown(){
-const c=getCheckin(selectedDay);
-return `<div class="card checkin-card" style="margin:12px 0;padding:16px 16px 15px">
-<div class="checkin-head"><h3 style="margin:0">${uiIcon("mind")} Manas · Inner Balance</h3></div>
-
-<label class="small" style="display:block;margin-top:12px;font-weight:700;font-size:11.5px">✍️ A line for today</label>
-<textarea class="checkin-note" placeholder="What actually happened today?" oninput="updateCheckinNoteDraft(this.value)" onblur="saveNote(this.value)">${escapeHtml(c.note||"")}</textarea></div>`;
-}
 let adhocOpen = false;
 function renderAdhocCollapsible(iso){
 const tasks = adhocForDay(iso);
@@ -12937,112 +12997,6 @@ function getCheckin(n){
 state.checkins = state.checkins || {};
 return state.checkins[dayKey(n)] = state.checkins[dayKey(n)] || {};
 }
-const MULTI_CHECKIN_FIELDS=new Set(['mood','mindbody','stress']);
-function checkinValues(field,n=selectedDay){const v=getCheckin(n)[field];return Array.isArray(v)?v.filter(Boolean):v?[v]:[];}
-function hasCheckinValue(c,field,val){return Array.isArray(c[field])?c[field].includes(val):c[field]===val;}
-function setCheckin(field,val){
-const c=getCheckin(selectedDay);
-if(MULTI_CHECKIN_FIELDS.has(field)){
-const values=checkinValues(field);
-c[field]=values.includes(val)?values.filter(x=>x!==val):values.concat(val);
-}else c[field]=c[field]===val?'':val;
-save();
-}
-const CHECKIN_SLIDER_OPTS = {
-energy:["Very low","Low","Moderate","Good","High"],
-mood:["Anxious","Worried","Overwhelmed","Lonely","Sad","Low","Tired","Hasty","Neutral","Calm","Good","Hopeful","Great"],
-gut:["Uncomfortable","Bloated","Okay","Good","Great"]
-};
-const CHECKIN_SLIDER_EMOJI = {
-energy:["😴","🥱","😐","🙂","⚡"],
-mood:["😰","😟","😵‍💫","🥺","😢","😔","😴","💨","😐","😌","🙂","🌤️","😄"],
-gut:["😖","🎈","😐","🙂","✨"]
-};
-const CHECKIN_FIELD_COLOR = {energy:"#c9ae77", mood:"#3d4a8a", gut:"#956078"};
-function setCheckinSlider(field, val){
-const c = getCheckin(selectedDay);
-c[field] = val;
-save();
-}
-function ciSliderPreview(field, v){
-v = +v;
-const opts = CHECKIN_SLIDER_OPTS[field];
-const pct = v/(opts.length-1)*100;
-const emojiEl = document.getElementById("ciEmoji_"+field);
-const labelEl = document.getElementById("ciLabel_"+field);
-const rangeEl = document.getElementById("ciRange_"+field);
-if(emojiEl) emojiEl.textContent = CHECKIN_SLIDER_EMOJI[field][v];
-if(labelEl) labelEl.textContent = opts[v];
-if(rangeEl) rangeEl.style.background = `linear-gradient(to right, var(--fc) ${pct}%, var(--line) ${pct}%)`;
-}
-function checkinSlider(field, icon, label){
-const c = getCheckin(selectedDay);
-const opts = CHECKIN_SLIDER_OPTS[field];
-let idx = opts.indexOf(c[field]);
-if(idx<0) idx = 2;
-const col = CHECKIN_FIELD_COLOR[field]||"var(--accent)";
-const pct = idx/(opts.length-1)*100;
-return `<div class="checkin-field slider-field" style="--fc:${col}">
-<div class="ci-row-top">
-<span class="lbl">${icon} ${label}</span>
-<span class="ci-slider-label" id="ciLabel_${field}">${opts[idx]}</span>
-</div>
-<div class="ci-slider-row">
-<span class="ci-slider-emoji" id="ciEmoji_${field}">${CHECKIN_SLIDER_EMOJI[field][idx]}</span>
-<input type="range" min="0" max="${opts.length-1}" step="1" value="${idx}" class="ci-slider" id="ciRange_${field}"
-style="background:linear-gradient(to right, var(--fc) ${pct}%, var(--line) ${pct}%)"
-oninput="ciSliderPreview('${field}', this.value)"
-onchange="setCheckinSlider('${field}', CHECKIN_SLIDER_OPTS['${field}'][this.value])">
-</div>
-</div>`;
-}
-const CHECKIN_CHIP_OPTIONS = {
-energy: [["full","🔋","Full battery"],["good","✨","Pretty good"],["moderate","😐","Moderate"],["low","😴","Running low"],["drained","💤","Completely drained"]],
-mood: [["happy","☀️","Happy & light"],["energized","⚡","Energized & motivated"],["calm","🌿","Calm & content"],["okay","😐","Just okay"],["sensitive","🥺","A little sensitive"],["pampering","🥺","Need pampering"],["lonely","🤗","Feeling lonely"],["affection","🧸","Need extra affection"],["low","🌧️","Feeling low"],["irritable","😤","Irritable & ready to fight"],["overwhelmed","😵‍💫","Overwhelmed"],["allover","😵","All over the place"],["sleepy","🥱","Sleepy & sluggish"],["alone","🛋️","Want to be alone"],["overthinking","🧠","Overthinking"],["lovey","🥰","Lovey-dovey"],["balanced","🤍","Feeling balanced"],["mixed","🎭","Mixed emotions"]],
-pain: [["none","💃","Zero drama"],["mild","🤏","Tiny twinge"],["achy","😬","A little achy"],["stiff","🦴","Creaky robot"],["ouch","🥵","Ouch zone"],["rough","🔥","Rough day"],["rest","🛌","Need some rest"]],
-gut: [["good","🌿","All good"],["puffy","💧","A bit puffy"],["balloon","🎈","Balloon mode"],["constipated","🚽","Constipated"],["gassy","💨","Gassy"],["bathroom","🏃","Running to the bathroom"],["unsettled","🌀","Unsettled tummy"],["notusual","🚽","Not my usual"]],
-stress: [["zen","🕊️","Zen mode"],["managing","🌿","Managing okay"],["tense","😬","A little tense"],["racing","😵","Mind racing"],["overloaded","🌪️","Overloaded"],["limit","😵","At my limit"]],
-sleep: [["baby","😴","Slept like a baby"],["restful","🌙","Pretty restful"],["soso","😐","So-so sleep"],["waking","🥱","Kept waking up"],["barely","😵","Barely slept"]],
-cravings: [["normal","🥗","Eating normally"],["chocolate","🍫","Chocolate calling"],["salty","🍟","Salty cravings"],["sweet","🍰","Sweet tooth activated"],["hungry","😋","Hungry all day"],["noappetite","😐","No appetite"],["comfort","🍜","Comfort food mood"]],
-skin: [["glowing","✨","Glowing"],["clear","🌸","Clear & happy"],["dry","💧","A little dry"],["oily","🛢️","Extra oily"],["breakouts","🔴","Breakouts"],["sensitive","🥲","Skin feels sensitive"]],
-mindbody: [["good","☀️","Feeling good"],["okay","🌿","Feeling okay"],["irritable","😤","Irritable & ready to fight"],["sensitive","🥺","Feeling sensitive"],["low","🌧️","Feeling low"],["overwhelmed","😵‍💫","Overwhelmed"],["puffy","🎈","Feeling puffy"],["connection","🥰","Want connection"],["affection","🤗","Need affection"],["alone","🛋️","Need alone time"],["comfort","🧸","Need comfort"],["rest","🛌","Need rest"],["peace","🕯️","Need peace & quiet"],["reset","✨","Need a reset"]],
-focus: [["laser","🎯","Laser focused"],["productive","✨","Pretty productive"],["steady","🌿","Taking it steady"],["hardfocus","😶","Hard to focus"],["everywhere","🌀","Mind everywhere"],["nomotivation","😴","No motivation"]],
-overall: [["thriving","✨","Thriving today"],["well","🌷","Doing well"],["asitcomes","🌿","Taking it as it comes"],["off","😵","A little off"],["hardday","🌧️","Having a hard day"],["gentle","🩷","Being gentle with myself"],["hardtosay","🤷","Hard to say"]]
-};
-const CHECKIN_CHIP_COLOR = {energy:"#c9ae77",mood:"#6a5fa0",pain:"#b4662b",gut:"#956078",stress:"#946950",sleep:"#3d4a8a",cravings:"#c17a3a",skin:"#cc906e",mindbody:"#9c4962",focus:"#3a7ab4",overall:"#c9627a"};
-
-// Curved emoji check-ins preserve the original field values and toggle behaviour.
-const CHECKIN_ARC_FIELDS = new Set(['energy','mood','pain','stress','sleep','focus','overall']);
-function checkinArc(field,icon,label){
-const c=getCheckin(selectedDay),opts=CHECKIN_CHIP_OPTIONS[field]||[],multi=MULTI_CHECKIN_FIELDS.has(field);
-const displayIcon=uiIcon(({energy:'movement',mood:'mind',pain:'leaf',gut:'bowl',stress:'mind',sleep:'mountain',cravings:'bowl',skin:'lotus',mindbody:'balance',focus:'target',overall:'lamp'})[field]||'lotus',17);
-return `<div class="checkin-field balance-linear-card" style="--fc:${CHECKIN_CHIP_COLOR[field]||'#9b6e54'}"><div class="balance-linear-head"><span class="lbl">${displayIcon} ${label}</span>${multi?'<span class="balance-multi-hint">Choose any</span>':''}</div><div class="balance-options" role="group" aria-label="${label}">${opts.map(([value,emoji,text])=>`<button type="button" class="balance-option ${hasCheckinValue(c,field,value)?'selected':''}" aria-label="${escapeHtml(label+': '+text)}" aria-pressed="${hasCheckinValue(c,field,value)}" onclick="setCheckin('${field}','${value}')"><span>${emoji}</span><small>${escapeHtml(text)}</small></button>`).join('')}</div></div>`;
-}
-function checkinChips(field,icon,label){return checkinArc(field,icon,label);}
-function renderCheckinFields(){
-const c = getCheckin(selectedDay);
-return `
-<div class="checkin-grid" style="margin-top:10px">
-${checkinChips("mood","💭","Mood")}
-${checkinChips("pain","🦵","Pain / Stiffness")}
-${checkinChips("gut","🎈","Gut / Bloating")}
-${checkinChips("stress","🧠","Stress")}
-${checkinChips("cravings","🍵","Cravings / Appetite")}
-${checkinChips("skin","🌸","Skin")}
-${checkinChips("mindbody","🌸","Mind & Body")}
-${checkinChips("focus","🧠","Focus / Productivity")}
-${checkinChips("overall","🌟","Overall Check-in")}
-</div>
-<label class="small" style="display:block;margin-top:12px;font-weight:700;font-size:11.5px">✍️ A line for today</label>
-<textarea class="checkin-note" placeholder="What actually happened today?" oninput="updateCheckinNoteDraft(this.value)" onblur="saveNote(this.value)">${c.note||""}</textarea>`;
-}
-// The old handler was `oninput="c.note=this.value"` — `c` only existed inside this function's own
-// closure at render time, so every keystroke threw "c is not defined" instead of actually saving
-// the text anywhere; a stray re-render while typing (e.g. a chip tapped elsewhere) would silently
-// drop whatever hadn't been blurred yet. This writes straight into state on every keystroke instead.
-function updateCheckinNoteDraft(v){ getCheckin(selectedDay).note = v; }
-function saveNote(v){ getCheckin(selectedDay).note = v; saveQuiet(); }
-
 /* ---- brain dump ---- */
 const BD_TYPES = [["career","💼 Career"],["family","👪 Family"],["call","📞 Call"],["email","📧 Correspond"],["todo","✅ Action"],["learn","📚 Study"],["lookup","🔍 Explore"]];
 const BD_PRIORITIES = [["red","🔴 Do Now","Needs attention first"],["yellow","🟡 Handle Soon","Being worked on or awaiting action"],["green","🟢 Schedule","Plan a time for this"],["grey","⚪ Defer","Not a priority right now"]];
@@ -13167,7 +13121,7 @@ return (it.calendarDate || (Number.isFinite(Number(it.day)) ? dateForDay(Number(
 });
 const previousPendingItems = scope==="today" ? (state.brainDump||[]).filter(it=>(it.scope||"business")==="today" && !it.done && (it.calendarDate || (Number.isFinite(Number(it.day)) ? dateForDay(Number(it.day)) : "")) < selectedISO) : [];
 const items = bdFilter==="All" ? all : all.filter(it=>it.priority===bdFilter);
-return `<div class="card">
+return `<div class="card haven-braindump">
 <div class="row bdHead" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">🧠 ${scope==="today"?"Brain dump":"Business Scratchpad"}</h3>${scope==="today"?`<button class="btn secondary small bdTomorrow" onclick="Pr.pullTomorrow()">Plan all for tomorrow</button>`:''}</div>
 
 ${scope==="today" && previousPendingItems.length ? `<div class="card" style="margin-top:10px;padding:10px 12px;background:#121C2B">
@@ -13263,15 +13217,6 @@ function renderArogya(){
  if(sectionIndex.arogya===1)return sectionNav()+renderLaya()
  return sectionNav()+renderRitu()
 }
-function renderDailyVitaPage(){
-
-return `${renderTipCard("💆","Wellness tip",(WEEKDAY_MANTRA[weekdayForDay(selectedDay)]||WEEKDAY_MANTRA.Monday).tip)}
-<h3>${uiIcon("leaf")} Daily</h3>
-${renderWeight()}
-${renderVitaDaily()}`;
-}
-
-
 const COFFEE_TYPES = {
 filter:{n:"Filter coffee", d:"South Indian: ½ milk, ½ decoction", caf:100},
 bp:{n:"BP cappuccino", d:"barista, regular, full cream", caf:130},
@@ -13326,32 +13271,6 @@ return `<div class="card card-compact">
 </div>`;
 }
 
-const dailyIntakeFields=[['kcal','Calories','kcal'],['sugar','Sugar','g'],['carbs','Carbs','g'],['protein','Protein','g']]
-function recordIntake(input){
- if(!input.validity.valid){input.reportValidity();return}
- const key=dayKey(selectedDay),field=input.name
- if(!dailyIntakeFields.some(x=>x[0]===field))return
- state.intake??={};const row=state.intake[key]??={}
- if(input.value==='')delete row[field];else row[field]=input.valueAsNumber
- if(!Object.keys(row).length)delete state.intake[key]
- saveQuiet()
- document.getElementById('intakeStatus').textContent='Saved'
- document.getElementById('intakeRecords').innerHTML=intakeHistory()
-}
-function intakeHistory(){
- const rows=Object.entries(state.intake||{}).filter(([k,v])=>/^d\d+$/.test(k)&&v&&Object.keys(v).length).sort(([a],[b])=>+b.slice(1)-(+a.slice(1)))
- if(!rows.length)return '<p class="small">No daily totals recorded yet.</p>'
- return rows.map(([k,v])=>{const n=+k.slice(1);return `<button type="button" class="intakeDay" onclick="choosePlannerDate('${dateForDay(n)}')"><strong>${niceDate(dateForDay(n),{day:'numeric',month:'short',year:'numeric'})}</strong><span>${dailyIntakeFields.map(([field,label,unit])=>Number.isFinite(v[field])?label+' '+v[field]+' '+unit:'').filter(Boolean).join(' · ')}</span></button>`}).join('')
-}
-function renderVitaDaily(){
- const row=state.intake?.[dayKey(selectedDay)]||{}
- return `<div class="drinkPair">${renderWaterCard()}${renderCoffeeCard()}</div>
- <section class="card intakeCard"><div class="prline"><h3>Daily intake</h3><span class="small">${niceDate(dateForDay(selectedDay),{weekday:'short',month:'short',day:'numeric'})}</span></div>
- 
- <div class="intakeGrid">${dailyIntakeFields.map(([field,label,unit])=>`<label>${label}<span><input name="${field}" type="number" inputmode="decimal" min="0" step="any" placeholder="—" value="${Number.isFinite(row[field])?row[field]:''}" oninput="recordIntake(this)"><small>${unit}</small></span></label>`).join('')}</div>
- <p class="small" id="intakeStatus" role="status"></p>
- <details><summary>Daily records</summary><div id="intakeRecords">${intakeHistory()}</div></details></section>`
-}
 function validSunday(d){
  return /^\d{4}-\d{2}-\d{2}$/.test(d)&&new Date(d+"T12:00:00").getDay()===0&&d>=trackStartDate()&&d<=todayISO();
 }
@@ -13838,33 +13757,6 @@ const revenue = list.filter(i=>(i.type||"revenue")!=="expense").reduce((s,i)=>s+
 const expense = list.filter(i=>i.type==="expense").reduce((s,i)=>s+i.amount,0);
 return {revenue, expense, net:revenue-expense};
 }
-function renderIncome(){
-const items = state.income||[];
-const all = financeTotals(items,false), month = financeTotals(items,true);
-return `<div class="card" style="margin-bottom:14px">
-<h3>💰 Finances</h3>
-
-<div class="addrow">
-<select id="incType"><option value="revenue">Revenue</option><option value="expense">Expense</option></select>
-<input class="nm" id="incSrc" type="text" placeholder="Source / what for">
-<input class="qty" id="incAmt" type="number" placeholder="Amount">
-<button class="btn" onclick="addIncome()">Add</button>
-</div>
-<div class="income-stats">
-<div class="wstat"><b>${month.net.toFixed(0)}</b><span>net this month</span></div>
-<div class="wstat"><b>${month.revenue.toFixed(0)}</b><span>revenue this mo.</span></div>
-<div class="wstat"><b>${month.expense.toFixed(0)}</b><span>expenses this mo.</span></div>
-<div class="wstat"><b>${all.net.toFixed(0)}</b><span>net all time</span></div>
-</div>
-</div>
-${items.length? items.map(i=>`
-<div class="income-item">
-<div style="flex:1"><span class="iname">${escapeHtml(i.source)}</span><br><span class="idate">${niceDate(i.date,{day:"numeric",month:"short"})}</span></div>
-<span class="iamt" style="color:${i.type==="expense"?"#b23b3b":""}">${i.type==="expense"?"−":"+"}${i.amount}</span>
-<button onclick="deleteIncome('${i.id}')" style="background:none;border:0;color:var(--muted);cursor:pointer">✕</button>
-</div>`).join("") : `<p class="small">Nothing logged yet.</p>`}`;
-}
-
 /* ---- generic ledger: backs Operations/Team and Marketing with one shared renderer ---- */
 function ledgerAdd(key, fields, statusDefault){
 state[key] = state[key] || [];
@@ -14365,119 +14257,6 @@ return `<div class="card" style="margin-bottom:10px">
 }).join("") : `<p class="small">No goals set yet.</p>`}`;
 }
 
-/* ---- pomodoro ---- */
-// The timer used to be a plain in-memory decrement-by-1-per-tick: it reset on every page refresh,
-// and browsers throttle setInterval in background tabs, so time spent away was simply lost
-// instead of counted. It's now anchored to a real wall-clock end time (pomo.endAt), persisted to
-// localStorage every tick, and restored on load by comparing against Date.now() — so a refresh,
-// or minutes spent in a backgrounded tab, both produce the correct remaining time. A session is
-// also tagged with the day it was STARTED on (pomo.startDay), not whatever day happens to be
-// selected when it finishes, so navigating away mid-session doesn't mis-credit the session.
-const POMO_LS_KEY = "sohamPomo_fresh_20261105_"+profileId;
-let pomo = { mode:"focus", secondsLeft:25*60, total:25*60, running:false, timer:null, endAt:null, startDay:null };
-function savePomoState(){
-const next={mode:pomo.mode,total:pomo.total,secondsLeft:pomo.secondsLeft,running:pomo.running,endAt:pomo.endAt,startDay:pomo.startDay};if(JSON.stringify(state.pomoTimer)!==JSON.stringify(next)){state.pomoTimer=next;saveQuiet()}
-}
-function restorePomoState(){
-try{
-clearInterval(pomo.timer);pomo.timer=null;const p=state.pomoTimer;if(!p){Object.assign(pomo,{mode:'focus',secondsLeft:1500,total:1500,running:false,endAt:null,startDay:null});return;}
-pomo.endAt=p.endAt||null;
-pomo.mode = p.mode||"focus"; pomo.total = p.total||25*60; pomo.startDay = p.startDay||null;
-if(p.running && p.endAt){
-pomo.endAt = p.endAt; pomo.running = true;
-pomo.secondsLeft = Math.max(0, Math.round((p.endAt - Date.now())/1000));
-pomo.timer = setInterval(pomoTick, 1000);
-} else {
-pomo.secondsLeft = p.secondsLeft!=null ? p.secondsLeft : pomo.total; pomo.running = false;
-}
-}catch(e){}
-}
-function pomoSessions(n){ state.pomodoro = state.pomodoro || {}; return state.pomodoro[dayKey(n)] = state.pomodoro[dayKey(n)] || {sessions:0}; }
-function pomoTick(){
-if(profileId!==GUEST_ID&&!cloudReady){clearInterval(pomo.timer);pomo.timer=null;return}
-if(pomo.running && pomo.endAt){ pomo.secondsLeft = Math.max(0, Math.round((pomo.endAt - Date.now())/1000)); }
-if(pomo.secondsLeft<=0){
-if(pomo.mode==="focus"){ pomoSessions(pomo.startDay||selectedDay).sessions++; saveQuiet(); pomo.mode="break"; pomo.total=5*60; }
-else { pomo.mode="focus"; pomo.total=25*60; }
-pomo.secondsLeft = pomo.total;
-pomo.endAt = pomo.running ? Date.now()+pomo.total*1000 : null;
-}
-savePomoState();
-renderPomoRing();
-}
-function pomoStart(){
-if(pomo.running) return;
-pomo.running=true;
-pomo.endAt = Date.now() + pomo.secondsLeft*1000;
-if(pomo.mode==="focus" && !pomo.startDay) pomo.startDay = selectedDay; // tag with the day the session actually started on
-pomo.timer=setInterval(pomoTick,1000);
-savePomoState();
-renderPomoRing();
-}
-function pomoPause(){
-if(pomo.endAt) pomo.secondsLeft = Math.max(0, Math.round((pomo.endAt - Date.now())/1000));
-pomo.running=false; pomo.endAt=null; clearInterval(pomo.timer);
-savePomoState();
-renderPomoRing();
-}
-function pomoReset(){ pomo.running=false; clearInterval(pomo.timer); pomo.mode="focus"; pomo.total=25*60; pomo.secondsLeft=25*60; pomo.endAt=null; pomo.startDay=null; savePomoState(); renderPomoRing(); }
-function renderPomoRing(){
-const pct = Math.round((1-pomo.secondsLeft/pomo.total)*100);
-const mm = String(Math.floor(pomo.secondsLeft/60)).padStart(2,"0");
-const ss = String(pomo.secondsLeft%60).padStart(2,"0");
-const el = document.getElementById("pomoRingWrap");
-if(el){
-el.querySelector(".pomo-ring").style.setProperty("--p", pct);
-el.querySelector(".inner b").textContent = mm+":"+ss;
-el.querySelector(".inner span").textContent = pomo.mode;
-}
-const ct = document.getElementById("pomoCompactTime");
-if(ct){ ct.textContent = mm+":"+ss; }
-const cm = document.getElementById("pomoCompactMode");
-if(cm){ cm.textContent = pomo.mode; }
-const startBtn = document.getElementById("pomoStartBtn");
-if(startBtn) startBtn.textContent = pomo.running? "Pause" : (pomo.secondsLeft===pomo.total? "Start" : "Resume");
-}
-function pomoToggle(){ pomo.running? pomoPause() : pomoStart(); }
-function renderPomodoro(){
-const s = pomoSessions(selectedDay);
-const pct = Math.round((1-pomo.secondsLeft/pomo.total)*100);
-const mm = String(Math.floor(pomo.secondsLeft/60)).padStart(2,"0");
-const ss = String(pomo.secondsLeft%60).padStart(2,"0");
-const btnLabel = pomo.running? "Pause" : (pomo.secondsLeft===pomo.total? "Start" : "Resume");
-return `<div class="card">
-<h3>⏳ Focus timer</h3>
-<p class="small">25 minutes of focus, 5 to breathe. ${s.sessions} focus session${s.sessions===1?"":"s"} today.</p>
-<div id="pomoRingWrap">
-<div class="pomo-ring" style="--p:${pct}"><div class="inner"><b>${mm}:${ss}</b><span>${pomo.mode}</span></div></div>
-<div class="pomo-actions">
-<button class="btn" id="pomoStartBtn" onclick="pomoToggle()">${btnLabel}</button>
-<button class="btn secondary" onclick="pomoReset()">Reset</button>
-</div>
-</div>
-</div>`;
-}
-/* compact one-line version — used at the top of the Control panel so focus stays small and out
-of the way rather than taking up a full card. */
-function renderPomodoroCompact(){
-const s = pomoSessions(selectedDay);
-const mm = String(Math.floor(pomo.secondsLeft/60)).padStart(2,"0");
-const ss = String(pomo.secondsLeft%60).padStart(2,"0");
-const btnLabel = pomo.running? "Pause" : (pomo.secondsLeft===pomo.total? "Start" : "Resume");
-return `<div class="card" style="margin-bottom:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-<div style="display:flex;align-items:baseline;gap:8px">
-<b style="font-size:13px">⏳ Focus</b>
-<span style="font-family:'Fraunces',serif;font-size:16px" id="pomoCompactTime">${mm}:${ss}</span>
-<span class="small" id="pomoCompactMode">${pomo.mode}</span>
-<span class="small">· ${s.sessions} session${s.sessions===1?"":"s"} today</span>
-</div>
-<div class="row" style="gap:6px">
-<button class="btn secondary" id="pomoStartBtn" style="padding:5px 12px;font-size:12px" onclick="pomoToggle()">${btnLabel}</button>
-<button class="btn secondary" style="padding:5px 12px;font-size:12px" onclick="pomoReset()">Reset</button>
-</div>
-</div>`;
-}
-
 /* ---- Ledger: leads → clients → projects → invoices → expenses, one page — mirrors the reference
 file's structure exactly. The KPI strip sits above the tabs and is always visible (not its own tab),
 same as the reference. Daily activity (tasks/marketing/goals/focus) lives on the Control panel instead. ---- */
@@ -14576,8 +14355,7 @@ ${items.map(i=>`<tr><td>${escapeHtml(i.name)}</td><td>${niceDate(i.date,{day:"nu
 Today's tasks was dropped (it duplicated Brain dump's own ✅ To do type). Marketing moved into
 the Ledger as its own subtab. The AI plan builder and day-checklist live on their own "Plan" tab. ---- */
 function renderDailyPage(){
-return renderPomodoroCompact()
-+renderGoals()
+return renderGoals()
 +renderBrainDump();
 }
 function careerDone(id){
@@ -14629,7 +14407,7 @@ function renderBusiness(){
  return AR.render()
 }
 
-let journalTab = "sankalp"; // reading | sankalp | journal | checkin | summary
+let journalTab = "sankalp"; // sankalp | journal | keepsakes
 
 /* ---- sankalp (vow tracker) ---- */
 
@@ -14919,7 +14697,6 @@ if(journalTab==="sankalp") body = renderSankalp();
 else if(journalTab==="keepsakes") body = renderReading();
 else if(journalTab==="journal") body = renderJournalEntry();
 
-else if(journalTab==="checkin") body = renderCheckinDropdown();
 else { journalTab="journal"; body = renderJournalEntry(); }
 return `
 <nav class="todaytabs sthiraTabs haven-group-tabs" style="--haven-tabs:3" aria-label="Sthira">
@@ -15010,47 +14787,6 @@ if(!entries.length)return '';
 return `<details class="learning-practice-history"><summary>Past entries (${entries.length})</summary>${entries.map(([d,v])=>`<article class="practice-log-entry"><small>${niceDate(d)}</small><p>${escapeHtml(v)}</p></article>`).join('')}</details>`;
 }
 function deleteLearningSkill(id){const skill=getLearningSkills().find(s=>s.id===id);if(!skill)return;openAppConfirmation('Remove this learning topic?', 'Remove “'+skill.name+'” with its notes and milestones? Undo is available after removal.',()=>{snapshotForUndo('Learning topic removed');state.learningSkills=getLearningSkills().filter(s=>s.id!==id);save();},'Remove topic');}
-function getLearningDraft(){if(!state.learningDraft)state.learningDraft={topic:'',category:'software',level:'Beginner',outcome:'',minutes:30,sessions:14,cadence:'weekdays',startDate:''};return state.learningDraft;}
-let learningImportPreview=null,learningImportError='';
-function setLearningDraft(key,value){const draft=getLearningDraft();if(!(key in draft))return;draft[key]=value;saveQuiet();}
-function learningTemplate(){const learningDraft=getLearningDraft();return {version:1,title:learningDraft.topic.trim()||'My learning topic',category:learningDraft.category,outcome:learningDraft.outcome.trim()||'Describe what I will be able to demonstrate',sessions:[{title:'First practical session',minutes:Number(learningDraft.minutes)||30,tasks:['Complete one specific exercise','Save an example of the result'],deliverable:'An example I can show or explain',resource:''}]};}
-function buildLearningPrompt(){
-const d=getLearningDraft();
-return `Act as my practical learning coach. Create a learning tracker for any software, skill, language or hobby.\nTopic: ${d.topic.trim()||'[I will name the topic]'}\nCategory: ${d.category}\nCurrent level: ${d.level}\nDesired outcome: ${d.outcome.trim()||'Help me identify a useful, demonstrable outcome first.'}\nTime per session: ${d.minutes} minutes\nNumber of sessions: ${d.sessions}\nPractice cadence: ${d.cadence}\nAsk questions before generating the plan if the topic or goal is unclear. For employment skills, distinguish job-relevant practice from certificates and use realistic tasks. For hobbies, keep discovery and enjoyment in the plan. Build progressively from foundations to a small demonstrable project. Include spaced retrieval and occasional practical checkpoints; do not claim that finishing a checklist establishes expertise. Each session needs 1–6 concrete tasks, a deliverable, and a realistic time estimate. Use official or primary learning resources where possible; verify links if browsing is available, otherwise leave resource empty rather than inventing a URL.\nWhen ready, return only one valid JSON object in this exact schema, with ${d.sessions} sessions. No markdown or explanation. Do not include completion flags.\n${JSON.stringify(learningTemplate(),null,2)}`;
-}
-async function copyLearningPrompt(){const prompt=buildLearningPrompt();try{await navigator.clipboard.writeText(prompt);toast('Prompt copied. Paste it into your AI chat.');}catch{showPromptFallback(prompt);}}
-function downloadLearningTemplate(){const blob=new Blob([JSON.stringify(learningTemplate(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='learning-tracker-template.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
-function validateLearningPlan(raw){
-const text=String(raw||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
-if(text.length>1000000)throw new Error('This plan is too large. Use a JSON file smaller than 1 MB.');
-let plan;try{plan=JSON.parse(text);}catch{throw new Error('Use valid JSON from the copied prompt. Nothing has been imported.');}
-const clean=(value,label,max=2000)=>{if(typeof value!=='string'||!value.trim()||value.length>max)throw new Error(label+' must be text between 1 and '+max+' characters.');return value.trim();};
-if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.version!==1)throw new Error('Use the version 1 learning template.');
-const title=clean(plan.title,'Plan title',150),category=['software','hobby','language','other'].includes(plan.category)?plan.category:'other';
-if(!Array.isArray(plan.sessions)||plan.sessions.length<1||plan.sessions.length>180)throw new Error('Include between 1 and 180 sessions.');
-const sessions=plan.sessions.map((session,i)=>{
-if(!session||typeof session!=='object')throw new Error('Session '+(i+1)+' is missing.');
-if(!Array.isArray(session.tasks)||!session.tasks.length||session.tasks.length>20)throw new Error('Session '+(i+1)+' needs 1–20 task texts.');
-const minutes=Number(session.minutes);if(!Number.isFinite(minutes)||minutes<1||minutes>480)throw new Error('Session '+(i+1)+' needs a duration of 1–480 minutes.');
-const resource=String(session.resource||'').trim();if(resource&&!learningResourceURL(resource))throw new Error('Session '+(i+1)+' has an invalid resource URL. Use an https:// link or leave it empty.');
-return {title:clean(session.title,'Session '+(i+1)+' title',200),minutes:Math.round(minutes),tasks:session.tasks.map(t=>clean(t,'Task',1000)),deliverable:session.deliverable?clean(session.deliverable,'Deliverable'): '',resource};
-});
-return {title,category,outcome:plan.outcome?clean(plan.outcome,'Outcome'): '',sessions};
-}
-function previewLearningImport(raw){try{learningImportPreview=validateLearningPlan(raw);learningImportError='';}catch(e){learningImportPreview=null;learningImportError=e.message;}render();return !!learningImportPreview;}
-async function uploadLearningPlan(event){const file=event.target.files?.[0];if(!file)return;if(file.size>1000000){learningImportPreview=null;learningImportError='Use a JSON file smaller than 1 MB.';render();return;}try{previewLearningImport(await file.text());}catch{learningImportPreview=null;learningImportError='The file could not be read. Paste its JSON instead.';render();}}
-function previewLearningPaste(){previewLearningImport(document.getElementById('learningPlanPaste').value);}
-function learningPlanDates(start,count,cadence){const dates=[];let iso=start;while(dates.length<count){const weekday=new Date(iso+'T12:00:00').getDay();if(cadence!=='weekdays'||(weekday!==0&&weekday!==6))dates.push(iso);iso=addDaysISO(iso,1);}return dates;}
-function installLearningPlan(){
-const plan=learningImportPreview;if(!plan)return false;
-const learningDraft=getLearningDraft();
-const start=learningDraft.startDate||dateForDay(selectedDay),cadence=learningDraft.cadence==='weekdays'?'weekdays':'daily';
-if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||Number.isNaN(Date.parse(start+'T12:00:00'))||fmtLocal(new Date(start+'T12:00:00'))!==start||start<trackStartDate()){learningImportError='Choose a valid start date on or after your tracker start date.';render();return false;}
-const dates=learningPlanDates(start,plan.sessions.length,cadence),id='skill_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
-snapshotForUndo('Learning plan imported');
-getLearningSkills().push({id,name:plan.title,kind:plan.category,notes:plan.outcome,resource:'',steps:[],practice:{},practicePlan:'',evidenceNotes:'',blockers:'',nextAction:'',plan:{startDate:start,cadence,sessions:plan.sessions.map((session,i)=>({...session,id:'session_'+i,date:dates[i],tasks:session.tasks.map((text,j)=>({id:'task_'+j,text,done:false})),evidence:''}))}});
-learningImportPreview=null;learningImportError='';save();toast('Learning tracker created. Existing topics are kept.');return true;
-}
 function getLearningSession(skillId,sessionId){return getLearningSkills().find(s=>s.id===skillId)?.plan?.sessions.find(s=>s.id===sessionId);}
 function toggleLearningPlanTask(skillId,sessionId,taskId){const task=getLearningSession(skillId,sessionId)?.tasks.find(t=>t.id===taskId);if(!task)return;task.done=!task.done;save();}
 function setLearningEvidence(skillId,sessionId,value){const session=getLearningSession(skillId,sessionId);if(!session)return;session.evidence=value;saveQuiet();}
@@ -15059,16 +14795,6 @@ const sessions=skill.plan?.sessions;if(!sessions?.length)return '';
 const iso=dateForDay(selectedDay),index=sessions.findIndex(s=>s.date===iso),session=sessions[index],complete=sessions.filter(s=>s.tasks.length&&s.tasks.every(t=>t.done)).length;
 return `<section class="learning-session-plan"><div class="section-title"><h4>My practice plan</h4><small>${complete} / ${sessions.length} sessions completed</small></div>${session?`<div class="learning-session-current"><span class="learning-kind">Session ${index+1} · ${session.minutes} min</span><h4>${escapeHtml(session.title)}</h4>${session.tasks.map(task=>`<label class="learning-plan-task"><input type="checkbox" aria-label="${escapeHtml(task.text)}" ${task.done?'checked':''} onchange="toggleLearningPlanTask('${skill.id}','${session.id}','${task.id}')"><span class="${task.done?'is-kept':''}">${escapeHtml(task.text)}</span></label>`).join('')}${session.deliverable?`<p class="learning-deliverable"><b>Try to demonstrate:</b> ${escapeHtml(session.deliverable)}</p>`:''}${session.resource?`<a class="learning-resource" href="${escapeHtml(session.resource)}" target="_blank" rel="noopener">Session resource ↗</a>`:''}<label class="learning-label">Evidence or what I learned<textarea aria-label="Evidence for ${escapeHtml(session.title)}" placeholder="Describe or link to something you tried" oninput="setLearningEvidence('${skill.id}','${session.id}',this.value)">${escapeHtml(session.evidence||'')}</textarea></label></div>`:'<p class="small">No session scheduled for this date.</p>'}<details class="learning-plan-outline"><summary>All sessions</summary>${sessions.map((s,i)=>`<button class="learning-session-link ${s.date===iso?'chosen':''}" onclick="choosePlannerDate('${s.date}')"><span>${s.tasks.every(t=>t.done)?'✓':String(i+1).padStart(2,'0')}</span><div><b>${escapeHtml(s.title)}</b><small>${niceDate(s.date,{day:'numeric',month:'short'})} · ${s.minutes} min</small></div><i>↗</i></button>`).join('')}</details></section>`;
 }
-let learningBuilderOpen=false;
-function toggleLearningBuilderOpen(){ learningBuilderOpen=!learningBuilderOpen; render(); }
-let learningShelfOpen=true;
-function toggleLearningShelfOpen(){ learningShelfOpen=!learningShelfOpen; render(); }
-function renderLearningAIBuilder(){
-const d=getLearningDraft(),plan=learningImportPreview,start=d.startDate||dateForDay(selectedDay),dates=plan?learningPlanDates(start,plan.sessions.length,d.cadence):[];
-const body = `<div class="learning-brief-grid"><label>What do you want to learn?<input aria-label="AI learning topic" placeholder="Excel, Python, Telugu, painting…" value="${escapeHtml(d.topic)}" oninput="setLearningDraft('topic',this.value)"></label><label>Category<select aria-label="AI learning category" onchange="setLearningDraft('category',this.value)">${[['software','Codex'],['hobby','Interests'],['language','Vine'],['other','New growth']].map(([k,l])=>`<option value="${k}" ${d.category===k?'selected':''}>${l}</option>`).join('')}</select></label><label>Current level<select aria-label="Current learning level" onchange="setLearningDraft('level',this.value)">${['Beginner','Some experience','Confident with basics'].map(l=>`<option ${d.level===l?'selected':''}>${l}</option>`).join('')}</select></label><label>Minutes per session<input type="number" min="5" max="480" aria-label="Minutes per learning session" value="${d.minutes}" onchange="setLearningDraft('minutes',Math.max(5,Math.min(480,Number(this.value)||30)))"></label><label class="learning-outcome">What would you like to be able to do?<input aria-label="Learning outcome" placeholder="Build a report, hold a conversation, finish a painting…" value="${escapeHtml(d.outcome)}" oninput="setLearningDraft('outcome',this.value)"></label><label>Number of sessions<input type="number" min="1" max="180" aria-label="Number of learning sessions" value="${d.sessions}" onchange="setLearningDraft('sessions',Math.max(1,Math.min(180,Math.round(Number(this.value)||14))))"></label><label>Practise on<select aria-label="Learning cadence" onchange="setLearningDraft('cadence',this.value)"><option value="weekdays" ${d.cadence==='weekdays'?'selected':''}>Weekdays · Mon–Fri</option><option value="daily" ${d.cadence==='daily'?'selected':''}>Every day</option></select></label><label>Start date<input type="date" aria-label="Learning plan start date" min="${trackStartDate()}" value="${start}" onchange="setLearningDraft('startDate',this.value);render()"></label></div><div class="learning-ai-actions"><button class="btn" onclick="copyLearningPrompt()">1 · Copy AI prompt</button><button class="btn secondary" onclick="downloadLearningTemplate()">Download JSON template</button><label class="btn secondary learning-file-label">2 · Upload AI plan<input type="file" accept=".json,application/json" aria-label="Upload AI learning plan" onchange="uploadLearningPlan(event)"></label></div><label>Or paste the AI’s JSON here<textarea id="learningPlanPaste" aria-label="AI learning plan JSON" placeholder="Paste the JSON response…"></textarea></label><button class="btn secondary" onclick="previewLearningPaste()">Preview plan</button>${learningImportError?`<p class="learning-import-error" role="alert">${escapeHtml(learningImportError)}</p>`:''}${plan?`<div class="learning-import-preview"><h4>Review · ${escapeHtml(plan.title)}</h4><p>${plan.sessions.length} sessions · ${niceDate(dates[0])} → ${niceDate(dates.at(-1))}</p><p class="small">${escapeHtml(plan.outcome)}</p><details><summary>See the sessions and tasks</summary>${plan.sessions.map((s,i)=>`<article><b>${i+1}. ${escapeHtml(s.title)}</b><small>${niceDate(dates[i])} · ${s.minutes} min</small><ul>${s.tasks.map(t=>`<li>${escapeHtml(t)}</li>`).join('')}</ul></article>`).join('')}</details><button class="btn" onclick="installLearningPlan()">3 · Create tracker</button><small>A new topic will be added. Your existing topics stay as they are.</small></div>`:''}`;
-return `<div class="card learning-ai-builder"><div class="section-title" style="cursor:pointer" onclick="toggleLearningBuilderOpen()"><h3>${uiIcon('lotus')} Let AI shape your learning</h3><span class="learning-kind">Any skill. Any hobby.</span><span class="lab-caret">${learningBuilderOpen?'▴':'▾'}</span></div>${learningBuilderOpen?body:''}</div>`;
-}
-
 /* ============================= VIDYA · Learning ============================= */
 const LC=(()=>{
  const esc=escapeHtml, enc=v=>esc(encodeURIComponent(String(v)).replace(/'/g,'%27')), dec=decodeURIComponent
@@ -15148,7 +14874,7 @@ const LC=(()=>{
   const {mods,done,pct,next}=progress(c),id=enc(c.id)
   return `<article class="lc-card lc-course" onclick="LC.open('course','${id}')"><div class="lc-card-top"><span class="lc-emoji">${icon(c.icon,'🎓')}</span>${menu(c,'course')}</div><button class="lc-card-name" type="button" onclick="event.stopPropagation();LC.open('course','${id}')">${esc(c.name||'Untitled course')}</button><p class="lc-provider">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill status-${STATUSES.indexOf(c.status)}">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}${next?`<label class="lc-next" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Complete ${esc(next.name)}" onchange="LC.moduleToggle('${id}','${enc(next.id)}')"><span><small>Next module</small>${esc(next.name)}</span></label><button type="button" class="lc-text-btn lc-module-link" onclick="event.stopPropagation();LC.moduleNotes('${id}','${enc(next.id)}')">Module notes ›</button>`:`<p class="lc-provider">${mods.length?'All modules complete':'Add your course modules'}</p>`}<div class="lc-course-meta">${c.targetDate?`<span>Target ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>$${esc(c.cost)}</span>`:''}</div></article>`
  }
- function header(){return `<header class="lc-header"><details class="lc-mobile-menu"><summary aria-label="Open navigation menu">☰</summary><nav aria-label="Haven pages">${SOHAM_GROUPS.map(g=>`<strong>${esc(g.label)}</strong>${g.pages.map(([n,k,l])=>`<button type="button" onclick="openRoute('${n}','${k}')">${esc(l)}</button>`).join('')}`).join('')}</nav></details><div><h2>Learning</h2><p>What you practise and the courses you take – a little at a time.</p></div></header>`}
+ function header(){return `<header class="lc-header"><div><h2>Learning</h2><p>What you practise and the courses you take – a little at a time.</p></div></header>`}
  function home(){
   const w=week(),active=S().filter(s=>!s.archived&&s.kind!=='hobby'),arch=S().filter(s=>s.archived&&s.kind!=='hobby'),courses=C().filter(c=>c.status!=='Completed'),completed=C().filter(c=>c.status==='Completed').sort((a,b)=>String(b.completedDate||'').localeCompare(a.completedDate||''))
   return `${header()}<form class="lc-capture hb-card" onsubmit="event.preventDefault();LC.capture(this.elements.thought.value)"><input name="thought" required placeholder="Catch a thought – sort it later" aria-label="Catch a thought"><button class="hb-btn" type="submit">Capture</button></form>
@@ -15220,8 +14946,8 @@ const LC=(()=>{
 })();
 
 function renderLearning(){
-if(sectionIndex.learning===0)return sectionNav()+renderCareer()
 const mobileNav=sectionNav().replace('todaytabs sthiraTabs','todaytabs sthiraTabs haven-mobile-subtabs')
+if(sectionIndex.learning===0)return mobileNav+renderCareer()
 if(sectionIndex.learning===2)return mobileNav+NT.page()
 if(sectionIndex.learning===3)return mobileNav+LC.hobbies()
 return mobileNav+LC.page()
@@ -15279,6 +15005,7 @@ const appleScrollTop = oldAppleScroll ? oldAppleScroll.scrollTop : null;
 const oldTimeplanScroll = document.getElementById('timeplanScroll');
 const timeplanScrollTop = oldTimeplanScroll ? oldTimeplanScroll.scrollTop : null;
 const app = document.getElementById("app");
+const layaModalScroll=app.querySelector("#havenLayaModal[open]")?.scrollTop??0;
 const pmdKeep=PMD.capture();
 app.dataset.nest=currentNest;
 document.body.classList.toggle("soham-core-view",currentNest==="dashboard");document.body.classList.toggle("soham-chakra-view",currentNest==="today");
@@ -15355,6 +15082,12 @@ updateSavedLabel();
 updateAppleDayClock();
 updateOverviewClock();
 lastPaintedRoute=route;window.scrollTo({top:targetScroll,behavior:'auto'});
+const layaModal=app.querySelector("#havenLayaModal");
+if(layaModal&&!layaModal.open){
+ layaModal.addEventListener("cancel",event=>{event.preventDefault();layaUi.confirm=null;layaCloseForm()});
+ layaModal.showModal();
+ layaModal.scrollTop=layaModalScroll;
+}
 }
 
 /* ============================= ACCOUNT PANEL (profile switch + passcode) ============================= */
@@ -15458,7 +15191,7 @@ function applyStartDate(v){
  vow.history=vow.history.filter(h=>h.startDate>=v)
  }
  trimTrackingRecords(v);
- if(pomo.startDay){pomo.startDay+=shift;if(pomo.startDay<1)pomoReset();else savePomoState()}
+
 }
 function trimTrackingRecords(v,reset=false){
  const dates=o=>Object.fromEntries(Object.entries(o||{}).filter(([d])=>!reset&&d>=v));
@@ -15614,7 +15347,7 @@ async function importBackup(evt){
  try{
   const incoming=JSON.parse(await file.text());if(!incoming||Array.isArray(incoming)||typeof incoming!=='object'||!incoming.days||!incoming.settings||Object.hasOwn(incoming,'__proto__'))throw Error('Choose a complete Haven JSON backup.');
   if(!await uiConfirm('Restore this complete backup, replacing this Firebase profile? Undo is available during this session.'))return;
-  snapshotForUndo('Backup restored');const old=state;state=normalizeStateArrays({...defaultState(),...incoming});state.lastSaved=old.lastSaved;selectedDay=Math.max(1,todayDayNum());markCloudChange(false);restorePomoState();render();
+  snapshotForUndo('Backup restored');const old=state;state=normalizeStateArrays({...defaultState(),...incoming});state.lastSaved=old.lastSaved;selectedDay=Math.max(1,todayDayNum());markCloudChange(false);render();
   try{await flushCloud();toast('Backup restored to Firebase ✓')}catch(e){toast('Backup loaded but cloud save failed. Keep this tab open and retry Save.',true)}
  }catch(e){toast(e.message||'Invalid Haven backup.',true)}
 }
@@ -15645,7 +15378,7 @@ window.addEventListener('online',()=>{if(cloudProfileRequested)cloudResyncNow(fa
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudProfileRequested)cloudResyncNow(false)})
 window.addEventListener('pageshow',()=>{if(cloudProfileRequested)cloudResyncNow(false)});
 window.addEventListener('focus',()=>{if(cloudProfileRequested)cloudResyncNow(false)});
-if(profileId===GUEST_ID||cloudReady)restorePomoState(); // restore after secure profile data loads
+
 
 // V3: explicit globally accessible scroll handler for the activity-strip arrows.
 function scrollActivityStrip(button, direction){
@@ -17418,7 +17151,6 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 #app .nt .nt-heading{display:flex;align-items:center;gap:12px;margin:10px 0 18px}
 #app .nt .nt-heading h2{font:600 clamp(30px,4vw,44px)/1.06 'Cormorant Garamond',Georgia,serif!important;letter-spacing:.015em!important;margin:0 0 5px;color:var(--ink)}
 #app .nt .nt-heading p{font-size:14px;margin:0;color:var(--nt-muted)}
-#app .nt .nt-mobile-menu{display:none}
 #app .nt .nt-capture{padding:10px 13px;margin-bottom:14px}
 #app .nt .nt-capture form{display:flex;gap:8px;align-items:center}
 #app .nt .nt-capture input{width:100%;flex:1;min-width:0}
@@ -17481,11 +17213,6 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 #app .nt .nt-fab{display:none}
 @media(max-width:760px){
  #app .nt .nt-heading{margin:4px 0 14px}
- #app .nt .nt-mobile-menu{display:block;position:relative;flex:none}
- #app .nt .nt-mobile-menu summary{font-size:23px;min-width:44px;min-height:44px;display:grid;place-items:center;cursor:pointer;list-style:none;border:1px solid var(--nt-line);border-radius:10px}
- #app .nt .nt-mobile-menu nav{position:absolute;z-index:99;top:48px;left:0;width:min(76vw,280px);max-height:65dvh;overflow:auto;background:#131e30;border:1px solid #394f75;border-radius:12px;padding:10px;box-shadow:0 12px 36px #0008}
- #app .nt .nt-mobile-menu nav strong{display:block;color:#9bbce3;padding:10px 8px 3px}
- #app .nt .nt-mobile-menu nav button{display:block;width:100%;text-align:left;padding:10px;background:transparent;color:var(--ink);border:0}
  #app .nt .nt-wrap{display:block}
  #app .nt .nt-side{position:static;max-height:none;overflow:visible;padding:12px}
  #app .nt .nt-list{overflow:visible}
@@ -17746,7 +17473,6 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 #app .lc .lc-header{display:flex;align-items:center;gap:12px;margin:12px 0 19px}
 #app .lc .lc-header h2,#app .lc .lc-detail-title h2{font:600 clamp(30px,4vw,43px)/1.07 'Cormorant Garamond',Georgia,serif!important;letter-spacing:.01em!important;margin:0 0 6px;color:#ecf1f8;overflow-wrap:anywhere}
 #app .lc .lc-header p{font-size:14px;margin:0;color:#b0c1d6}
-#app .lc .lc-mobile-menu{display:none}
 #app .lc .lc-capture{display:flex;gap:8px;padding:9px 12px;margin-bottom:13px}
 #app .lc .lc-capture input{flex:1;min-width:0}
 #app .lc .lc-week{display:grid;gap:10px;padding:15px 18px;margin:0 0 23px}
@@ -17867,11 +17593,6 @@ body.pmd-is-dragging *{cursor:grabbing!important}
 @media(max-width:1150px){#app .lc .lc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#app .lc .lc-full-cal{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:760px){
  #app .lc .lc-header{margin:4px 0 14px}
- #app .lc .lc-mobile-menu{display:block;position:relative}
- #app .lc .lc-mobile-menu summary{font-size:23px;min-width:44px;min-height:44px;display:grid;place-items:center;cursor:pointer;list-style:none;border:1px solid #a4c7ec38;border-radius:10px}
- #app .lc .lc-mobile-menu nav{position:absolute;z-index:99;top:48px;left:0;width:min(76vw,280px);max-height:65dvh;overflow:auto;background:#131e30;border:1px solid #394f75;border-radius:12px;padding:10px;box-shadow:0 12px 36px #0008}
- #app .lc .lc-mobile-menu nav strong{display:block;color:#9bbce3;padding:10px 8px 3px}
- #app .lc .lc-mobile-menu nav button{display:block;width:100%;text-align:left;padding:10px;background:transparent;color:#e7eef5;border:0}
  #app .lc .lc-grid,#app .lc .lc-detail-grid{grid-template-columns:minmax(0,1fr)}
  #app .lc .lc-card{padding:14px;gap:9px}
  #app .lc .lc-add-card{min-height:88px}
@@ -18113,4 +17834,352 @@ main#app .pmd-habit{pointer-events:auto!important;text-align:left;z-index:2;curs
  }
 }
 </style>
-</body></html>
+
+<style id="haven-review-polish">
+@layer havenReview {
+  html body #app :is(#overviewTime,#overviewClockDate){font-style:italic!important}
+  /* Use the Energy insights scale: 14px section headers, 12–13px supporting text. */
+  html body main#app :is(h1,h2){font-size:16px!important;line-height:1.35!important;font-weight:600!important}
+  html body main#app :is(h3,.card-title,.section-title,.r2RowHead){font-size:14px!important;line-height:1.35!important;font-weight:600!important}
+  html body main#app :is(h4,h5,h6){font-size:13px!important;line-height:1.4!important;font-weight:600!important}
+  html body main#app :is(.hb-note,.pmd-note){font-size:12px!important;line-height:1.45!important}
+  html body #app .pmd-head{padding:7px 12px!important;gap:8px!important;min-height:0!important}
+  html body #app .pmd-htitle h2{margin:2px 0!important}
+  html body #app .pmd-htitle p{margin:0!important;font-size:12px!important}
+  html body #app .pmd-eprof{padding:4px 8px!important;gap:8px!important;min-height:0!important}
+  html body #app .pmd-estats{gap:1px!important}
+  html body #app .pmd-estats small{white-space:normal!important;line-height:1.25!important}
+  html body #app .haven-meals-head{padding:9px 12px!important;min-height:0!important}
+  html body #app .haven-meals-head .hb-dhead{margin:0!important}
+  html body #app .haven-meals-head .hb-note{margin:2px 0 0!important}
+  html body #app .pmd-bar{gap:6px!important;flex-wrap:wrap!important}
+  html body #app .pmd-bar .pmd-primary{white-space:nowrap!important;flex:none!important}
+  html body #app .rt-timeline{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+  html body #app .rt-timeline .rt-row{position:relative;display:grid!important;grid-template-columns:minmax(95px,135px) 28px minmax(0,1fr) auto!important;align-items:center!important;gap:10px!important;padding:10px 3px!important;border:0!important;border-bottom:1px solid #8fa5ce20!important;border-radius:0!important;background:none!important;min-height:56px!important;box-shadow:none!important}
+  html body #app .rt-timeline .rt-row:before{content:"";position:absolute;left:calc(clamp(95px,135px,135px) + 24px);width:1px;top:0;bottom:0;background:#8fa5ce3b;pointer-events:none}
+  html body #app .rt-timeline .rt-check{position:relative;z-index:1;grid-column:2!important;margin:0!important;min-width:28px!important;width:28px!important;min-height:28px!important;height:28px!important;padding:0!important;background:#132035!important;border-radius:50%!important}
+  html body #app .rt-timeline .rt-time{grid-column:1!important;font-size:12px!important;line-height:1.4!important;color:#b8c5d6!important;font-variant-numeric:tabular-nums}
+  html body #app .rt-timeline .rt-main{grid-column:3!important;gap:2px!important}
+  html body #app .rt-timeline .rt-main b{font-size:14px!important}
+  html body #app .rt-timeline .rt-row-actions{grid-column:4!important;display:flex!important;gap:4px!important;flex-wrap:nowrap!important}
+  html body #app .rt-timeline .rt-row-actions button{flex:none!important;min-height:32px!important;padding:4px 7px!important;font-size:12px!important}
+  html body #app .rt-timeline .rt-row:last-child{border-bottom:0!important}
+  #havenRailToggle{display:none!important}
+  @media(min-width:701px){
+    html body main#app .haven-group-tabs{display:none!important}
+    html body #havenRailToggle{display:grid!important;place-items:center;position:fixed;left:151px;top:90px;z-index:1151;width:29px!important;height:27px!important;min-width:0!important;min-height:0!important;padding:0!important;background:#15243a;border:1px solid #7998bf50;border-radius:8px;color:#d1e3f6;font-size:20px!important;line-height:1!important;cursor:pointer}
+    html body #desktopPageRail{padding-top:35px!important}
+    html body.haven-rail-hidden #desktopPageRail{display:none!important}
+    html body.haven-rail-hidden #havenRailToggle{left:10px}
+    html body.haven-rail-hidden main#app[data-nest]{width:calc(100% - 64px)!important;max-width:none!important;margin-inline-start:48px!important;margin-inline-end:16px!important}
+    html body:has(:is(#profileOverlay,#acctOverlay,#lockOverlay,dialog[open])) #havenRailToggle{visibility:hidden!important;pointer-events:none!important}
+    html body #app .r2Rows :is(.r2Row.s,.r2Row.m){padding:5px 8px!important}
+    html body #app .r2Rows :is(.r2Row.s,.r2Row.m) .r2Chips{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin-top:4px!important}
+    html body #app .r2Rows .r2ChipAction{display:inline-flex!important;flex-direction:row!important;width:auto!important;flex:0 1 auto!important;min-height:32px!important;height:auto!important;padding:3px 7px!important;font-size:12px!important;gap:4px!important}
+    html body #app .r2Rows .r2ChipAction svg{width:15px!important;height:15px!important;flex-shrink:0}
+    html body #app .r2Rows .r2ChipAction span{font-size:12px!important}
+    html body #app .pmd-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"main" "side" "panels"!important}
+    html body #app .pmd-side{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    html body #app .pmd-side .pmd-modecard{grid-column:auto!important}
+  }
+  @media(max-width:700px){
+    html body #app .rt-timeline .rt-row{grid-template-columns:76px 28px minmax(0,1fr)!important;gap:6px!important;padding:8px 0!important}
+    html body #app .rt-timeline .rt-row:before{left:95px}
+    html body #app .rt-timeline .rt-row-actions{grid-column:3!important;grid-row:2!important;justify-content:flex-start!important}
+    html body #app .rt-timeline .rt-row-actions button{min-height:40px!important}
+    html body #app .rt-timeline .rt-check{min-height:32px!important;min-width:28px!important}
+  }
+}
+</style>
+<script id="haven-review-rail">
+(function(){
+ const toggle=document.getElementById('havenRailToggle'); if(!toggle)return;
+ let collapsed=false;
+ try{collapsed=localStorage.getItem('haven.review.railHidden')==='1'}catch(e){}
+ function sync(){
+  document.body.classList.toggle('haven-rail-hidden',collapsed);
+  toggle.textContent=collapsed?'›':'‹';
+  toggle.setAttribute('aria-expanded',String(!collapsed));
+  toggle.setAttribute('aria-label',collapsed?'Show sidebar':'Hide sidebar');
+  toggle.title=collapsed?'Show sidebar':'Hide sidebar';
+ }
+ toggle.addEventListener('click',()=>{collapsed=!collapsed;try{localStorage.setItem('haven.review.railHidden',collapsed?'1':'0')}catch(e){}sync()});
+ sync();
+})();
+</script>
+
+<style>@layer havenReview {
+html body #app .r2Sec>summary span{font-size:14px!important;gap:7px!important}
+html body #app .r2Sec>summary span svg,html body #app .r2RowHead svg{width:15px!important;height:15px!important}
+html body #app .r2Sec>summary{min-height:30px!important}
+html body #app .r2Sec>summary small{font-size:11px!important}
+html body #app .cyFert>summary{font-size:14px!important}
+html body #app .r2RowHead,html body #app .r2Status{font-size:13px!important}
+html body #app .r2Row p,html body #app .r2Row label,html body #app .r2Row textarea,html body #app .r2Rows button,html body #app .r2HomeSummary p,html body #app .r2HomeSummary small,html body #app .r2Sec label,html body #app .r2Sec select{font-size:12px!important;line-height:1.4!important}
+html body #app .r2Rows svg{max-width:16px!important;max-height:16px!important}
+html body #app .haven-braindump{font-size:12px!important}
+html body #app .haven-braindump .bdHead{display:flex!important;flex-wrap:wrap!important;align-items:center!important}
+html body #app .haven-braindump .bdHead h3{white-space:nowrap!important;flex:none!important}
+html body #app .haven-braindump .bd-input{display:flex!important;align-items:center!important;gap:8px!important}
+html body #app .haven-braindump textarea{font-size:13px!important;min-height:44px!important;flex:1!important;width:auto!important}
+html body #app .haven-braindump .row{display:flex!important;flex-wrap:wrap!important}
+html body #app .haven-braindump .chip,html body #app .haven-braindump .pchip,html body #app .haven-braindump button,html body #app .haven-braindump .small{font-size:11px!important;white-space:nowrap!important;min-height:26px!important}
+html body #app .haven-braindump p,html body #app .haven-braindump label{font-size:12px!important}
+html body #app .haven-vita-history h4,html body #app .haven-history h4{font:600 14px/1.35 'Nunito Sans',sans-serif!important;margin:12px 0 5px!important}
+html body #app .haven-vita-history,html body #app .haven-history{font-size:12px!important;line-height:1.45!important}
+html body #app .haven-vita-history summary,html body #app .haven-history summary{font-size:13px!important;font-weight:600!important;cursor:pointer}
+.haven-history-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #829bcd22;font-size:12px}
+.haven-done{color:#70cfb5}
+.haven-history details,.haven-vita-history details{margin-top:8px;padding:8px 0;border-top:1px solid #829bcd22}
+.haven-mood-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0}
+.haven-mood-stats>div{padding:8px;border:1px solid #829bcd30;border-radius:8px}
+.haven-mood-stats small{display:block;font-size:11px;color:#a4b4ca}
+.haven-mood-stats b{font-size:16px!important;font-weight:600}
+.haven-chart-legend{display:flex;gap:12px;font-size:11px}
+.haven-history-chart{width:100%;max-height:185px;display:block}
+.haven-phase-table>div{display:grid;grid-template-columns:1.4fr 1fr 1fr .7fr;gap:6px;align-items:center;margin:4px 0;font-size:11px}
+.haven-phase-table>div>span:nth-child(n+2){background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,transparent) var(--v),transparent var(--v));border:1px solid #829bcd25;border-radius:4px;text-align:center;padding:3px}
+.haven-sleep-form form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:8px}
+.haven-sleep-form label{display:grid;gap:4px;font-size:11px;flex:1;min-width:100px}
+.haven-sleep-form input{font-size:12px!important;min-width:0!important}
+
+
+html body #app .haven-laya-dialog .rForm{margin:0!important}
+html body #app .rt-timeline .rt-row{grid-template-columns:minmax(95px,135px) 28px minmax(0,1fr) minmax(100px,145px) auto!important;gap:8px!important}
+html body #app .rt-timeline .rt-row-actions{grid-column:5!important}
+html body #app .rt-timeline .rt-time small,.haven-logged small{display:block;font-size:10px!important;color:#a4b4ca;font-weight:400}
+.haven-logged{grid-column:4;font-size:12px;color:#c4d4e6;line-height:1.35}
+@media(max-width:700px){
+html body #app .rt-timeline .rt-row{grid-template-columns:78px 25px minmax(0,1fr)!important}
+html body #app .rt-timeline .haven-logged{grid-column:3!important;grid-row:2!important}
+html body #app .rt-timeline .rt-row-actions{grid-column:3!important;grid-row:3!important}
+.haven-mood-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+}</style>
+<style id="haven-type-scale">
+/* Haven's shared typography contract. The first layer wins over historic !important overrides. */
+@layer havenTypeScale {
+  :root {
+    --haven-page-size:18px; --haven-card-size:14px; --haven-panel-size:13px;
+    --haven-content-size:12.5px; --haven-note-size:12px;
+    --haven-stat-size:15px; --haven-stat-label:10px; --haven-axis-size:10px;
+    --haven-menu-size:9px; --haven-button-size:11.5px; --haven-input-size:13px;
+    --haven-muted-type:#a4b4ca;
+  }
+  /* Body copy: keep special calendar digits, icons and the welcome/clock artwork independent. */
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,#profileOverlay,#lockOverlay,.haven-laya-dialog) {
+    font-size:var(--haven-content-size)!important;font-weight:400!important;
+  }
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,#lockOverlay,.haven-laya-dialog)
+    :where(p,li,td,th,dt,dd,label,a,output,figcaption,div,section,article,aside,span,b,strong,em,small):not(:where(svg *,button *,#overviewTime,#overviewClockDate,.overviewClock *,#overviewTime *,#overviewClockDate *,
+      .weekStrip,.weekStrip *, .calDay,.calDay *, .calendar-grid *, .r2Circle *, .pmd-mnum,.pmd-dnum,
+      .pmd-mgrid .pmd-mnum,.r2Arrow,.icon,.ic,.dot,.hb-ic,.pmd-ic,.r2i,.daily-reflection-hero *)) {
+    font-size:var(--haven-content-size)!important;font-weight:400!important;line-height:1.4!important;
+  }
+
+  /* Titles. A page title is distinct from a card title and a collapsible panel title. */
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,.haven-laya-dialog) :where(h1,h2) {
+    font-size:var(--haven-page-size)!important;font-weight:600!important;line-height:1.35!important;
+  }
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,.haven-laya-dialog) :where(h3,.card-title) {
+    font-size:var(--haven-card-size)!important;font-weight:600!important;line-height:1.35!important;
+  }
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,.haven-laya-dialog) :where(h4,h5,h6,summary,.panel-title,.sub-heading) {
+    font-size:var(--haven-panel-size)!important;font-weight:600!important;line-height:1.4!important;
+  }
+  #app :where(.pmd-htitle h2,.hb-dhead h2,.nt-heading h2,.lc-header h2,.prline h3,.bdHead h3,
+      .sankalp-intro .section-title h3,.journal-card>h3) {
+    font-size:var(--haven-page-size)!important;font-weight:600!important;line-height:1.35!important;
+  }
+  #app :where(.section-title:not(:has(h3)),.hb-ch h3,.pmd-ch h3,.lc-section-head h3,.nt-list-head h3,
+      .nt-kids-head h3,.sk-group h3,.haven-vita-history>h3,.hb-card>h3) {
+    font-size:var(--haven-card-size)!important;font-weight:600!important;line-height:1.35!important;
+  }
+  #app :where(.r2Sec>summary span,.r2RowHead,.cyFert>summary,.pmd-panel>summary,
+      .rSub h4,.haven-history h4,.haven-vita-history h4,.rt-group>summary span,.hb-gh,
+      .priority-subcard-head,.lSymHead,.lc-module-open b,.r2Status) {
+    font-size:var(--haven-panel-size)!important;font-weight:600!important;line-height:1.4!important;
+  }
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,.haven-laya-dialog)
+    :where(h1,h2,h3,h4,h5,h6,summary,.r2RowHead,.section-title,.card-title,.panel-title) > :where(span,b,strong):not(.small,.hb-note,.pmd-note) {
+    font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;
+  }
+
+  /* Supporting text and labels. */
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,.haven-laya-dialog) :where(
+      .hb-note,.pmd-note,.pmd-hint,.rMuted,.lc-muted,.sk-small,.pmd-sub,.small,.cyNote,.rNote,
+      .vow-restart-note,.pmd-kicker,.hb-kicker,.r2Sec>summary small,.pmd-htitle p,.rt-main small,
+      .rt-main span,.r2HomeSummary p:not(.r2Status),.r2Rows em,.lc-module-open span,
+      .haven-history-chart+ p,.r2RowHead em,.hb-notei,.lSymHead small) {
+    font-size:var(--haven-note-size)!important;font-weight:400!important;color:var(--haven-muted-type)!important;
+    line-height:1.4!important;
+  }
+  #app :where(.hb-kpi,.pmd-kpi,.lc-stat,.rStats,.wstat,.kpi,.r2Top,.haven-mood-stats,.ar-tstats,.rBarMetric,.summary-metrics,.counterbox)
+    :where(b,strong,.value,.num) {
+    font-size:var(--haven-stat-size)!important;font-weight:700!important;line-height:1.25!important;
+  }
+  #app :where(.hb-kpi,.pmd-kpi,.lc-stat,.rStats,.wstat,.kpi,.r2Top,.haven-mood-stats,.ar-tstats,.rBarMetric,.summary-metrics,.counterbox)
+    :where(small,.label,.stat-label,span:not(:has(b,strong))) {
+    font-size:var(--haven-stat-label)!important;font-weight:400!important;color:var(--haven-muted-type)!important;
+    line-height:1.35!important;
+  }
+  #app :where(.rt-time small,.haven-logged small,.pmd-estats small,.pmd-dpct,.pmd-mpct,.pmd-mwd) {
+    font-size:var(--haven-stat-label)!important;font-weight:400!important;color:var(--haven-muted-type)!important;
+  }
+  #app svg text,#app :where(.haven-chart-legend,.pmd-dow,.pmd-gutter,.lc-hobby-weekday,.lc-hobby-day,.lc-hobby-month h4) {
+    font-size:var(--haven-axis-size)!important;font-weight:500!important;
+  }
+  /* Keep text inside ordinary event and task rows at the content scale. */
+  #app :where(.rt-main b,.rt-time,.haven-logged,.planner-task-card strong,.pmd-iname,.pmd-fname,.pmd-evm,.pmd-evx,.pmd-evt,.hb-hname,.lc-module-open span) {
+    font-size:var(--haven-content-size)!important;font-weight:400!important;
+  }
+
+  /* Standard text buttons; calendar/date targets, icon-only buttons, tabs with calendar tiles,
+     and rich clickable cards retain their existing dimensions. */
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,#profileOverlay,#lockOverlay,.haven-laya-dialog,#desktopPageRail,#desktopSubpages)
+    :where(button:not(.r2Arrow,.r2Circle,.pmd-ibtn,.rt-check,.rt-grip,.pickDay,.r2fab,.nestbtn,.pmd-nav button,.pmd-mini button,.pmd-month button,.r2Dial button),input[type=button],input[type=submit],a.btn) {
+    font-size:var(--haven-button-size)!important;font-weight:500!important;line-height:1.2!important;
+  }
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,#profileOverlay,#lockOverlay,.haven-laya-dialog,#desktopPageRail,#desktopSubpages)
+    :where(.btn,.hb-btn,.pmd-btn,.pmd-primary,.chip,.pchip,.r2ChipAction,.pmd-tog,.pmd-link,.pmd-nextday,
+      .pmd-seg button,.todaytabs button,.ltabs button,.haven-group-tabs button,.hb-tabbar button,
+      .rBtns button,.rt-row-actions button,.rt-actions button,.bdTomorrow,.hb-ctrls button,.rRate button,
+      .lSyms button,form button:not(.pmd-ibtn,.rt-check,.rt-grip),.nt-tools button,.export-btn):not(:where(input,select,textarea, .pmd-ibtn,.rt-check,.rt-grip,.r2Circle,.r2Arrow,.pickDay,.nestbtn)) {
+    box-sizing:border-box!important;min-height:28px!important;height:28px!important;
+    padding:4px 8px!important;font-size:var(--haven-button-size)!important;font-weight:500!important;
+    line-height:1.2!important;
+  }
+  :where(#app,dialog,.sheet,#prOverlay,#acctOverlay,.haven-laya-dialog)
+    :where(.btn,.hb-btn,.pmd-btn,.pmd-primary,.chip,.pchip,.r2ChipAction,.pmd-tog,.pmd-link,.pmd-nextday,
+      .pmd-seg button,.todaytabs button,.ltabs button,.haven-group-tabs button,.rBtns button,.rt-row-actions button)
+    :where(span,b,strong,small):not(.ic,.icon,.dot) {
+    font-size:var(--haven-button-size)!important;font-weight:500!important;line-height:1.2!important;
+  }
+  /* Keep date and icon controls readable and avoid resizing their glyphs. */
+  #sohamBanner #nestNav .nav-words,#sohamBanner #nestNav .nav-words small {
+    font-size:var(--haven-menu-size)!important;font-weight:500!important;
+  }
+
+  /* Typing controls, including date/time/select fields. Textareas keep their intended row count. */
+  html body :where(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=hidden],[type=button],[type=submit],[type=reset],[type=file]),textarea,select,[contenteditable=true]) {
+    box-sizing:border-box!important;min-height:34px!important;min-width:0!important;max-width:100%!important;
+    font-size:var(--haven-input-size)!important;font-weight:500!important;line-height:1.35!important;
+    padding:7px 10px!important;border-radius:10px!important;
+  }
+  html body :where(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=hidden],[type=button],[type=submit],[type=reset],[type=file]),select) {
+    height:auto!important;
+  }
+  #app .journal-card :where(textarea,input[type=text],[contenteditable=true]) {
+    font-size:12px!important;font-weight:400!important;line-height:1.55!important;
+  }
+  #app [contenteditable=true] :where(p,div,span,li,b,strong,em){font-size:inherit!important;font-weight:inherit!important}
+  #app .journal-card textarea{min-height:110px!important}
+  #app .journal-card :where(p,.journal-writing) {font-size:12px!important;font-weight:400!important}
+  @media(max-width:700px), (hover:none) and (pointer:coarse) {
+    /* Avoid iOS's focus zoom: all editable phone text, including journal, is 16px. */
+    :root {--haven-input-size:16px}
+    html body :where(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=hidden],[type=button],[type=submit],[type=reset],[type=file]),textarea,select,[contenteditable=true]),
+    #app .journal-card :where(textarea,input[type=text],[contenteditable=true]) {
+      font-size:16px!important;font-weight:500!important;min-height:34px!important;
+    }
+    #app .journal-card textarea{min-height:110px!important}
+    /* When a narrow button label wraps, grow the button instead of clipping it. */
+    #app :where(.haven-group-tabs button,.rt-actions button,.pmd-primary,.pmd-nextday,.rBtns button) {
+      min-height:28px!important;height:auto!important;white-space:normal!important;
+    }
+  }
+}
+</style>
+<style>@layer havenTypeScale {
+@media(min-width:701px){#app .ar-nav{display:none!important}#app .ar-shell,#app .ar-layout,#app .ar-wrap,#app :has(>.ar-nav){grid-template-columns:minmax(0,1fr)!important;display:block!important}}
+#app .pmd-seg{display:flex!important;flex:0 0 auto!important;min-width:145px!important}
+#app .pmd-seg button{flex:1 0 auto!important;min-width:42px!important;white-space:nowrap!important}
+#app .pmd-bar{flex-wrap:wrap!important;overflow:visible!important}
+#app svg.hb-bars{max-width:420px!important;width:100%!important;height:auto!important;max-height:125px!important}
+#app svg.hb-bars text{font-size:6px!important;font-weight:500!important}
+#app .haven-now-banner{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 9px;margin:5px 0 9px;background:#2d6d6733;border:1px solid #68cfb666;border-radius:8px}
+#app .haven-now-tag{font-size:10px!important;font-weight:700!important;color:#8be2ca!important;letter-spacing:.08em}
+#app .haven-current{background:#2a8f7d1f!important;border-left:2px solid #70cfb5!important;box-shadow:inset 0 0 0 1px #70cfb533!important}
+#app .haven-completed{margin:10px 0;padding:8px;border:1px solid #849ac52d;border-radius:9px}
+#app .haven-completed summary{cursor:pointer;color:#b5dfd2}
+#app .haven-completed-row{display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #849ac523}
+#app .haven-completed-row>span{flex:1}
+.haven-dissolving{animation:havenDissolve .26s ease-out forwards!important;pointer-events:none}
+.haven-dust{position:fixed;pointer-events:none;z-index:15000}
+.haven-dust i{position:absolute;width:3px;height:3px;background:#9ee1cd;border-radius:100%;box-shadow:0 0 5px #b4f7dc;animation:havenDust .25s ease-out forwards}
+@keyframes havenDissolve{to{opacity:0;filter:blur(4px);transform:translateY(-3px) scale(.98)}}
+@keyframes havenDust{to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+}</style>
+<script>setInterval(()=>{const box=document.querySelector('[data-haven-now]');if(!box)return;const d=dateForDay(selectedDay);if(d!==plannerNow().iso)return;const rows=document.querySelector('.pmd')?PMD.currentRows(d):getDayBlocks(selectedDay),b=havenCurrentActivity(d,rows);box.outerHTML=havenNowBanner(d,rows);document.querySelectorAll('.rt-row').forEach(r=>r.classList.toggle('haven-current',r.dataset.rtrow===b?.id&&!r.classList.contains('done')))},30000);</script>
+<style>@layer havenTypeScale{@media (min-width:701px) and (max-width:1000px){html body #app .rt-timeline .rt-row{grid-template-columns:minmax(76px,100px) 28px minmax(0,1fr) minmax(96px,120px)!important}html body #app .rt-timeline .rt-row-actions{grid-column:3/-1!important;grid-row:2!important;justify-content:flex-end}}}</style><style id="haven-mobile-modal-fix">
+@layer havenTypeScale {
+ html body #app dialog#havenLayaModal{
+   position:fixed!important;inset:0!important;margin:auto!important;
+   box-sizing:border-box!important;width:min(540px,calc(100vw - 28px))!important;
+   max-width:calc(100vw - 28px)!important;
+   max-height:calc(100vh - 32px)!important;
+   max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+   height:max-content!important;padding:12px!important;overflow-x:hidden!important;overflow-y:auto!important;
+   overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;
+   background:#131e30!important;color:#e7eef5!important;border:1px solid #405778!important;
+   border-radius:16px!important;box-shadow:0 16px 60px #0009!important;
+   transform:none!important;filter:none!important;backdrop-filter:none!important;
+ }
+ html body #app dialog#havenLayaModal:not([open]){display:none!important}
+ html body #app dialog#havenLayaModal[open]{display:block!important}
+ #havenLayaModal::backdrop{background:rgba(5,11,23,.78)}
+ html:has(#havenLayaModal[open]),body:has(#havenLayaModal[open]){overflow:hidden!important;overscroll-behavior:none}
+ html body #app #havenLayaModal .rForm{margin:0!important;padding:10px!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;background:transparent!important;border:0!important}
+ html body #app #havenLayaModal .rForm input{max-width:100%!important;box-sizing:border-box!important}
+ html body #app #havenLayaModal .rRow{min-width:0!important}
+ #layaFormError{color:#f0a6a6!important;margin:3px 0;font-size:12px!important}
+ @media(max-width:700px){
+  html body header#sohamBanner{position:relative!important;top:auto!important;bottom:auto!important;inset-block:auto!important;z-index:2!important}
+  html body #app dialog#havenLayaModal{padding:8px!important}
+ }
+}
+</style><style id="haven-navigation-cleanup">
+@layer havenTypeScale {
+ /* Local headings and page tabs are part of the document, not floating overlays. */
+ html body main#app header:not(#sohamBanner){
+   position:relative!important;inset:auto!important;z-index:auto!important;
+   background:transparent!important;background-image:none!important;
+   box-shadow:none!important;border:0!important;
+   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+   padding:0!important;min-height:0!important;
+ }
+ html body main#app :is(.haven-group-tabs,.ar-ptabs){
+   position:relative!important;inset:auto!important;z-index:auto!important;
+   transform:none!important;
+ }
+ html body main#app :is(.nt-mobile-menu,.lc-mobile-menu,.ar-nav){display:none!important}
+ html body main#app :is(.nt-heading,.lc-header){gap:8px!important;min-width:0!important}
+ @media(min-width:701px){
+   html body header#sohamBanner{position:sticky!important;top:0!important;z-index:30!important}
+   html body main#app#app#app .haven-group-tabs{display:none!important}
+   html body #desktopPageRail{
+     overscroll-behavior-y:contain!important;scrollbar-gutter:stable;
+     background:#101b2cf7!important;
+   }
+ }
+ @media(max-width:700px){
+   html body header#sohamBanner{position:relative!important;top:auto!important;z-index:2!important}
+   html body main#app#app#app .haven-group-tabs{
+     width:100%!important;max-width:100%!important;
+     grid-template-columns:repeat(var(--haven-tabs),minmax(0,1fr))!important;
+     margin:4px 0 10px!important;gap:4px!important;overflow:visible!important;
+   }
+   html body main#app#app#app .haven-group-tabs button{
+     min-width:0!important;white-space:normal!important;
+     min-height:36px!important;line-height:1.25!important;padding:5px 3px!important;
+   }
+   html body>#nestNav.bottomNav{
+     background:#101b2b!important;background-image:none!important;
+     backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+     box-shadow:0 -2px 12px #0005!important;
+     overflow:hidden!important;
+   }
+   html body.hasBottomNav{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+ }
+}
+</style></body></html>
