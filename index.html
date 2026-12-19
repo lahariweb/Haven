@@ -7008,7 +7008,7 @@ function rituStats(r=rituLoad()){
  const scored=P.filter(p=>p.status).slice(-12)
  const late=scored.filter(p=>p.status==='late'),early=scored.filter(p=>p.status==='early'),onTime=scored.filter(p=>p.status==='on-time')
  const avgOf=a=>a.length?Math.round(a.reduce((s,x)=>s+Math.abs(x.deviationDays),0)/a.length*10)/10:null
- return {P,cycles,avg,shortest,longest,regular,typDev,last,predicted,lateBy,status,scored,late,early,onTime,
+ return {P,cycles,avg,periodDays:rituAvgPeriodDays(r),shortest,longest,regular,typDev,last,predicted,lateBy,status,scored,late,early,onTime,
   pct:scored.length?Math.round(onTime.length/scored.length*100):null,avgLate:avgOf(late),avgEarly:avgOf(early),longestDelay:late.length?Math.max(...late.map(p=>p.deviationDays)):null,set}
 }
 function rituPhase(d,S){
@@ -7022,7 +7022,7 @@ function rituPhase(d,S){
   if(today>=addDaysISO(s,L)){const day=rDist(s,d)+1,N=addDaysISO(s,L),ov=addDaysISO(N,-S.set.lutealLength);return {phase:'late',day,L,start:s,next:N,ov,w0:addDaysISO(ov,-2),w1:addDaysISO(ov,2),pct:1,projected:true,complete:false,overdue:true}}
   const k=Math.floor(rDist(s,d)/S.avg);s=addDaysISO(s,k*S.avg);L=S.avg;pEnd=null;projected=true}
  const N=addDaysISO(s,L),day=rDist(s,d)+1
- const mEnd=pEnd&&!projected?pEnd:addDaysISO(s,4)
+ const mEnd=pEnd&&!projected?pEnd:addDaysISO(s,(S.periodDays||5)-1)
  const ov=addDaysISO(N,-S.set.lutealLength),w0=addDaysISO(ov,-2),w1=addDaysISO(ov,2)
  const ph=d<=mEnd?'menstrual':d<w0?'follicular':d<=w1?'ovulation':rDist(d,N)<=6?'late':'early'
  return {phase:ph,day,L,start:s,next:N,ov,w0,w1,pct:Math.min(1,day/L),projected,complete:!!next&&!projected}
@@ -7164,7 +7164,7 @@ function renderRitu(){
  const prompt=`<p class="rPrompt">${learn?'Learning mode · ':''}Check-ins today: <b>${todayCount}/${target}</b>${todayCount<target&&nextSlot?` · next around ${fmt12(String(nextSlot[3]).padStart(2,'0')+':00')}`:''}</p>`
  return `<section class="card ritu"><div class="prline"><h3>Ritu</h3><span>${niceDate(today,{weekday:'short',day:'numeric',month:'short'})}</span></div>
  ${head}
- <div class="rBtns"><button class="btn" onclick="rituOpen('start')">Log period start</button><button class="btn secondary" onclick="rituOpen('end')">Log period end</button><button class="btn secondary" onclick="rituOpen('check')">Quick check-in</button></div>
+ <div class="rBtns"><button class="btn" onclick="rituOpen('start')">Log period start</button><button class="btn secondary" onclick="rituOpen('check')">Quick check-in</button></div>
  <div id="rituForm">${rituFormHTML(r)}</div>
  <nav class="rituQuickNav" aria-label="Ritu sections"><a href="#rituHistory">History</a><a href="#rituInsights">Insights</a><a href="#rituPunctuality">Punctuality</a></nav>
  ${rituHistory(r,S)}${insights.replace('class="rSub"','id="rituInsights" class="rSub"')}${punct.replace('class="rSub"','id="rituPunctuality" class="rSub"')}
@@ -7172,7 +7172,7 @@ function renderRitu(){
  </section>
  <details class="card cyFert"${cyOpenUi.fert?' open':''} ontoggle="cyOpenUi.fert=this.open"><summary>Fertility & intimacy</summary>${cycleCard(true)}</details>`
 }
-function rituOpen(k,id){if(!id&&['start','end','check','sleep'].includes(k)&&dateForDay(selectedDay)>plannerNow().iso)return toast('Choose today or a past date to log.');rituUi.form=rituUi.form===k&&!id?null:k;rituUi.edit=id||null;const el=document.getElementById('rituForm');if(el){el.innerHTML=rituFormHTML(rituLoad());el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+function rituOpen(k,id){if(!id&&['check','sleep'].includes(k)&&dateForDay(selectedDay)>plannerNow().iso)return toast('Choose today or a past date to log.');rituUi.form=rituUi.form===k&&!id?null:k;rituUi.edit=id||null;const el=document.getElementById('rituForm');if(el){el.innerHTML=rituFormHTML(rituLoad());el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 function rituRate(name,cur,max=5,min=1){return `<div class="rRate" role="group" aria-label="${name}"><span>${name}</span>${Array.from({length:max-min+1},(_,i)=>i+min).map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}" onclick="rituPick(this)">${v}</button>`).join('')}</div>`}
 function rituPick(b){const g=b.parentElement;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b&&x.getAttribute('aria-pressed')!=='true'?'true':'false'))}
 function rituVal(form,name){const b=form.querySelector(`.rRate[aria-label="${name}"] button[aria-pressed=true]`);return b?+b.dataset.v:null}
@@ -7180,14 +7180,10 @@ function rituFormHTML(r){
  const k=rituUi.form,date=dateForDay(selectedDay),today=plannerNow().iso,now=plannerNow().time;if(!k)return ''
  const close=`<button type="button" class="btn ghost" onclick="rituOpen(null)">Cancel</button>`
  if(k==='start'||k==='end'){
-  const P=r.periods,e=rituUi.edit?P.find(p=>p.start===rituUi.edit):null
-  const open=[...P].reverse().find(p=>p.start<=date)
-  if(k==='end'&&!e&&!open)return `<div class="rForm"><p>Log a period start first.</p>${close}</div>`
-  return `<form class="rForm" onsubmit="event.preventDefault();rituSavePeriod(this,'${k}','${e?e.start:''}')"><h4>${e?'Edit period':k==='start'?'Log period start':'Log period end'}</h4>
-  ${k==='start'||e?`<label>Start<input name="start" type="date" required max="${today}" value="${e?e.start:date}"></label>`:''}
-  ${k==='end'||e?`<label>End${e?' · optional':''}<input name="end" type="date" max="${today}" ${e?'':'required'} value="${e?e.end||'':date}" min="${(e||open).start}"></label>`:''}
-  <div class="rBtns"><button class="btn">Save</button>${close}</div></form>`
+  const e=rituUi.edit?r.periods.find(p=>p.start===rituUi.edit):null;
+  return `<form class="rForm" onsubmit="event.preventDefault();rituSavePeriod(this,'start','${e?e.start:''}')"><h4>${e?'Edit period start':'Log period start'}</h4><label>Period start date<input name="start" type="date" required max="${today}" value="${e?e.start:date>today?today:date}"></label><p class="rMuted">Previous dates are allowed, even before your Haven tracking start. End date is estimated using your recorded durations or the default.</p><div class="rBtns"><button class="btn">Save</button>${close}</div></form>`
  }
+
  if(k==='check'){
   const e=rituUi.edit?r.checkins.find(c=>c.id===rituUi.edit):null
   return `<form class="rForm" onsubmit="event.preventDefault();rituSaveCheck(this,'${e?e.id:''}')"><h4>${e?'Edit check-in':'Quick check-in'}</h4>
@@ -7210,21 +7206,15 @@ function rituFormHTML(r){
  return ''
 }
 function rituSavePeriod(form,k,orig){
- const r=rituLoad(),f=form.elements,today=plannerNow().iso
- const start=f.start?.value,end=f.end?.value||null
- if((start&&!rituCanLog(start))||(end&&!rituCanLog(end)))return toast('Choose a current or past date within tracking.',true);
- if(orig){const p=r.periods.find(x=>x.start===orig);if(!p)return;if(end&&end<start)return toast('End must be after start.');if(r.periods.some(x=>x!==p&&x.start===start))return toast('A period already starts that day.');p.start=start;p.end=end}
- else if(k==='start'){
-  if(r.periods.some(x=>x.start===start))return toast('A period already starts that day.')
-  const prev=[...r.periods].reverse().find(x=>x.start<start);if(prev&&rDist(prev.start,start)<10)return toast('That is within 10 days of the last start. Check the date.')
-  r.periods.push({start,end:null})
- }else{
-  const open=[...r.periods].reverse().find(x=>x.start<=end);if(!open)return toast('No period start before that date.')
-  if(rDist(open.start,end)>14)return toast('That end is more than 2 weeks after the start. Check the dates.')
-  open.end=end
- }
- rituRecalc(r);if(rituSave(r)){const p=r.periods.find(x=>x.start===start)||r.periods.at(-1);rituUi={form:null,edit:null};render();toast(k==='start'&&!orig&&p?.status?`Logged · ${p.status==='on-time'?'on time':p.status} (${p.deviationDays>0?'+':''}${p.deviationDays})`:'Saved')}
+ const r=rituLoad(),start=form.elements.start?.value,today=plannerNow().iso;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(start||'')||start>today)return toast('Choose a valid current or past date.',true);
+ const p=orig?r.periods.find(x=>x.start===orig):null;
+ if(r.periods.some(x=>x!==p&&x.start===start))return toast('A period already starts that day.');
+ if(p){if(p.end&&p.end<start)return toast('The previously recorded end is before that start. Check the date.');p.start=start}
+ else r.periods.push({start,end:null});
+ rituRecalc(r);if(rituSave(r)){if(profileId===GUEST_ID)saveQuiet();rituUi={form:null,edit:null};render();toast('Period start logged')}
 }
+
 function rituSaveCheck(form,id){
  const r=rituLoad(),f=form.elements,vals={energy:rituVal(form,'Energy'),focus:rituVal(form,'Focus'),mood:rituVal(form,'Mood'),stress:rituVal(form,'Stress')}
  if(!rituCanLog(f.date.value))return toast('Choose a current or past date within tracking.',true);
@@ -7243,7 +7233,7 @@ function rituDel(type,id){rituUi={form:'del',edit:type+'::'+id};const el=documen
 function rituDelNow(type,id){const r=rituLoad();if(type==='p')r.periods=r.periods.filter(p=>p.start!==id);if(type==='c')r.checkins=r.checkins.filter(c=>c.id!==id);if(type==='s')r.sleep=r.sleep.filter(s=>s.date!==id);rituRecalc(r);if(rituSave(r)){rituUi={form:null,edit:null};render();toast('Deleted')}}
 function rituHistory(r,S){
  const fmt=x=>niceDate(x,{day:'numeric',month:'short',year:'numeric'})
- const per=[...r.periods].reverse().map(p=>`<div class="rHist"><span>${fmt(p.start)}${p.end?' – '+niceDate(p.end,{day:'numeric',month:'short'}):' · end not logged'}${p.status?` · <em class="${p.status}">${p.status==='on-time'?'on time':p.status} ${p.deviationDays>0?'+':''}${p.deviationDays}</em>`:''}</span><button class="btn ghost" onclick="rituOpen('start','${p.start}')">Edit</button><button class="btn ghost" onclick="rituDel('p','${p.start}')">Delete</button></div>`).join('')
+ const per=[...r.periods].reverse().map(p=>`<div class="rHist"><span>${fmt(p.start)}${p.end?' – '+niceDate(p.end,{day:'numeric',month:'short'}):' · estimated end '+niceDate(addDaysISO(p.start,rituAvgPeriodDays(r)-1),{day:'numeric',month:'short'})}${p.status?` · <em class="${p.status}">${p.status==='on-time'?'on time':p.status} ${p.deviationDays>0?'+':''}${p.deviationDays}</em>`:''}</span><button class="btn ghost" onclick="rituOpen('start','${p.start}')">Edit</button><button class="btn ghost" onclick="rituDel('p','${p.start}')">Delete</button></div>`).join('')
  const ci=[...r.checkins].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,40).map(c=>`<div class="rHist"><span>${fmt(c.date)} · ${fmt12(c.time)} · ${[['E',c.energy],['F',c.focus],['M',c.mood],['S',c.stress]].filter(x=>x[1]!=null).map(x=>x[0]+x[1]).join(' ')}${c.symptoms?.cramps?' · cramps '+c.symptoms.cramps:''}${c.symptoms?.headache?' · headache '+c.symptoms.headache:''}${c.symptoms?.other?' · '+escapeHtml(c.symptoms.other):''}</span><button class="btn ghost" onclick="rituOpen('check','${c.id}')">Edit</button><button class="btn ghost" onclick="rituDel('c','${c.id}')">Delete</button></div>`).join('')
  const sl=[...r.sleep].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(s=>`<div class="rHist"><span>${fmt(s.date)} · ${s.hours} h · quality ${s.quality}</span><button class="btn ghost" onclick="rituOpen('sleep','${s.date}')">Edit</button><button class="btn ghost" onclick="rituDel('s','${s.date}')">Delete</button></div>`).join('')
  return `<details id="rituHistory" class="rSub"><summary>History</summary><h5>Periods</h5>${per||'<p class="rMuted">None yet.</p>'}</details>`
@@ -7255,7 +7245,7 @@ function rituWipeNow(){rituSave({periods:[],checkins:[],sleep:[],settings:{...RI
 function periodLog(){
  const r=rituRaw();if(!r||!Array.isArray(r.periods))return (state.prana||{}).period||{}
  const out={},today=plannerNow().iso
- for(const p of r.periods){const end=p.end||[addDaysISO(p.start,4),today].sort()[0];for(let x=p.start,i=0;x<=end&&i<15;x=addDaysISO(x,1),i++)out[x]=x===p.start?'start':x===end&&p.end?'end':'flow'}
+ for(const p of r.periods){const end=p.end||[addDaysISO(p.start,rituAvgPeriodDays(r)-1),today].sort()[0];for(let x=p.start,i=0;x<=end&&i<15;x=addDaysISO(x,1),i++)out[x]=x===p.start?'start':x===end&&p.end?'end':'flow'}
  return out
 }
 
@@ -7610,11 +7600,8 @@ function havenResetHistory(){
  const row=(title,done)=>`<div class="haven-history-row"><span>${esc(title)}</span><span class="${done?'haven-done':'hb-note'}">${done?'Completed':'Not completed'}</span></div>`;
  return `<section class="hb-card haven-history"><h3>Reset rituals</h3>${current.map(([k,p,label])=>row(label,ss[k+':'+p]?.status==='done')).join('')}${old.length?`<details><summary>Past resets</summary>${old.map(r=>row(r.label||r.period,r.status==='done')).join('')}</details>`:''}</section>`
 }
-function havenSleepForm(d){
- if(d>plannerNow().iso)return '';
- const w=scheduleSleepRecord(d).wake||'',b=scheduleSleepRecord(addDaysISO(d,-1)).bed||'';
- return `<details class="haven-history haven-sleep-form"><summary>Log wake-up & sleep</summary><form onsubmit="event.preventDefault();havenSaveSleep(this)"><label>Date<input name="date" type="date" required value="${d}" min="${trackStartDate()}" max="${plannerNow().iso}" onchange="this.form.elements.bed.value='';this.form.elements.wake.value=''"></label><label>Previous bedtime<input name="bed" type="time" value="${escapeHtml(b)}"></label><label>Wake-up<input name="wake" type="time" value="${escapeHtml(w)}"></label><button class="hb-btn">Save sleep</button></form></details>`
-}
+function havenSleepForm(d){const w=scheduleSleepRecord(d).wake,b=scheduleSleepRecord(addDaysISO(d,-1)).bed;return `<div class="haven-history haven-sleep-form"><p>Wake-up ${w?fmt12(w):'Not logged'} · Previous bedtime ${b?fmt12(b):'Not logged'}</p><button class="hb-btn" onclick="selectedDay=dayNumberFor('${d}');openRoute('today','day');requestAnimationFrame(()=>document.getElementById('myRoutineTracking')?.scrollIntoView({block:'center'}))">Open routine sleep logs</button></div>`}
+
 function havenSaveSleep(form){
  const d=form.elements.date.value,w=form.elements.wake.value,b=form.elements.bed.value;
  if(!rituCanLog(d)||(!w&&!b))return toast('Select a date and enter a time.');
@@ -7654,7 +7641,7 @@ function havenVitaHistory(){
  <h4>Cycle phase vs logged ratings</h4><p class="hb-note">Estimated phase · all logged dates; gaps are not zero ratings.</p><div class="haven-phase-table">${Object.entries(LAYA_PH_NAME).map(([k,label])=>{const a=rows.filter(r=>(r.phaseEstimate||"none")===k),e=avg(a.map(r=>r.energy)),m=avg(a.map(r=>r.mood));return `<div><span>${esc(label)}</span><span title="Energy" style="--v:${(e||0)*20}%;--c:#70cfb5">${display(e)}</span><span title="Mood" style="--v:${(m||0)*20}%;--c:#a9bafa">${display(m)}</span><small>${a.filter(r=>r.energy!=null||r.mood!=null).length} days</small></div>`}).join('')}</div>
  ${havenSleepForm(today)}
  ${hist('Wake-up & sleep',rows.filter(r=>r.wake||r.sleepHours!=null),r=>`<div class="haven-history-row"><span>${dateLabel(r.date)}</span><span>${r.wake?fmt12(r.wake):'—'} wake · ${r.sleepHours==null?'—':display(r.sleepHours)+' h'}</span></div>`)}
- ${hist('Period records',R.periods||[],p=>`<div class="haven-history-row"><span>${dateLabel(p.start)}</span><span>${p.end?dateLabel(p.end):'End not logged'}</span></div>`)}
+ ${hist('Period records',R.periods||[],p=>`<div class="haven-history-row"><span>${dateLabel(p.start)}</span><span>${p.end?dateLabel(p.end):'Estimated end '+dateLabel(addDaysISO(p.start,rituAvgPeriodDays(R)-1))}</span></div>`)}
  ${hist('Intimacy check-ins',Object.keys(intimacy).sort(),d=>`<div class="haven-history-row"><span>${dateLabel(d)}</span><span>Logged</span></div>`)}
  ${hist('Ovulation check-ins',ov.sort(),([d,r])=>`<div class="haven-history-row"><span>${dateLabel(d)}</span><span>${esc([r.temperature||r.temp||r.tempFeeling||r.thermal,r.mucus].filter(Boolean).join(' · ')||'Logged')}</span></div>`)}
  <p class="hb-note">Export includes actual sleep, cycle, intimacy and activity records. Review before sharing.</p></section>`
@@ -7766,7 +7753,7 @@ function plannerReminderTick(){
    selectedDay=dayNumberFor(item.sleepDate)
    calMonthOffset=0
    openSheetId=null;sheetDraft=null
-   Pr.view('routine')
+   Pr.view('day');requestAnimationFrame(()=>document.getElementById('myRoutineTracking')?.scrollIntoView({block:'center'}))
   }else if(item.client){
    AR.openClient(item.client)
   }else if(item.reset){
@@ -10131,7 +10118,7 @@ const RT=(()=>{
  function sorted(l){return l.slice().sort((a,b)=>(a.routineRank??99999)-(b.routineRank??99999)||planMinute(a.time||'00:00')-planMinute(b.time||'00:00'))}
  function editable(d,logging=false){if(d<trackStartDate()||logging&&d>now().iso){toast(logging?'Log actual times from the tracking start date up to today.':'Date is before your tracking start date.',true);return false}return true}
  function freeze(l){if(l[0])delete l[0].originalPlan;for(const b of l)delete b.originalPlan}
- function saveRows(d,l){freeze(l);setDayBlocks(dayNumberFor(d),l);save()}
+ function saveRows(d,l){freeze(l);setDayBlocks(dayNumberFor(d),l);save();refreshTrackingExpanded()}
  function planned(b){return b.time?fmt12(b.time)+(b.dur?' – '+fmt12(toHHMM(toMin(b.time)+Number(b.dur))):''):'No planned time'}
  function actual(b){if(scheduleSleepType(b))return b.actualStart?fmt12(b.actualStart):'Required · not logged';return b.actualStart&&b.actualEnd?fmt12(b.actualStart)+' – '+fmt12(b.actualEnd)+' · '+minutes(b.actualStart,b.actualEnd)+' min':b.actualStart?'Started '+fmt12(b.actualStart):b.done?'Completed · times not logged':'Not logged'}
  function minutes(a,b){return (toMin(b)-toMin(a)+1440)%1440}
@@ -10219,16 +10206,45 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   <div class="rt-main"><b>${esc(b.title)}</b><small>${timeline?esc(g)+' · ':''}${esc(type(b))}${h?' · Linked habit':''}${b.locked?' · Locked':''}</small>${timeline?'':`<span>Planned: ${esc(planned(b))}</span>`}${timeline?'':`<span class="rt-actual">Logged: ${esc(actual(b))}</span>`}${b.skipped&&!b.done?'<small>Skipped</small>':''}</div>
   ${timeline?`<div class="haven-logged"><small>Logged</small><span>${esc(actual(b))}</span>${havenTypicalDuration(b,d)}</div>`: ''}<div class="rt-row-actions">${expanded&&!timeline?'<button class="hb-btn sm" data-rt="row-up" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity up">↑</button><button class="hb-btn sm" data-rt="row-down" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity down">↓</button>':''}<button class="hb-btn sm" data-rt="${b.done?'log':'edit'}" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="${b.done?'Edit log':'Edit activity'}">${b.done?'Edit log':'Edit'}</button>${b.done?`<button class="hb-btn sm" data-rt="reopen" data-id="${esc(b.id)}" data-d="${esc(d)}">Undo</button>`:`<button class="hb-btn sm" data-rt="log" data-id="${esc(b.id)}" data-d="${esc(d)}">${scheduleSleepType(b)?'Log time':'Log'}</button>${scheduleSleepType(b)?'':`<button class="hb-btn sm" data-rt="omit" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="Remove from this day">Remove</button>`}`}</div></article>`
  }
- function tracking(){
-  const d=DAY(),all=rows(d),done=all.filter(b=>b.done),open=all.filter(b=>!b.done),can=d<=now().iso;
-  const sortedRows=xs=>xs.slice().sort((a,b)=>planMinute(a.time||'00:00')-planMinute(b.time||'00:00'));
-  const attr=b=>`data-d="${esc(d)}" data-id="${esc(b.id)}"`;
-  const item=b=>{const sl=scheduleSleepType(b),started=b.actualStart&&!b.actualEnd,small=type(b)==='Habit'&&(Number(b.dur)||0)<=15;
-    const action=b.done?'log':sl==='wake'?'wake':sl?'log':started?'finishquick':small?'check':'startquick';
-    const label=b.done?'Edit log':sl==='wake'?'Log wake-up':sl?'Log sleep':started?'Finish':small?'Complete':'Start';
-    return `<article class="rt-row haven-simple-row${b.done?' done':''}"><time class="rt-time">${esc(planned(b))}</time><div class="rt-main"><b>${esc(b.title)}</b><small>${esc(actual(b))}</small></div><div class="rt-row-actions"><button class="hb-btn ${started?'haven-finish':''}" data-rt="${action}" ${attr(b)} ${can?'':'disabled'}>${label}</button>${!b.done&&!sl?'<button class="hb-btn sm" data-rt="log" '+attr(b)+' aria-label="Manual log">⋯</button>':''}</div></article>`};
-  return `<details class="hb-card haven-routine-track" data-haven-section="my-routine" open><summary class="hb-ch"><h3>Routine tracking</h3><span>${done.length}/${all.length} complete</span></summary>${havenNowBanner(d,open)}<div class="rt-timeline">${sortedRows(open).map(item).join('')||'<p class="hb-note">All activities completed.</p>'}</div><details class="haven-completed" data-haven-section="my-routine-completed"><summary>Completed · ${done.length}</summary><div class="rt-timeline">${sortedRows(done).map(item).join('')}</div></details><button class="hb-btn" onclick="openRoute('today','routine')">Plan My Routine</button></details>`
+ let routineTap={id:'',at:0},routineTapTimer=null;
+ function routineSkip(d,id,on=true){if(!editable(d,true))return;const l=list(d),b=l.find(x=>x.id===id);if(!b||scheduleSleepType(b)||b.done||b.routineOmitted)return;
+  snapshotForUndo(on?'Routine skipped':'Routine restored');b.skipped=on;clearSkipOwnership(b);b.statusReset=true;saveRows(d,l)
  }
+ function routineCompleteTap(e){
+  const d=e.dataset.d,id=e.dataset.id,b=list(d).find(x=>x.id===id);if(!b||!editable(d,true)||b.skipped||scheduleSleepType(b))return;
+  const n=Date.now(),same=routineTap.id===id&&n-routineTap.at<450;routineTap={id,at:n};
+  if(same){clearTimeout(routineTapTimer);if(b.done)applyLog(d,id,'','','',false);return}
+  if(b.done)return;
+  routineTapTimer=setTimeout(()=>{const cur=list(d).find(x=>x.id===id);if(!cur||cur.done||cur.skipped)return;const end=cur.actualStart?now().time:cur.actualEnd||'';applyLog(d,id,cur.actualStart||'',end,cur.actualNote||'')},250)
+ }
+ function routineMove(d,id){const b=list(d).find(x=>x.id===id);if(!b||b.done||scheduleSleepType(b)||!editable(d))return;
+  showDialog('Move activity',`<form class="pmd-form" data-rtform="move" data-d="${esc(d)}" data-id="${esc(id)}"><p>${esc(b.title)}</p><label>New planned start<input name="time" type="time" required value="${esc(b.time||'09:00')}"></label><label>Planned duration (minutes)<input name="dur" type="number" min="0" max="1440" value="${Number(b.dur)||0}" required></label><p class="hb-note">Changes the time for the selected day only.</p><div class="pmd-dfoot"><button class="pmd-primary">Move</button></div></form>`)
+ }
+ function routineWakeForm(d,all){
+  const b=all.find(x=>scheduleSleepType(x)==='wake'),v=scheduleSleepRecord(d).wake||'',plannedWake=state.routineWakeAdjustments?.[d]?.[0]?.plannedWake||b?.time||state.prana?.wake||'07:30';
+  return `<form class="routine-wake-form" data-rtform="wake-inline" data-d="${esc(d)}"><div class="routine-wake-label"><b>Wake-up time</b><small>Planned ${fmt12(plannedWake)} · ${v?'Logged '+fmt12(v):'Required'}</small></div><label class="routine-wake-input"><span>Actual wake-up</span><input name="wake" type="time" required aria-label="Actual wake-up time" value="${esc(v||(d===now().iso?now().time:plannedWake))}" ${d>now().iso?'disabled':''}></label><button type="submit" class="hb-btn" ${d>now().iso?'disabled':''}>${v?'Update':'Log wake-up'}</button></form>`
+ }
+ function routineTable(d,items,wide=false){
+  const can=d<=now().iso,sorted=items.slice().sort((a,b)=>planMinute(a.time||'00:00')-planMinute(b.time||'00:00')),attr=b=>`data-d="${esc(d)}" data-id="${esc(b.id)}"`;
+  return `<div class="routine-table-scroll"><table class="routine-table"><thead><tr><th scope="col">Activity</th><th scope="col">Planned</th><th scope="col">Actual</th>${wide?'<th scope="col">Actions</th>':''}</tr></thead><tbody>${sorted.map(b=>{
+   const sl=scheduleSleepType(b),a=attr(b),passed=can&&(d<now().iso||(d===now().iso&&now().time>= (b.time||'23:59'))),started=b.actualStart&&!b.actualEnd,done=b.done,skip=b.skipped&&!done;
+   const orig=sl==='wake'&&state.routineWakeAdjustments?.[d]?.[0]?.plannedWake;const plan=orig?fmt12(orig):planned(b);
+   const act=skip?'Skipped':sl?(b.actualStart?fmt12(b.actualStart):'—'):b.actualStart&&b.actualEnd?fmt12(b.actualStart)+' – '+fmt12(b.actualEnd):b.actualStart?fmt12(b.actualStart)+' · ongoing':done?(b.actualLoggedAt?fmt12(new Date(b.actualLoggedAt).toLocaleTimeString('en-GB',{timeZone:'Australia/Melbourne',hour:'2-digit',minute:'2-digit'})):'Done · untimed'):'—';
+   const primary=sl==='wake'?'':sl==='bed'?`<button class="routine-pill" data-rt="log" ${a} ${can?'':'disabled'}>${done?'Edit':'Log sleep'}</button>`:skip?`<button class="routine-icon" data-rt="unskip-routine" ${a} title="Undo skip" aria-label="Undo skip ${esc(b.title)}">↶</button>`:`<button class="routine-icon routine-complete ${done?'is-done':''}" data-rt="complete-tap" ${a} ${can?'':'disabled'} title="${done?'Double tap to undo':'Tap to complete'}" aria-label="${done?'Double tap to undo completion of':'Complete'} ${esc(b.title)}">${done?'✓':'○'}</button>${!done&&passed?`<button class="routine-icon routine-skip" data-rt="skip-routine" ${a} aria-label="Skip ${esc(b.title)}" title="Skip activity">⏭</button>`:''}`;
+   const extra=wide&&!sl?`<button class="routine-pill" data-rt="log" ${a} ${can?'':'disabled'}>Log time</button>${!done&&!skip&&!started?`<button class="routine-pill" data-rt="startquick" ${a} ${can?'':'disabled'}>Start</button>`:''}${done?`<button class="routine-pill" data-rt="reopen" ${a}>Undo</button>`:`<button class="routine-pill" data-rt="move-routine" ${a}>Move</button>`}${!done?`<button class="routine-pill routine-danger" data-rt="omit" ${a}>Delete</button>`:''}`:'';
+   return `<tr class="${done?'routine-done':skip?'routine-skipped':''}"><td><b>${esc(b.title)}</b>${wide?'<small>'+esc(group(b))+'</small>':''}</td><td>${esc(plan)}</td><td><span>${esc(act)}</span>${wide?'':`<div class="routine-actions">${primary}</div>`}</td>${wide?`<td><div class="routine-actions">${primary}${extra}</div></td>`:''}</tr>`
+  }).join('')||`<tr><td colspan="${wide?4:3}">No activities</td></tr>`}</tbody></table></div>`
+ }
+ function trackingBody(wide=false){
+  const d=DAY(),all=rows(d),wake=all.find(x=>scheduleSleepType(x)==='wake'),done=all.filter(b=>b.done&&b!==wake),open=all.filter(b=>!b.done&&b!==wake),removed=list(d).filter(b=>b.routineOmitted);
+  return routineWakeForm(d,all)+`<div class="routine-table-top"><small>Tap ○ to complete · double tap ✓ to undo</small>${wide?'':'<button type="button" class="hb-btn" data-rt="expand-tracking">Expand</button>'}</div>`+routineTable(d,wake?[wake,...open]:open,wide)+`<details class="haven-completed" data-haven-section="my-routine-completed${wide?'-wide':''}"><summary>Completed · ${done.length}</summary>${routineTable(d,done,wide)}</details>${wide&&removed.length?`<details class="rt-omitted"><summary>Deleted for this day · ${removed.length}</summary>${removed.map(b=>`<div class="rt-restore"><span>${esc(b.title)}</span><button class="hb-btn" data-rt="restore" data-d="${esc(d)}" data-id="${esc(b.id)}">Restore</button></div>`).join('')}</details>`:''}`
+ }
+ function tracking(){const all=rows(DAY()),done=all.filter(b=>b.done).length;
+  return `<details class="hb-card haven-routine-track" data-haven-section="my-routine" open><summary class="hb-ch"><h3>Routine tracking</h3><span>${done}/${all.length} complete</span></summary>${trackingBody()}<button class="hb-btn" onclick="openRoute('today','routine')">Plan My Routine</button></details>`
+ }
+ function showTrackingExpanded(){document.getElementById('rtTrackingDlg')?.remove();const dlg=document.createElement('dialog');dlg.id='rtTrackingDlg';dlg.className='pmd-dlg routine-expanded-dialog';dlg.innerHTML=`<div class="pmd-dhd"><h3>Daily routine · ${esc(niceDate(DAY()))}</h3><button type="button" class="pmd-ibtn" data-rt="close-tracking" aria-label="Close expanded routine">✕</button></div><div class="pmd-dbody" id="routineExpandedBody">${trackingBody(true)}</div>`;document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove());dlg.showModal()}
+ function refreshTrackingExpanded(){const el=document.getElementById('routineExpandedBody');if(el){const was=el.querySelector('.haven-completed')?.open;el.innerHTML=trackingBody(true);if(was)el.querySelector('.haven-completed').open=true}}
+
  function setupRow(b,d){return `<article class="rt-row" data-rtrow="${esc(b.id)}" data-d="${esc(d)}" data-group="${esc(group(b))}"><button class="rt-grip" data-rtgrip="row" aria-label="Drag activity">⠿</button><div class="rt-main"><b>${esc(b.title)}</b><small>${esc(type(b))} · ${esc(planned(b))}${b.locked?' · Locked':''}</small></div><div class="rt-row-actions"><button class="hb-btn sm" data-rt="edit" data-id="${esc(b.id)}" data-d="${esc(d)}">Edit</button>${scheduleSleepType(b)?'':'<button class="hb-btn sm" data-rt="omit" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'">Remove</button>'}</div></article>`}
  function saveTemplate(){const d=DAY(),from=addDaysISO(d<now().iso?now().iso:d,1),blocks=rows(d).map(b=>{const x={...b,id:'rt_'+crypto.randomUUID(),done:false,skipped:false};for(const k of ['actualStart','actualEnd','actualMinutes','actualNote','actualLoggedAt','statusReset','originalPlan','legacyCombinedLog','routineOmitted'])delete x[k];return x});snapshotForUndo('Future routine saved');(state.futureRoutineDefaults??={})[from]={blocks};save();toast('Routine saved for future unscheduled dates')}
  function schedule(){if(draftOwner!==profileId){draftOwner=profileId;importDraft='';preview=null;importDay=null;reportText=''}const d=DAY(),all=list(d),visible=all.filter(b=>!b.routineOmitted),omitted=all.filter(b=>b.routineOmitted),groups=orderedGroups(visible),groupHabits=HB.habits().filter(h=>h.group&&!all.some(b=>matchedHabit(b,d)?.id===h.id)&&HB.status(h,d)!=='none'&&HB.status(h,d)!=='rest');
@@ -10282,11 +10298,13 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
  }
  function showSummary(){reportText=summary();showDialog('Routine patterns · last 30 days',`<p class="hb-note">Review the report before sharing. It includes activity titles, actual times and your optional routine notes.</p><textarea id="rtReport" rows="14" readonly>${esc(reportText)}</textarea><div class="rt-actions"><button class="pmd-primary" data-rt="copy">Copy for AI</button></div>`)}
  function legacyTools(){showDialog('Advanced schedule tools','<div class="rt-actions"><button class="hb-btn" data-rt="late">Shift routine later</button><button class="hb-btn" data-rt="oldreorder">Rearrange planned times</button><button class="hb-btn" data-rt="pickday">Pick my day</button></div><p class="hb-note">These original tools remain available. Rearranging planned times can move the schedule.</p>')}
- const A={close,template:saveTemplate,wake:e=>startLateToday(),startquick:e=>{if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);saveStart(e.dataset.d,e.dataset.id,now().time,b?.actualNote||'')},finishquick:e=>{const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);if(b)applyLog(e.dataset.d,b.id,b.actualStart,now().time,b.actualNote||'')},'row-up':e=>shiftRow(e.dataset.d,e.dataset.id,-1),'row-down':e=>shiftRow(e.dataset.d,e.dataset.id,1),log:e=>log(e.dataset.d,e.dataset.id),check:e=>check(e.dataset.d,e.dataset.id,e),edit:e=>edit(e.dataset.d,e.dataset.id),add:()=>add(DAY()),omit:e=>omit(e.dataset.d,e.dataset.id),restore:e=>omit(e.dataset.d,e.dataset.id,false),reopen:e=>{if(applyLog(e.dataset.d,e.dataset.id,'','','',false))close()},now:e=>{e.closest('form').elements[e.dataset.field].value=now().time},savestart:e=>{const f=e.closest('form');if(saveStart(f.dataset.d,f.dataset.id,f.elements.start.value,f.elements.note.value))close()},expand:()=>{expanded=!expanded;render()},groups:groupDialog,'rename-group':e=>renameGroup(e.dataset.group),'group-up':e=>reorderGroup(e.dataset.group,-1),'group-down':e=>reorderGroup(e.dataset.group,1),preview:previewImport,summary:showSummary,addhabit:e=>addHabit(e.dataset.id),copy:async()=>{const t=document.getElementById('rtReport');try{await navigator.clipboard.writeText(t.value);toast('Routine summary copied')}catch{t.select();try{document.execCommand('copy')?toast('Routine summary copied'):toast('Select and copy the report manually',true)}catch{toast('Select and copy the report manually',true)}}},legacy:e=>{close();openSheetFor(e.dataset.id)},'legacy-tools':legacyTools,late:()=>{close();startLateToday()},oldreorder:()=>{close();openRearrangeModal()},pickday:()=>{close();pickDay()}};
+ const A={close,template:saveTemplate,"expand-tracking":showTrackingExpanded,"close-tracking":()=>document.getElementById("rtTrackingDlg")?.close(),"complete-tap":routineCompleteTap,"skip-routine":e=>routineSkip(e.dataset.d,e.dataset.id),"unskip-routine":e=>routineSkip(e.dataset.d,e.dataset.id,false),"move-routine":e=>routineMove(e.dataset.d,e.dataset.id),wake:e=>startLateToday(),startquick:e=>{if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);saveStart(e.dataset.d,e.dataset.id,now().time,b?.actualNote||'')},finishquick:e=>{const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);if(b)applyLog(e.dataset.d,b.id,b.actualStart,now().time,b.actualNote||'')},'row-up':e=>shiftRow(e.dataset.d,e.dataset.id,-1),'row-down':e=>shiftRow(e.dataset.d,e.dataset.id,1),log:e=>log(e.dataset.d,e.dataset.id),check:e=>check(e.dataset.d,e.dataset.id,e),edit:e=>edit(e.dataset.d,e.dataset.id),add:()=>add(DAY()),omit:e=>omit(e.dataset.d,e.dataset.id),restore:e=>omit(e.dataset.d,e.dataset.id,false),reopen:e=>{if(applyLog(e.dataset.d,e.dataset.id,'','','',false))close()},now:e=>{e.closest('form').elements[e.dataset.field].value=now().time},savestart:e=>{const f=e.closest('form');if(saveStart(f.dataset.d,f.dataset.id,f.elements.start.value,f.elements.note.value))close()},expand:()=>{expanded=!expanded;render()},groups:groupDialog,'rename-group':e=>renameGroup(e.dataset.group),'group-up':e=>reorderGroup(e.dataset.group,-1),'group-down':e=>reorderGroup(e.dataset.group,1),preview:previewImport,summary:showSummary,addhabit:e=>addHabit(e.dataset.id),copy:async()=>{const t=document.getElementById('rtReport');try{await navigator.clipboard.writeText(t.value);toast('Routine summary copied')}catch{t.select();try{document.execCommand('copy')?toast('Routine summary copied'):toast('Select and copy the report manually',true)}catch{toast('Select and copy the report manually',true)}}},legacy:e=>{close();openSheetFor(e.dataset.id)},'legacy-tools':legacyTools,late:()=>{close();startLateToday()},oldreorder:()=>{close();openRearrangeModal()},pickday:()=>{close();pickDay()}};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const f=A[b.dataset.rt];if(f){e.preventDefault();e.stopPropagation();f(b)}});
  document.addEventListener('input',e=>{if(e.target.id==='rtImportText')importDraft=e.target.value});
  document.addEventListener('change',e=>{if(e.target.id==='rtImportFile')upload(e.target.files?.[0])});
  document.addEventListener('submit',e=>{const f=e.target.closest('[data-rtform]');if(!f)return;e.preventDefault();const x=f.elements,d=f.dataset.d,k=f.dataset.rtform;
+  if(k==='wake-inline'){havenApplyLateWake(f);return}
+  if(k==='move'){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===f.dataset.id);if(!b||b.done||scheduleSleepType(b))return;snapshotForUndo('Routine time moved');b.time=x.time.value;b.dur=+x.dur.value;b.statusReset=true;saveRows(d,l);close();return}
   if(k==='log'){if(applyLog(d,f.dataset.id,x.start.value,x.end.value,x.note.value))close();return}
   if(k==='renamegroup'){const old=f.dataset.group,g=x.name.value.trim();if(!g||names().some(n=>key(n)===key(g)&&n!==old))return toast('Choose a new group name.',true);snapshotForUndo('Routine group renamed');const p=prefs();p.customGroups=(p.customGroups||[]).map(n=>n===old?g:n);p.groupOrder=(p.groupOrder||[]).map(n=>n===old?g:n);for(const rows of Object.values(state.days||{}))for(const b of rows)if(b.routineGroup===old)b.routineGroup=g;for(const rule of Object.values(state.futureRoutineDefaults||{}))for(const b of rule.blocks||[])if(b.routineGroup===old)b.routineGroup=g;save();close();groupDialog();return}
   if(k==='group'){const g=x.name.value.trim();if(!g||names().some(n=>key(n)===key(g)))return toast('Choose a new group name.',true);snapshotForUndo('Routine group added');(prefs().customGroups??=[]).push(g);save();close();groupDialog();return}
@@ -10304,7 +10322,7 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   const n=Date.now(),id=row.dataset.rtrow,d=row.dataset.d;if(tap&&tap.id===id&&tap.d===d&&n-tap.at<400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){tap=null;log(d,id)}else tap={id,d,at:n,x:e.clientX,y:e.clientY}
  });
  document.addEventListener('pointercancel',()=>{if(drag){(drag.row||drag.g)?.classList.remove('rt-dragging');drag=null;document.querySelectorAll('.rt-drop').forEach(x=>x.classList.remove('rt-drop'))}});
- return {schedule,tracking,showSummary,log,check,history:havenRoutineHistory,saveStart,applyLog,applyImport,omit,moveRow,summary,classify,importRows,rows,planned,actual,group,type,names,minutes,groupMove}
+ return {schedule,tracking,refreshTrackingExpanded,showSummary,log,check,history:havenRoutineHistory,saveStart,applyLog,applyImport,omit,moveRow,summary,classify,importRows,rows,planned,actual,group,type,names,minutes,groupMove}
 })();
 
 /* ============================= NAVIGATION: 6 groups ============================= */
@@ -11672,17 +11690,16 @@ function startLateToday(){
  dlg.addEventListener('close',()=>dlg.remove());document.body.append(dlg);dlg.showModal()
 }
 function havenApplyLateWake(form){
- const d=dateForDay(selectedDay),list=getDayBlocks(selectedDay),wake=findWakeBlock(list),entered=form.elements.wake.value;
- if(!wake||!entered)return;
- const delta=toMin(entered)-toMin(wake.time);
- if(list.some(b=>!b.done&&!b.skipped&&!b.routineOmitted&&!b.actualStart&&!b.actualEnd&&!b.locked&&b.time&&(planMinute(b.time)+delta<0||planMinute(b.time)+delta>=2880)))return toast('This shift goes outside the timetable.');
- snapshotForUndo('Late-ish wake adjustment');
- const updates=list.map(b=>b.done||b.skipped||b.routineOmitted||b.actualStart||b.actualEnd||(b.locked&&b!==wake)||!b.time?b:{...b,time:toHHMM(planMinute(b.time)+delta)});
- const revisedWake=updates.find(b=>b.id===wake.id);if(revisedWake){revisedWake.actualStart=entered;revisedWake.actualEnd=entered;revisedWake.done=true;}
+ const d=form.dataset.d||dateForDay(selectedDay),n=dayNumberFor(d),list=getDayBlocks(n),wake=findWakeBlock(list),entered=form.elements.wake.value;
+ if(!wake||!/^([01]\d|2[0-3]):[0-5]\d$/.test(entered)||d<trackStartDate()||d>plannerNow().iso)return toast('Enter a valid wake-up time for a tracked day.');
+ const prior=scheduleSleepRecord(d).wake||wake.time,delta=toMin(entered)-toMin(prior);
+ if(list.some(b=>b!==wake&&!b.done&&!b.skipped&&!b.routineOmitted&&!b.actualStart&&!b.actualEnd&&!b.locked&&b.time&&(planMinute(b.time)+delta<0||planMinute(b.time)+delta>=2880)))return toast('This shift goes outside the timetable.');
+ snapshotForUndo('Wake adjustment');
+ const updates=list.map(b=>b===wake?{...b,actualStart:entered,actualEnd:entered,actualLoggedAt:new Date().toISOString(),done:true}:b.done||b.skipped||b.routineOmitted||b.actualStart||b.actualEnd||b.locked||!b.time?b:{...b,time:toHHMM(planMinute(b.time)+delta)});
  (state.scheduleSleep??={})[d]={...scheduleSleepRecord(d),wake:entered};
- setDayBlocks(selectedDay,updates);
+ setDayBlocks(n,updates);
  const a=(state.routineWakeAdjustments??={});(a[d]??=[]).push({plannedWake:wake.time,actualWake:entered,shiftMinutes:delta,previousSchedule:list.map(b=>({id:b.id,title:b.title,time:b.time,duration:b.dur})),at:new Date().toISOString()});
- form.closest('dialog').close();save();toast('Wake-up logged · timetable adjusted')
+ if(form.closest('dialog')?.id==='havenLateDlg')form.closest('dialog').close();save();RT.refreshTrackingExpanded();toast('Wake-up logged · timetable adjusted')
 }
 
 /* Reset a day's Schedule back to the default template — but stay in sync with whatever's
@@ -15241,7 +15258,7 @@ function trimTrackingRecords(v,reset=false){
 
  const h=state.habitTracker;if(h){for(const id of Object.keys(h.logs||{}))h.logs[id]=dates(h.logs[id]);for(const id of Object.keys(h.notes||{}))h.notes[id]=reset?[]:(h.notes[id]||[]).filter(x=>x.date>=v)}
  const rr=state.resetRituals;if(rr)rr.sessions=Object.fromEntries(Object.entries(rr.sessions||{}).filter(([,x])=>!reset&&x.start>=v));
- const w=state.wellbeing??={};for(const key of ['ritu','laya']){const o=w[key];if(!o)continue;for(const k of ['checkins','sleep'])o[k]=(o[k]||[]).filter(x=>!reset&&x.date>=v);if(key==='ritu'){o.periods=(o.periods||[]).filter(x=>!reset&&x.start>=v);o.daily=dates(o.daily);rituRecalc(o)}}
+ const w=state.wellbeing??={};for(const key of ['ritu','laya']){const o=w[key];if(!o)continue;for(const k of ['checkins','sleep'])o[k]=(o[k]||[]).filter(x=>!reset&&x.date>=v);if(key==='ritu'){o.periods=reset?[]:(o.periods||[]);o.daily=dates(o.daily);rituRecalc(o)}}
  w.intimacy=dates(w.intimacy);
  if(state.prana)state.prana.cycleDaily=dates(state.prana.cycleDaily);
  for(const key of ['planner','habits'])if(state.sankshepa?.[key])state.sankshepa[key]=dates(state.sankshepa[key]);
@@ -16102,7 +16119,7 @@ function r2Panel(r,S){
  if(p==='sym'){const c={};for(const x of L.checkins||[])for(const [k,v] of Object.entries(x.symptoms||{}))if(+v)c[k]=(c[k]||0)+1;for(const x of r.checkins||[]){if(+x.symptoms?.cramps)c.cramps=(c.cramps||0)+1;if(+x.symptoms?.headache)c.headache=(c.headache||0)+1};for(const row of Object.values(r.daily||{}))for(const [,label] of row.symptoms||[])c[label]=(c[label]||0)+1;const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);return `<section class="r2Panel"><h4>Symptoms · times logged</h4>${rows(e.map(([k,n])=>`<div class="r2Line"><span>${escapeHtml(k.charAt(0).toUpperCase()+k.slice(1))}</span><b>${n}</b></div>`))}</section>`}
  if(p==='mood'){const m=[0,0,0,0,0,0];for(const x of L.checkins||[])if(x.actual?.mood!=null)m[+x.actual.mood]++;for(const x of r.checkins||[])if(x.mood!=null)m[+x.mood]++;const tags=Object.entries(r.daily||{}).filter(([,row])=>row.moods?.length).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,30).map(([date,row])=>`<div class="r2Line"><span>${fmt(date)}</span><b>${escapeHtml(row.moods.map(([,label])=>label).join(', '))}</b></div>`).join('');const tot=m.reduce((a,b)=>a+b,0);return `<section class="r2Panel"><h4>Moods · 1 low to 5 great</h4>${tot?[5,4,3,2,1].map(i=>`<div class="r2Line"><span>${['','Very low','Low','Okay','Good','Great'][i]}</span><b>${m[i]} · ${Math.round(m[i]/tot*100)}%</b></div>`).join(''):'<p class="rMuted">Nothing logged yet.</p>'}${tags}</section>`}
  if(p==='love')return `<section class="r2Panel"><h4>Intimacy history</h4>${renderIntimacyHistory(cycPriv())}</section>`;
- if(p==='flow')return `<section class="r2Panel"><h4>Flow · periods</h4>${rows(r.periods.slice().reverse().map(x=>`<div class="r2Line"><span>${fmt(x.start)}${x.end?' – '+niceDate(x.end,{day:'numeric',month:'short'}):''}</span><b>${x.end?rDist(x.start,x.end)+1+' days':'end not logged'}</b></div>`))}</section>`
+ if(p==='flow')return `<section class="r2Panel"><h4>Flow · periods</h4>${rows(r.periods.slice().reverse().map(x=>`<div class="r2Line"><span>${fmt(x.start)}${x.end?' – '+niceDate(x.end,{day:'numeric',month:'short'}):''}</span><b>${x.end?rDist(x.start,x.end)+1+' days':'Estimated end '+niceDate(addDaysISO(x.start,rituAvgPeriodDays(r)-1),{day:'numeric',month:'short'})}</b></div>`))}</section>`
  if(p==='mucus')return `<section class="r2Panel"><h4>Cervical mucus</h4>${rituObservationHistory(r,'mucus')}</section>`
  return ''
 }
@@ -16198,8 +16215,8 @@ renderRitu=function(){
  const r=rituLoad(),S=rituStats(r)
  const tabs=`<div class="r2Tabs todaytabs"><button class="${r2.tab==='home'?'on':''}" aria-pressed="${r2.tab==='home'}" onclick="r2.tab='home';render()">Home</button><button class="${r2.tab==='insights'?'on':''}" aria-pressed="${r2.tab==='insights'}" onclick="r2.tab='insights';render()">Insights</button></div>`
  const body=r2.tab==='home'?r2Home(r,S):r2Insights(r,S)
- const fab=`${r2.fab?`<div class="r2Menu"><button class="btn" onclick="r2.fab=false;rituOpen('start');render()">Log period start</button><button class="btn" onclick="r2.fab=false;rituOpen('end');render()">Log period end</button><button class="btn" onclick="r2.fab=false;sectionIndex.arogya=1;render();if(typeof layaOpenForm==='function')layaOpenForm()">Check in · mood &amp; symptoms</button></div>`:''}<button class="r2Fab" aria-label="${r2.fab?'Close menu':'Add a log'}" aria-expanded="${r2.fab}" onclick="r2.fab=!r2.fab;render()">${r2.fab?'×':'+'}</button>`
- return `<section class="card ritu r2"><div class="prline"><h3>Ritu</h3><span>${niceDate(r2Day(),{weekday:'short',day:'numeric',month:'short'})}</span></div>${tabs}${body}<div id="rituForm">${rituFormHTML(r)}</div>${S.lateBy>=5?'<p class="rNote">Your period is 5+ days late — consider a home pregnancy test.</p>':''}</section>
+ const fab=`${r2.fab?`<div class="r2Menu"><button class="btn" onclick="r2.fab=false;sectionIndex.arogya=1;render();if(typeof layaOpenForm==='function')layaOpenForm()">Check in · mood &amp; symptoms</button></div>`:''}<button class="r2Fab" aria-label="${r2.fab?'Close menu':'Add a log'}" aria-expanded="${r2.fab}" onclick="r2.fab=!r2.fab;render()">${r2.fab?'×':'+'}</button>`
+ return `<section class="card ritu r2"><div class="prline"><h3>Ritu</h3><span>${niceDate(r2Day(),{weekday:'short',day:'numeric',month:'short'})}</span></div>${tabs}<div class="ritu-period-logbar"><button class="btn" onclick="rituOpen('start')">Log period start</button>${S.last?`<span>Last start ${niceDate(S.last.start,{day:'numeric',month:'short'})} · ${S.last.end?'Recorded end ':'Estimated end '}${niceDate(S.last.end||addDaysISO(S.last.start,rituAvgPeriodDays(r)-1),{day:'numeric',month:'short'})}</span>`:''}</div><div id="rituForm">${rituFormHTML(r)}</div>${body}${S.lateBy>=5?'<p class="rNote">Your period is 5+ days late — consider a home pregnancy test.</p>':''}</section>
  ${r2Fert(r)}
  <details class="card cyFert"><summary>Your data</summary><p class="rMuted">Ritu records sync with your Firebase profile.</p><div class="rBtns"><button class="btn secondary" onclick="rituExport()">Export Ritu data (JSON)</button><button class="btn ghost rDanger" onclick="rituWipe()">Delete all Ritu data</button></div></details>${fab}`
 }
@@ -18450,4 +18467,17 @@ html body #app .rt-timeline .rt-row-actions{grid-column:3!important;grid-row:3!i
  #myRoutineTracking .haven-simple-row .rt-row-actions .hb-btn{font-size:11px;padding:5px 7px;white-space:nowrap}
  #myRoutineTracking .haven-now-banner{flex-wrap:wrap}
 }
+</style><style>
+.routine-wake-form{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;padding:9px 0;border-bottom:1px solid #9fb5d82b}
+.routine-wake-label{grid-column:1/-1;display:grid;gap:3px}.routine-wake-label small,.routine-wake-input span,.routine-table-top small{font-size:11px;color:#a8bbd2}
+.routine-wake-input{display:grid;gap:3px;min-width:0}.routine-wake-input input{width:100%;min-width:0;padding:6px!important}
+.routine-table-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}.routine-table-top small{line-height:1.35}
+.routine-table-scroll{overflow:auto;max-height:430px;scrollbar-width:thin;overscroll-behavior:contain;border:1px solid #92b6d42b;border-radius:9px}
+.routine-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.35;text-align:left}
+.routine-table th{position:sticky;top:0;background:#18263b;color:#ceddf1;font-size:11px;padding:7px 5px;z-index:1;border-bottom:1px solid #9fb5d84a}
+.routine-table td{padding:7px 5px;border-bottom:1px solid #9fb5d821;vertical-align:top;overflow-wrap:anywhere}
+.routine-table td:nth-child(2),.routine-table td:nth-child(3){color:#c1d0df}.routine-table th:first-child{width:36%}.routine-table th:nth-child(2){width:32%}.routine-table b{font-weight:600}.routine-table td small{display:block;color:#9aadc7;font-size:11px;margin-top:3px}
+.routine-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:3px 0 0}.routine-icon,.routine-pill{background:#223651;color:#e0ebfa;border:1px solid #a0b7d23c;border-radius:6px;cursor:pointer;padding:4px 6px;font-size:11px;line-height:1.2;min-height:26px}.routine-icon{font-size:15px;min-width:28px}.routine-icon.is-done{background:#24594b;color:#baf1d9}.routine-skip{color:#e9c88e}.routine-danger{color:#f3b5b1}.routine-skipped td{color:#a7acb5!important}.routine-done td:first-child{color:#a3cabb}
+.routine-expanded-dialog{width:min(940px,94vw)!important;max-width:94vw!important}.routine-expanded-dialog .routine-table-scroll{max-height:55dvh}.routine-expanded-dialog .routine-table{table-layout:auto;min-width:530px;font-size:13px}.routine-expanded-dialog .routine-table th{width:auto}.routine-expanded-dialog .routine-table th:first-child{width:30%}.routine-expanded-dialog .routine-table td{padding:10px 8px}.routine-expanded-dialog .routine-wake-form{grid-template-columns:1fr minmax(125px,180px) auto}.routine-expanded-dialog .routine-wake-label{grid-column:auto}.ritu-period-logbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.ritu-period-logbar span{font-size:12px;color:#a8bbd2}
+@media(max-width:600px){.routine-expanded-dialog .routine-wake-form{grid-template-columns:1fr auto}.routine-expanded-dialog .routine-wake-label{grid-column:1/-1}}
 </style></body></html>
