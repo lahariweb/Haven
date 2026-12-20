@@ -5354,7 +5354,7 @@ function rememberOpenedProfile(){
 }
 const pendingSpace=explicitSpace||resumedProfile()
 sessionStorage.removeItem('soham.enter.v16')
-let profileId='guest'
+let profileId=pendingSpace||preferredSpace()
 function storageKey(){return profileId==='guest'?TEST_SPACE:STORAGE_KEY+'_'+profileId}
 
 let state;
@@ -5682,7 +5682,7 @@ async function deleteAllSavedProfiles(){
   toast('All saved profiles deleted from Firebase');location.reload();
  }catch(e){cloudBlocked=false;if(fbReady&&stateRef)attachRemoteListener();alert('Deletion failed: '+cloudErrorMessage(e))}
 }
-function welcomeHome(){if(profileId==='guest'){toast('This review uses local-only sample data.');return}
+function welcomeHome(){
  hideProfilePicker()
  const root=document.createElement('div')
  root.id='profileOverlay'
@@ -6245,13 +6245,9 @@ async function cloudResyncNow(manual){
 function saveLocalOnly(){return false}
 function save(){if(profileId===GUEST_ID){try{localStorage.setItem(storageKey(),JSON.stringify(state))}catch(e){}}if(profileId!==GUEST_ID&&!cloudReady){toast('Connect Firebase before changing this profile.',true);return}markCloudChange();try{render()}catch(e){console.error('Render failed during save:',e)}pushToFirebase()}
 function saveQuiet(){if(profileId===GUEST_ID){try{localStorage.setItem(storageKey(),JSON.stringify(state))}catch(e){}}if(profileId!==GUEST_ID&&!cloudReady)return;markCloudChange();pushToFirebase()}
-// Keep immediate action saves, with a quiet five-minute checkpoint and retry.
+// Guest checkpoints stay in their own local test storage; named profiles use Firebase.
 setInterval(()=>{
- if(appLocked||!state||!profileId)return;
- if(profileId===GUEST_ID){try{localStorage.setItem(storageKey(),JSON.stringify(state))}catch(e){console.warn('Guest checkpoint failed',e)}return}
- if(!hostedCloud||!fbReady||!stateRef||!cloudReady||cloudBlocked)return;
- if(!cloudDirty&&comparableState(state)!==cloudRemoteJSON)markCloudChange();
- if(cloudDirty)flushCloud().catch(e=>console.warn('Five-minute autosave will retry',e))
+ if(!appLocked&&state&&profileId===GUEST_ID){try{localStorage.setItem(storageKey(),JSON.stringify(state))}catch(e){console.warn('Guest checkpoint failed',e)}}
 },5*60*1000);
 async function manualSaveHeader(){
  if(profileId===GUEST_ID){toast('Guest is temporary. Enter your Firebase profile to save.',true);return false}
@@ -15495,9 +15491,12 @@ async function renameProfileFromSettings(){
  }catch(e){cloudBlocked=false;if(detached&&fbReady)attachRemoteListener();acctMsg(e.message||'Could not rename profile.',true)}
 }
 
-currentNest='today';state=loadState();cloudProfileRequested=false;appLocked=false;hideProfilePicker();render();
+launchSoham()
 const CLOUD_SYNC_INTERVAL_MS=5*60*1000;
-setInterval(()=>cloudResyncNow(false), CLOUD_SYNC_INTERVAL_MS);
+setInterval(()=>{
+ if(profileId!==GUEST_ID&&!appLocked&&hostedCloud&&fbReady&&stateRef&&cloudReady&&!cloudBlocked&&!cloudDirty&&comparableState(state)!==cloudRemoteJSON)markCloudChange();
+ cloudResyncNow(false)
+}, CLOUD_SYNC_INTERVAL_MS);
 window.addEventListener('online',()=>{if(cloudProfileRequested)cloudResyncNow(false)})
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudProfileRequested)cloudResyncNow(false)})
 window.addEventListener('pageshow',()=>{if(cloudProfileRequested)cloudResyncNow(false)});
