@@ -7551,11 +7551,11 @@ function layaSleepEligible(D,L=layaLoad()){
  if(layaPeriod(D.time)!=='morning')return false;
  return !L.checkins.some(c=>c.id!==layaUi.editId&&c.date===D.date&&layaPeriod(c.time)==='morning'&&c.ratings?.sleepQuality!=null);
 }
-function layaVisibleRatings(D,L=layaLoad()){return LAYA_RATINGS.filter(([k])=>k!=='sleepQuality'||layaSleepEligible(D,L))}
+function layaVisibleRatings(D,L=layaLoad()){return LAYA_RATINGS.filter(([k])=>k!=='enjoyment'&&(k!=='sleepQuality'||layaSleepEligible(D,L)))}
 function layaFormHTML(){
  if(!layaUi.open||!layaUi.draft||layaUi.ownerDate!==dateForDay(selectedDay))return ''
  const L=layaLoad(),D=layaUi.draft,today=plannerNow().iso,period=layaPeriod(D.time),label=LAYA_CHECKIN_PERIODS.find(x=>x[0]===period)[1]
- const rate=(k,name)=>`<label class="laya-slider-row" for="laya-rating-${k}"><span class="laya-slider-caption"><span>${name}</span><output id="laya-value-${k}" for="laya-rating-${k}">${D.ratings[k]}/10</output></span><input id="laya-rating-${k}" type="range" min="0" max="10" step="1" value="${D.ratings[k]}" oninput="layaSlider('${k}',this.value)" aria-describedby="laya-rating-scale"></label>`
+ const rate=(k,name)=>`<label class="laya-slider-row" for="laya-rating-${k}"><span class="laya-slider-caption"><span>${name}</span><output id="laya-value-${k}" for="laya-rating-${k}">${D.ratings[k]}/10</output></span><input id="laya-rating-${k}" type="range" min="0" max="10" step="1" value="${D.ratings[k]}" style="--haven-score:${D.ratings[k]*10}%" oninput="layaSlider('${k}',this.value)" aria-describedby="laya-rating-scale"></label>`
  const syms=[...new Set([...L.symptomList,...Object.keys(D.symptoms)])]
  return `<form id="layaForm" class="rForm lForm laya-mood-form" onsubmit="event.preventDefault();layaSaveForm()">
  <h4 tabindex="-1" autofocus>${label} mood check-in</h4>
@@ -7574,8 +7574,8 @@ function layaSaveForm(){
  const L=layaLoad(),S=layaCycle(),D=layaUi.draft;if(!D)return
  if(!D.date||D.date>plannerNow().iso||D.date<trackStartDate())return layaFormMessage('Choose a past or current date within your tracker.')
  if(!D.ratings||layaVisibleRatings(D,L).some(([k])=>!Number.isInteger(D.ratings[k])||D.ratings[k]<0||D.ratings[k]>10))return layaFormMessage('Please choose a rating from 0 to 10 for each item.')
- const {physicalEnergy,mentalFocus,enjoyment,anxiety}=D.ratings;D.energy=layaToFive(physicalEnergy);D.focus=layaToFive(mentalFocus);D.mood=layaToFive(enjoyment);D.stress=layaToFive(anxiety)
  const old=layaUi.editId?L.checkins.find(c=>c.id===layaUi.editId):null
+ const {physicalEnergy,mentalFocus,anxiety}=D.ratings;D.energy=layaToFive(physicalEnergy);D.focus=layaToFive(mentalFocus);D.mood=old?.actual?.mood??(old?.ratings?.enjoyment!=null?layaToFive(old.ratings.enjoyment):null);D.stress=layaToFive(anxiety)
  const keepPred=old&&old.date===D.date&&old.time===D.time&&old.predicted?.energy!=null
  const opt={excludeId:layaUi.editId,beforeTime:D.time}
  const predictions=keepPred?null:Object.fromEntries(['energy','mood','focus'].map(metric=>[metric,layaPredict(L,S,D.date,D.time,metric,opt)]))
@@ -7585,7 +7585,7 @@ function layaSaveForm(){
  const sameTime=old&&old.date===D.date&&old.time===D.time
  const now=plannerNow()
  const weather=D.date+D.time<=now.iso+now.time?(sameTime&&old.weather||layaWeatherAt(D.date,D.time)):null
- const ratings={...D.ratings};
+ const ratings={...D.ratings};if(old?.ratings?.enjoyment!=null)ratings.enjoyment=old.ratings.enjoyment;else delete ratings.enjoyment;
  if(!layaSleepEligible(D,L)){delete ratings.sleepQuality;if(old?.ratings?.sleepQuality!=null&&old.date===D.date&&layaPeriod(old.time)===layaPeriod(D.time))ratings.sleepQuality=old.ratings.sleepQuality;}
  const entry={id:old?.id||'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:D.date,time:D.time,weather,slot:lSlot(D.time),cycleDay:ph?.day??null,cyclePct:ph?+ph.pct.toFixed(3):null,phase:ph?.phase??null,
   predicted:pred,contextBaseline,actual:{energy:D.energy,mood:D.mood,focus:D.focus,stress:D.stress},ratings,
@@ -8963,11 +8963,10 @@ function render(){
  ${workspace.popups}
  ${havenNowBanner(d,currentRows(d))}
  <div class="pmd-layout">
-  <aside class="pmd-side">${inbox()}</aside>
-  <section class="pmd-main" id="myDayCalendar" aria-label="Calendar">${workspace.panel}${toolbar()}${view==='month'?monthGrid(r):timeGrid(r)}<div class="haven-priority-row">${panels(c)}</div>${havenPlannerCompleted(r)}<button type="button" class="pmd-btn" onclick="openRoute('today','brain')">Clarity</button></section>
+  <section class="pmd-main" id="myDayCalendar" aria-label="Calendar">${toolbar()}${view==='month'?monthGrid(r):timeGrid(r)}<div class="haven-priority-row">${panels(c)}</div>${havenPlannerCompleted(r)}<button type="button" class="pmd-btn" onclick="openRoute('today','brain')">Clarity</button></section>
+  <div class="haven-today-insights"><div class="haven-inbox-pane">${inbox()}</div><div class="haven-energy-pane">${energySection(c)}</div></div>
   <aside class="pmd-panels haven-routine-sidebar" aria-label="Routine and habits">${workspace.sidebar}</aside>
  </div>
- <div class="pmd-bottom"><div class="haven-energy-full">${energySection(c)}</div></div>
  </div>`
 }
 function header(c){
@@ -8976,16 +8975,17 @@ function header(c){
  const nm=today?toMin(n.time):null,nx=nm!=null&&nm>=c.start&&nm<c.end?((nm-c.start)/(c.end-c.start)*120).toFixed(1):null
  const trend=e==null?'':energyAt(c,toMin(n.time)+60)>e+3?'rising':energyAt(c,toMin(n.time)+60)<e-3?'easing':'steady'
  return `<div class="pmd-head pmd-glass" role="banner" aria-label="Plan my day header">
- <div class="pmd-htitle"><span class="pmd-kicker">Sanctuary</span><h2>Today</h2><p>${niceDate(sel(),{weekday:'long',day:'numeric',month:'long'})}</p></div>
+ <div class="haven-today-header-info"><div class="pmd-htitle"><span class="pmd-kicker">Sanctuary</span><h2>Today</h2><p>${niceDate(sel(),{weekday:'long',day:'numeric',month:'long'})}</p></div>
  <button type="button" class="pmd-eprof" data-act="profile" aria-label="Energy profile: edit wake, sleep and rest">
   <svg viewBox="0 0 120 32" width="120" height="32" aria-hidden="true"><polyline points="${spark}" fill="none" stroke="#cbb27a" stroke-width="1.6"/>${nx?`<line x1="${nx}" x2="${nx}" y1="2" y2="30" stroke="#e9eef6" stroke-width="1" opacity=".7"/>`:''}</svg>
   <span class="pmd-estats"><b>${e!=null?'Now '+Math.round(e)+' · '+trend:'Energy profile'}</b><small>Peak ${clock(c.peak.m)} · Dip ${clock(c.dip.m)}</small><small>Wake ${fmt12(scheduleSleepRecord(sel()).wake||q.wake)} · Sleep ${fmt12(scheduleSleepRecord(sel()).bed||q.sleep)} · Rested ${q.rest[sel()]||4}/5</small></span>
- </button>
+ </button></div>
+ <div class="haven-today-header-tools"><div class="haven-calendar-line haven-calendar-line-one" aria-label="Daily tools">${[['checkin','Check-in'],['logs','Logs'],['organize','Organize']].map(([kind,label])=>`<button type="button" class="pmd-btn" aria-haspopup="dialog" aria-expanded="${havenTodayPopup===kind&&havenPopupDate===sel()}" onclick="havenOpenTodayPopup('${kind}')">${label}</button>`).join('')}<button class="pmd-btn" type="button" onclick="havenJumpToRoutine()">Routine ↓</button></div>
  <div class="pmd-hact">
   <button type="button" class="pmd-ibtn" data-act="undo" aria-label="Undo" title="Undo (Ctrl+Z)" ${undoStack.length?'':'disabled'}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button type="button" class="pmd-ibtn" data-act="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" ${redoStack.length?'':'disabled'}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   
- </div></div>`
+ </div></div></div>`
 }
 function havenPlannerCompleted(r){
  const list=r.flatMap(d=>allDayFor(d).concat(itemsFor(d)).filter(x=>x.done&&calendarVisible(x)).map(x=>({...x,d})));
@@ -8996,7 +8996,6 @@ function calendarVisible(x){return calendarFilter==='all'||calendarType(x)===cal
 function toolbar(){
  const categories=HAVEN_ACTIVITY_TYPES;if(calendarFilter!=='all'&&!categories.some(c=>c.key===calendarFilter))calendarFilter='all';
  return `<div class="pmd-bar haven-calendar-ribbon">
- <div class="haven-calendar-line haven-calendar-line-one" aria-label="Daily tools">${[['checkin','Check-in'],['logs','Logs'],['organize','Organize'],['habits','Habits'],['study','Study priorities'],['business','Business priorities']].map(([kind,label])=>`<button type="button" class="pmd-btn" aria-expanded="${havenTodayPopup===kind&&havenPopupDate===sel()}" aria-controls="havenTodayPanel" onclick="havenOpenTodayPopup('${kind}')">${label}</button>`).join('')}</div>
  <div class="haven-calendar-line haven-calendar-line-two" aria-label="Calendar controls">
  <div class="pmd-nav"><button type="button" class="pmd-btn" data-act="today">Today</button><button type="button" class="pmd-ibtn" data-act="prev" aria-label="Previous ${view}">‹</button><button type="button" class="pmd-ibtn" data-act="next" aria-label="Next ${view}">›</button><h3 class="pmd-range">${title()}</h3></div>
  <button type="button" class="pmd-primary" data-act="new"><span aria-hidden="true">+</span> New activity</button>
@@ -9125,12 +9124,12 @@ function energySection(c){
  const mism=tasks.filter(i=>i.kind==='task'&&i.t.kind===0&&c.energy(i.m)<42)
  return `<section class="pmd-card pmd-energy" aria-label="Energy insights"><div class="pmd-ch"><h3>Energy insights</h3><button type="button" class="pmd-btn sm" data-act="laya">Mood &amp; Energy Check-in</button></div>
  <svg class="pmd-echart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Predicted energy from ${clock(c.start)} to ${clock(c.end)}, peak at ${clock(c.peak.m)}, dip at ${clock(c.dip.m)}">
- <defs><linearGradient id="pmdEg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3a35f" stop-opacity=".55"/><stop offset=".55" stop-color="#c9b16c" stop-opacity=".22"/><stop offset="1" stop-color="#cf94a6" stop-opacity=".05"/></linearGradient></defs>
+ <defs><linearGradient id="pmdEg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3a35f" stop-opacity=".55"/><stop offset=".55" stop-color="#c9b16c" stop-opacity=".22"/><stop offset="1" stop-color="#829bb8" stop-opacity=".05"/></linearGradient></defs>
  ${[25,50,75].map(v=>`<line x1="20" x2="${W-20}" y1="${y(v)}" y2="${y(v)}" class="pmd-gl"/>`).join('')}
  <path d="${area}" fill="url(#pmdEg)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#d8bd84" stroke-width="2"/>
  ${tasks.map(i=>`<rect x="${x(i.m)}" y="146" width="${Math.max(2,x(i.m+i.len)-x(i.m))}" height="6" rx="2" fill="${i.color}"><title>${esc(i.title)} · ${clock(i.m)}</title></rect>`).join('')}
  <circle cx="${x(c.peak.m+15)}" cy="${y(c.peak.e)}" r="4" fill="#e3a35f"/><text x="${x(c.peak.m+15)}" y="${y(c.peak.e)-8}" text-anchor="middle" class="pmd-gt">Peak</text>
- <circle cx="${x(c.dip.m+15)}" cy="${y(c.dip.e)}" r="4" fill="#cf94a6"/><text x="${x(c.dip.m+15)}" y="${y(c.dip.e)+16}" text-anchor="middle" class="pmd-gt">Dip</text>
+ <circle cx="${x(c.dip.m+15)}" cy="${y(c.dip.e)}" r="4" fill="#829bb8"/><text x="${x(c.dip.m+15)}" y="${y(c.dip.e)+16}" text-anchor="middle" class="pmd-gt">Dip</text>
  ${nm!=null&&nm>=c.start&&nm<c.end?`<line x1="${x(nm)}" x2="${x(nm)}" y1="10" y2="140" stroke="#f2e6c8" stroke-dasharray="3 3"/><text x="${x(nm)}" y="9" text-anchor="middle" class="pmd-gt">Now</text>`:''}
  ${hours.join('')}</svg>
  <ul class="pmd-ilist2">
@@ -15190,26 +15189,26 @@ function havenDailyWorkspace(d,organizer=""){
 
  const today=now.iso,valid=!future&&d>=trackStartDate(),j=state.journal?.[dayKey(dayNumberFor(d))]||{};
  const mood=`<section class="haven-daily-card haven-mood-card"><div class="haven-daily-head"><h3>Mood &amp; energy check-in</h3><small>${entries.length} logged</small></div><div class="haven-period-grid">${periods}</div>
- ${latest?`<div class="haven-reading-pills"><span>Energy <b>${energy??'—'}/10</b></span><span>Focus <b>${focus??'—'}/10</b></span><span>Enjoyment <b>${enjoyment??'—'}/10</b></span><span>Anxiety <b>${anxiety??'—'}/10</b></span></div>`:''}
+ ${latest?`<div class="haven-reading-pills"><span>Energy <b>${energy??'—'}/10</b></span><span>Focus <b>${focus??'—'}/10</b></span><span>Anxiety <b>${anxiety??'—'}/10</b></span></div>`:''}
  <button type="button" class="hb-btn sm" onclick="havenExportMood()">Export check-ins (CSV)</button><div class="haven-workload"><b>Suggested workload</b><p>${load}</p><small>Advice only · your calendar, deadlines and fixed commitments stay unchanged.</small></div>
  ${entries.length?`<details class="haven-checkin-history"><summary>Check-in history for this day</summary>${entries.map(c=>`<div class="haven-history-row"><span>${fmt12(c.time)}</span><span>${c.ratings?'Energy '+c.ratings.physicalEnergy+'/10':'Energy '+(c.actual?.energy??'—')+'/5'}</span><button class="hb-btn sm" onclick="layaOpenForm('${esc(c.id)}')">View / edit</button>${c.note?`<p class="laya-history-details">${esc(c.note)}</p>`:''}</div>`).join('')}</details>`:''}</section>`;
 
  const studyCard=`<section class="haven-daily-card"><div class="haven-daily-head"><h3>Study priorities</h3><button class="hb-btn sm" onclick="openRoute('learning','learn')">Study</button></div>${study.map(t=>`<button class="haven-focus-task" onclick="havenCloseTodayPopup();PMD.open({id:'${esc(t.id)}'})">${esc(t.name)}</button>`).join('')}${studySessions.map(x=>`<div class="haven-focus-item">${esc(x.name)} · ${x.minutes||'—'} min ${x.done?'✓':''}</div>`).join('')}${!study.length&&!studySessions.length?'<p class="hb-note">No study sessions scheduled for this day.</p>':''}<button class="hb-btn" onclick="havenCloseTodayPopup();PMD.open({name:'',pcat:'learning',d:'${d}'})">Add study session</button></section>`;
  const businessCard=`<section class="haven-daily-card"><div class="haven-daily-head"><h3>Business priorities</h3><button class="hb-btn sm" onclick="openRoute('business','business')">Atelier</button></div>${enterprise.map(t=>`<button class="haven-focus-task" onclick="havenCloseTodayPopup();PMD.open({id:'${esc(t.id)}'})">${esc(t.name)}</button>`).join('')}${dueProjects.concat(followups).map(x=>`<div class="haven-focus-item">${esc(x)}</div>`).join('')}${!enterprise.length&&!dueProjects.length&&!followups.length?'<p class="hb-note">No business commitments scheduled for this day.</p>':''}<button class="hb-btn" onclick="havenCloseTodayPopup();PMD.open({name:'',pcat:'work',d:'${d}'})">Add business session</button></section>`;
- const logTabs=[['workout','Movement'],['meal','Meals'],['journal','Reflections'],['cycle','Cycles']];
+ const logTabs=[['workout','Movement'],['meal','Meals'],['journal','Reflections'],['habits','Habits'],['study','Study priorities'],['business','Business priorities']];
  const workout=`<div id="haven-quick-workout"><form class="haven-quick-form" onsubmit="event.preventDefault();VW.log(this)"><input type="hidden" name="date" value="${d}"><label>Activity<input name="type" required placeholder="Walk, yoga, gym…"></label><label>Minutes<input type="number" name="min" required min="1" max="600" value="20"></label><label>Effort<select name="eff"><option>Light</option><option>Moderate</option><option>Vigorous</option></select></label><label>Notes<input name="notes" placeholder="Optional"></label><button class="btn">Save movement</button></form></div>`;
  const meals=`<div id="haven-quick-meal"><div class="haven-quick-form">${[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snacks','Snacks']].map(([k,l])=>`<label>${l}<input value="${esc(meal[k]||'')}" placeholder="What did you have?" onchange="VW.mealLog('${d}','${k}',this.value)"></label>`).join('')}</div></div>`;
  const journal=`<form class="haven-quick-form haven-journal-log" onsubmit="event.preventDefault();havenSaveJournalLog('${d}',this)"><label>Reflection<textarea name="entry" rows="5" placeholder="What happened, what you felt, what you noticed…">${esc(j.entry||'')}</textarea></label>${['g1','g2','g3'].map((k,i)=>`<label>Grateful for ${i+1}<input name="${k}" value="${esc(j[k]||'')}"></label>`).join('')}<button class="pmd-btn">Save reflection</button></form>`;
- const cycle=`<form class="haven-quick-form" onsubmit="event.preventDefault();rituSavePeriod(this,'start','')"><label>Period start date<input name="start" type="date" required max="${today}" value="${d>today?today:d}"></label><button class="pmd-btn">Save period start</button></form><button class="pmd-btn" onclick="havenCloseTodayPopup();openRoute('arogya','ritu')">More cycle options</button>`;
- const selected={workout,meal:meals,journal,cycle}[havenLogKind]||workout;
- const logs=`<div class="haven-logs-tabs" role="group" aria-label="Log type">${logTabs.map(([k,name])=>`<button type="button" class="pmd-btn" aria-pressed="${havenLogKind===k}" onclick="havenPickLog('${k}')">${name}</button>`).join('')}</div>${valid||havenLogKind==='cycle'?selected:'<p class="hb-note">Choose a current or past tracked date to log.</p>'}`;
+ const selected={workout,meal:meals,journal,habits:HB.dailyCard(d),study:studyCard,business:businessCard}[havenLogKind]||workout;
+ const logs=`<div class="haven-logs-tabs" role="group" aria-label="Log type">${logTabs.map(([k,name])=>`<button type="button" class="pmd-btn" aria-pressed="${havenLogKind===k}" onclick="havenPickLog('${k}')">${name}</button>`).join('')}</div>${valid||['study','business','habits'].includes(havenLogKind)?selected:'<p class="hb-note">Choose a current or past tracked date to log.</p>'}`;
  const popupLabel={checkin:'Check-in',logs:'Logs',organize:'Organize',habits:'Habits',study:'Study priorities',business:'Business priorities'}[havenTodayPopup]||'Logs';
  const active=havenTodayPopup&&havenPopupDate===d?havenTodayPopup:null;
- const panel=active?`<section id="havenTodayPanel" class="haven-today-panel" role="region" aria-label="${popupLabel}" data-panel-kind="${active}"><div class="haven-dialog-head"><h3>${popupLabel}</h3><button class="pmd-btn" type="button" onclick="havenCloseTodayPopup()" aria-label="Collapse ${popupLabel}">Close</button></div>${active==='checkin'?(editor?editor:mood):active==='organize'?organizer:active==='habits'?HB.dailyCard(d):active==='study'?studyCard:active==='business'?businessCard:logs}</section>`:'';
+ const panel=active?`<dialog id="havenTodayModal" class="haven-today-panel" aria-label="${popupLabel}" data-popup="${active}"><div class="haven-dialog-head"><h3>${popupLabel}</h3><button class="pmd-btn" type="button" onclick="havenCloseTodayPopup()" aria-label="Close ${popupLabel}">Close</button></div>${active==='checkin'?(editor?editor:mood):active==='organize'?organizer:active==='habits'?HB.dailyCard(d):active==='study'?studyCard:active==='business'?businessCard:logs}</dialog>`:'';
  const popups=editor&&active!=='checkin'?`<dialog id="havenLayaModal" class="haven-laya-dialog" aria-label="Mood and energy check-in"><div class="haven-laya-modal-content">${editor}</div></dialog>`:'';
- return {sidebar:RT.sidebar(),panel,popups}
+ return {sidebar:RT.sidebar(),panel:"",popups:panel+popups}
 }
 let havenTodayPopup=null,havenPopupDate=null,havenLogKind='workout';
+function havenJumpToRoutine(){document.getElementById('myRoutineTracking')?.scrollIntoView({behavior:state.settings?.reduceMotion?'auto':'smooth',block:'start'})}
 function havenOpenTodayPopup(kind){
  if(!['checkin','logs','organize','habits','study','business'].includes(kind))return;
  const d=dateForDay(selectedDay);
@@ -15217,7 +15216,7 @@ function havenOpenTodayPopup(kind){
  if(havenTodayPopup==='checkin'&&layaUi.open){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;layaUi.periodDrafts={};layaUi.confirm=null}
  havenTodayPopup=kind;havenPopupDate=d;if(kind==='logs')havenLogKind='workout';render()
 }
-function havenPickLog(kind){if(!['workout','meal','journal','cycle'].includes(kind))return;havenLogKind=kind;render()}
+function havenPickLog(kind){if(!['workout','meal','journal','habits','study','business'].includes(kind))return;havenLogKind=kind;render()}
 function havenCloseTodayPopup(){
  if(havenTodayPopup==='checkin'&&layaUi.open){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;layaUi.periodDrafts={};layaUi.confirm=null}
  havenTodayPopup=null;havenPopupDate=null;render()
@@ -15362,6 +15361,7 @@ const oldTimeplanScroll = document.getElementById('timeplanScroll');
 const timeplanScrollTop = oldTimeplanScroll ? oldTimeplanScroll.scrollTop : null;
 const app = document.getElementById("app");
 const layaModalScroll=app.querySelector("#havenLayaModal[open]")?.scrollTop??0;
+const todayModalScroll=app.querySelector("#havenTodayModal[open]")?.scrollTop??0;
 const pmdKeep=PMD.capture();
 app.dataset.nest=currentNest;
 document.body.classList.toggle("soham-core-view",currentNest==="dashboard");document.body.classList.toggle("soham-chakra-view",currentNest==="today");
@@ -15445,6 +15445,12 @@ updateSavedLabel();
 updateAppleDayClock();
 updateOverviewClock();
 lastPaintedRoute=route;window.scrollTo({top:targetScroll,behavior:'auto'});
+const todayModal=app.querySelector("#havenTodayModal");
+if(todayModal&&!todayModal.open){
+ todayModal.addEventListener("cancel",event=>{event.preventDefault();havenCloseTodayPopup()});
+ todayModal.addEventListener("click",event=>{if(event.target===todayModal){const b=todayModal.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)havenCloseTodayPopup()}});
+ todayModal.showModal();todayModal.scrollTop=todayModalScroll;
+}
 const layaModal=app.querySelector("#havenLayaModal");
 if(layaModal&&!layaModal.open){
  layaModal.addEventListener("cancel",event=>{event.preventDefault();layaUi.confirm=null;layaCloseForm()});
@@ -16553,7 +16559,7 @@ function layaSwitchPeriod(period){
  render()
 }
 function layaCloseForm(){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;layaUi.periodDrafts={};render()}
-function layaSlider(k,v){const D=layaUi.draft;if(!D)return;D.ratings[k]=Number(v);const el=document.getElementById('laya-value-'+k);if(el)el.textContent=v+'/10'}
+function layaSlider(k,v){const D=layaUi.draft;if(!D)return;D.ratings[k]=Number(v);const el=document.getElementById('laya-value-'+k);if(el)el.textContent=v+'/10';document.getElementById('laya-rating-'+k)?.style.setProperty('--haven-score',Number(v)*10+'%')}
 function layaSym(s,btn){const D=layaUi.draft;if(!D)return;const v=((+D.symptoms[s]||0)+1)%4;if(v)D.symptoms[s]=v;else delete D.symptoms[s];if(btn){btn.dataset.sev=v;const sm=btn.querySelector('small');if(sm)sm.textContent=v?LAYA_SEV[v]:''}}
 function layaWhen(k,v){if(layaUi.draft&&v){const before=layaPeriod(layaUi.draft.time);layaUi.draft[k]=v;if(k==='date'||k==='time'&&before!==layaPeriod(v))render()}}
 function layaAddSymptom(){const el=document.getElementById('layaNewSym'),s=(el?.value||'').trim().toLowerCase();if(!s)return;const L=layaLoad();if(!L.symptomList.includes(s)){L.symptomList.push(s);layaSave(L)}layaUi.draft.symptoms[s]=1;render()}
@@ -19179,4 +19185,59 @@ html body #app#app .lc .lc-card-title-text{flex:1 1 auto!important;min-width:0!i
 html body #app#app .lc .lc-card-top .lc-menu{flex:none!important}
 html body #app#app .lc .lc-hobby-title{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important}
 }</style>
+<style id="haven-today-compact-dialogs">@layer havenElegantRail{
+html body #app .pmd .pmd-head{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;align-items:stretch!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+html body #app .pmd .haven-today-header-info,html body #app .pmd .haven-today-header-tools{display:flex!important;align-items:center!important;justify-content:space-between!important;min-width:0!important;gap:7px!important;padding:8px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--card)!important}
+html body #app .pmd .haven-today-header-info .pmd-htitle{flex:0 1 auto!important;min-width:0!important}
+html body #app .pmd .haven-today-header-info .pmd-eprof{flex:1 1 auto!important;min-width:0!important;justify-content:center!important;gap:6px!important}
+html body #app .pmd .haven-today-header-info .pmd-eprof svg{width:clamp(42px,7vw,100px)!important;flex:0 1 auto!important;display:block!important}
+html body #app .pmd .haven-today-header-tools .haven-calendar-line-one{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;flex:1 1 auto!important;min-width:0!important}
+html body #app .pmd .haven-today-header-tools .haven-calendar-line-one button{min-width:0!important;padding:6px 4px!important;white-space:normal!important;font-size:12px!important;min-height:34px!important}
+html body #app .pmd .haven-today-header-tools .pmd-hact{flex:none!important;gap:4px!important}
+html body #app .pmd .pmd-layout,html body.hasBottomNav #app .pmd .pmd-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"main" "insights" "panels"!important;gap:10px!important}
+html body #app .pmd .haven-today-insights{grid-area:insights;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;min-width:0!important;align-items:start!important}
+html body #app .pmd .haven-today-insights>div{min-width:0!important}
+html body #app .pmd .haven-today-insights .pmd-card{width:100%!important;box-sizing:border-box!important;min-width:0!important}
+html body #app .pmd .haven-routine-sidebar-card{scroll-margin-top:110px}
+html body #app :is(.routine-sleep-pair,.haven-routine-sidebar-card .routine-sleep-pair){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html body #app .routine-sleep-pair .routine-wake-form{min-width:0!important}
+html body #app .routine-sleep-pair .routine-wake-input input{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html body #app dialog#havenTodayModal{width:min(620px,calc(100vw - 24px))!important;max-height:calc(100dvh - 34px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;scrollbar-color:#566d87 #152334!important}
+html body #app dialog#havenTodayModal[data-popup="organize"]{width:min(330px,calc(100vw - 24px))!important}
+html body #app #havenTodayModal .haven-logs-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body #app #havenTodayModal .haven-logs-tabs button{min-width:0!important;white-space:normal!important}
+html body #app #havenTodayModal .haven-daily-card{margin:0!important}
+html body #app #havenTodayModal #layaForm.laya-mood-form{display:grid!important;gap:10px!important;overflow:visible!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-period-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;padding:4px!important;border:1px solid #42546d!important;border-radius:10px!important;background:#101927!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-period-tabs button{min-width:0!important;min-height:34px!important;background:transparent!important;box-shadow:none!important;color:#c7d4e4!important;border:0!important;border-radius:8px!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-period-tabs button[aria-pressed=true]{background:#31465e!important;color:#fff!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-slider-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 18px!important;min-width:0!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-slider-row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;min-width:0!important;margin:0!important;font:500 13px/1.4 var(--haven-common-font,Manrope,sans-serif)!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-slider-caption{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:6px!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-slider-caption output{white-space:nowrap!important;font-variant-numeric:tabular-nums!important;color:#c8d8e9!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm input[type=range]{appearance:none!important;-webkit-appearance:none!important;display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;height:8px!important;min-height:8px!important;margin:6px 0!important;padding:0!important;border:0!important;border-radius:99px!important;background:linear-gradient(to right,#7f9dba 0%,#7f9dba var(--haven-score,50%),#2b3a4d var(--haven-score,50%),#2b3a4d 100%)!important;box-shadow:none!important;accent-color:#8aa8c3!important;cursor:pointer}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:17px;height:17px;border:1px solid #d6e5f4;border-radius:50%;background:#e5edf5;box-shadow:0 1px 3px #0007}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm input[type=range]::-moz-range-thumb{width:17px;height:17px;border:1px solid #d6e5f4;border-radius:50%;background:#e5edf5}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-note-label{display:grid!important;gap:6px!important;min-width:0!important}
+html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-note-label textarea{width:100%!important;box-sizing:border-box!important}
+html body #app :is(#havenTodayModal,#havenLayaModal)::-webkit-scrollbar{width:6px}
+html body #app :is(#havenTodayModal,#havenLayaModal)::-webkit-scrollbar-thumb{background:#566d87;border-radius:12px}
+html body #app :is(#havenTodayModal,#havenLayaModal)::-webkit-scrollbar-track{background:transparent}
+html:has(#havenTodayModal[open]),body:has(#havenTodayModal[open]){overscroll-behavior:none}
+@container pmd (max-width:800px){html body #app .pmd .pmd-head{grid-template-columns:minmax(0,1fr)!important}html body #app .pmd .haven-today-header-info .pmd-eprof{flex:0 1 auto!important}}
+@container pmd (max-width:600px){html body #app .pmd .haven-today-insights{grid-template-columns:minmax(0,1fr)!important}html body #app .pmd .haven-today-header-info .pmd-eprof svg{width:65px!important}}
+@media(max-width:480px){html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .laya-slider-list{grid-template-columns:minmax(0,1fr)!important}html body #app .pmd .haven-today-header-tools .pmd-hact{gap:2px!important}html body #app .pmd .haven-today-header-tools .haven-calendar-line-one button{font-size:11px!important}html body #app .routine-sleep-pair .routine-wake-form{grid-template-columns:minmax(0,1fr)!important}html body #app .routine-sleep-pair .routine-wake-form button{width:100%!important}}
+}@layer havenElegantRail{
+@container pmd (max-width:720px){
+html body #app .pmd .haven-calendar-line-two,html body.hasBottomNav #app .pmd .haven-calendar-line-two{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"navigation new" "view view" "filter filter"!important;gap:6px!important;overflow:visible!important;max-width:100%!important;min-width:0!important}
+html body #app .pmd .haven-calendar-line-two .pmd-nav,html body.hasBottomNav #app .pmd .haven-calendar-line-two .pmd-nav{grid-area:navigation!important;min-width:0!important;flex:initial!important;gap:4px!important;flex-wrap:nowrap!important}
+html body #app .pmd .haven-calendar-line-two .pmd-nav .pmd-range,html body.hasBottomNav #app .pmd .haven-calendar-line-two .pmd-nav .pmd-range{white-space:normal!important;min-width:0!important;font-size:clamp(10px,2.7vw,13px)!important;margin-left:2px!important}
+html body #app .pmd .haven-calendar-line-two>.pmd-primary{grid-area:new!important;justify-self:end!important;padding:5px 7px!important;font-size:11px!important}
+html body #app .pmd .haven-calendar-line-two .pmd-seg{grid-area:view!important;width:100%!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body #app .pmd .haven-calendar-line-two .haven-calendar-filter{grid-area:filter!important;justify-self:end!important}
+}
+@container pmd (max-width:350px){html body #app .pmd .haven-today-header-tools{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:4px!important;padding:5px!important}html body #app .pmd .haven-today-header-tools .pmd-hact{flex-direction:column!important}html body #app .pmd .haven-today-header-info .pmd-eprof svg{display:none!important}}
+@media(max-width:480px){html body #app #havenTodayModal .haven-logs-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .rRow{grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important}html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .rRow input{width:100%!important;min-width:0!important}}
+}
+</style>
 </body></html>
