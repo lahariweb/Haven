@@ -7524,7 +7524,7 @@ function layaLine(days,metric,L,S){
  const dots=pts.map((p,i)=>p.act==null?'':`<circle cx="${x(i).toFixed(1)}" cy="${y(p.act).toFixed(1)}" r="2.6" fill="#f3b46a" vector-effect="non-scaling-stroke"><title>${days[i]} · actual ${(+p.act).toFixed(1)}${p.pre!=null?' · predicted '+(+p.pre).toFixed(1):''}</title></circle>`).join('')
  const grid=[1,3,5].map(v=>`<line x1="${px}" x2="${W-px}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(142,164,201,.18)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')
  const hasAct=pts.some(p=>p.act!=null)
- return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" role="img" aria-label="${metric} predicted vs actual, last ${n} days" style="display:block;max-width:100%">${grid}<path d="${path('pre')}" fill="none" stroke="#8ea4c9" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><path d="${path('act')}" fill="none" stroke="#f3b46a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${hasAct?'':'<p class="rMuted">No check-ins in the last 14 days yet.</p>'}`
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" role="img" aria-label="${metric} predicted vs actual, last ${n} days" style="display:block;max-width:100%">${grid}<path d="${path('pre')}" fill="none" stroke="#8ea4c9" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><path d="${path('act')}" fill="none" stroke="#f3b46a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${dots}</svg>${hasAct?'':'<p class="rMuted">No check-ins in this date range yet.</p>'}`
 }
 function layaStreak(L){let n=0;for(let i=0;i<400;i++){const d=addDaysISO(plannerNow().iso,-i),c=L.checkins.filter(x=>x.date===d).length;if(c>=2)n++;else if(i===0)continue;else break}return n}
 function layaPlannerLogs(){
@@ -7547,6 +7547,11 @@ function layaRatings(c){
  const a=c?.actual||{},old={physicalEnergy:a.energy,mentalFocus:a.focus,enjoyment:a.mood,anxiety:a.stress}
  return Object.fromEntries(LAYA_RATINGS.map(([k])=>[k,c?.ratings?.[k]??layaToTen(old[k])??5]))
 }
+function layaSleepEligible(D,L=layaLoad()){
+ if(layaPeriod(D.time)!=='morning')return false;
+ return !L.checkins.some(c=>c.id!==layaUi.editId&&c.date===D.date&&layaPeriod(c.time)==='morning'&&c.ratings?.sleepQuality!=null);
+}
+function layaVisibleRatings(D,L=layaLoad()){return LAYA_RATINGS.filter(([k])=>k!=='sleepQuality'||layaSleepEligible(D,L))}
 function layaFormHTML(){
  if(!layaUi.open||!layaUi.draft||layaUi.ownerDate!==dateForDay(selectedDay))return ''
  const L=layaLoad(),D=layaUi.draft,today=plannerNow().iso,period=layaPeriod(D.time),label=LAYA_CHECKIN_PERIODS.find(x=>x[0]===period)[1]
@@ -7557,7 +7562,7 @@ function layaFormHTML(){
  <div class="laya-period-tabs" role="group" aria-label="Check-in time of day">${LAYA_CHECKIN_PERIODS.map(([k,name])=>`<button type="button" aria-pressed="${period===k}" onclick="layaSwitchPeriod('${k}')">${name}</button>`).join('')}</div>
  <div class="rRow"><label>Date<input type="date" required max="${today}" value="${D.date}" onchange="layaWhen('date',this.value)"></label><label>Time<input type="time" required value="${D.time}" onchange="layaWhen('time',this.value)"></label></div>
  <p id="laya-rating-scale">0 = Absent or very poor · 10 = Very high or excellent</p>
- <div class="laya-slider-list">${LAYA_RATINGS.map(([k,name])=>rate(k,name)).join('')}</div>
+ <p class="hb-note">${layaSleepEligible(D,L)?'Sleep quality is recorded once per day.':period==='morning'?'Sleep quality already logged today.':'Sleep quality is recorded in the morning only.'}</p><div class="laya-slider-list">${layaVisibleRatings(D,L).map(([k,name])=>rate(k,name)).join('')}</div>
  <label class="laya-note-label" for="laya-mood-notes">Notes<textarea id="laya-mood-notes" rows="3" placeholder="How are you feeling?" oninput="layaUi.draft.note=this.value">${escapeHtml(D.note||'')}</textarea></label>
  <details class="laya-extra-symptoms"><summary>Symptoms (optional)</summary><div class="lSymHead"><small>Tap to set: mild → moderate → severe</small></div>
  <div class="lSyms">${syms.map(s=>`<button type="button" data-sev="${+D.symptoms[s]||0}" onclick="layaSym('${s.replace(/'/g,"\\'")}',this)">${escapeHtml(lCap(s))}<small>${+D.symptoms[s]?LAYA_SEV[+D.symptoms[s]]:''}</small></button>`).join('')}</div>
@@ -7568,7 +7573,7 @@ function layaFormMessage(message){const el=document.getElementById("layaFormErro
 function layaSaveForm(){
  const L=layaLoad(),S=layaCycle(),D=layaUi.draft;if(!D)return
  if(!D.date||D.date>plannerNow().iso||D.date<trackStartDate())return layaFormMessage('Choose a past or current date within your tracker.')
- if(!D.ratings||LAYA_RATINGS.some(([k])=>!Number.isInteger(D.ratings[k])||D.ratings[k]<0||D.ratings[k]>10))return layaFormMessage('Please choose a rating from 0 to 10 for each item.')
+ if(!D.ratings||layaVisibleRatings(D,L).some(([k])=>!Number.isInteger(D.ratings[k])||D.ratings[k]<0||D.ratings[k]>10))return layaFormMessage('Please choose a rating from 0 to 10 for each item.')
  const {physicalEnergy,mentalFocus,enjoyment,anxiety}=D.ratings;D.energy=layaToFive(physicalEnergy);D.focus=layaToFive(mentalFocus);D.mood=layaToFive(enjoyment);D.stress=layaToFive(anxiety)
  const old=layaUi.editId?L.checkins.find(c=>c.id===layaUi.editId):null
  const keepPred=old&&old.date===D.date&&old.time===D.time&&old.predicted?.energy!=null
@@ -7580,8 +7585,10 @@ function layaSaveForm(){
  const sameTime=old&&old.date===D.date&&old.time===D.time
  const now=plannerNow()
  const weather=D.date+D.time<=now.iso+now.time?(sameTime&&old.weather||layaWeatherAt(D.date,D.time)):null
- const entry={id:old?.id||'l'+Date.now().toString(36),date:D.date,time:D.time,weather,slot:lSlot(D.time),cycleDay:ph?.day??null,cyclePct:ph?+ph.pct.toFixed(3):null,phase:ph?.phase??null,
-  predicted:pred,contextBaseline,actual:{energy:D.energy,mood:D.mood,focus:D.focus,stress:D.stress},ratings:{...D.ratings},
+ const ratings={...D.ratings};
+ if(!layaSleepEligible(D,L)){delete ratings.sleepQuality;if(old?.ratings?.sleepQuality!=null&&old.date===D.date&&layaPeriod(old.time)===layaPeriod(D.time))ratings.sleepQuality=old.ratings.sleepQuality;}
+ const entry={id:old?.id||'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:D.date,time:D.time,weather,slot:lSlot(D.time),cycleDay:ph?.day??null,cyclePct:ph?+ph.pct.toFixed(3):null,phase:ph?.phase??null,
+  predicted:pred,contextBaseline,actual:{energy:D.energy,mood:D.mood,focus:D.focus,stress:D.stress},ratings,
   error:{energy:D.energy!=null&&pred.energy!=null?+(D.energy-pred.energy).toFixed(2):null,mood:D.mood!=null&&pred.mood!=null?+(D.mood-pred.mood).toFixed(2):null},
   symptoms:{...D.symptoms},note:(D.note||'').trim(),source:old?.source==='migrated'?'migrated':'checkin'}
  if(old)L.checkins[L.checkins.indexOf(old)]=entry;else L.checkins.push(entry)
@@ -7629,7 +7636,7 @@ function havenSaveSleep(form){
 }
 function havenVitaData(){
  const L=layaLoad(),R=rituRaw()||{},S=layaCycle(),intimacy=cycPriv(),sleep=state.scheduleSleep||{},today=plannerNow().iso;
- const dates=new Set([...L.checkins.map(c=>c.date),...L.sleep.map(c=>c.date),...Object.keys(sleep),...Object.keys(R.daily||{}),...Object.keys(intimacy),...(R.checkins||[]).map(c=>c.date)]);
+ const dates=new Set([...L.checkins.map(c=>c.date),...L.sleep.map(c=>c.date),...Object.keys(sleep),...Object.keys(sleep).filter(d=>sleep[d]?.bed).map(d=>addDaysISO(d,1)),...Object.keys(R.daily||{}),...Object.keys(intimacy),...(R.checkins||[]).map(c=>c.date)]);
  const avg=xs=>{const v=xs.filter(x=>x!=null&&Number.isFinite(+x)).map(Number);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100)/100:null};
  const rows=[...dates].filter(d=>d&&d<=today).sort().map(date=>{
  const ci=L.checkins.filter(c=>c.date===date),ri=(R.checkins||[]).filter(c=>c.date===date),rating=k=>avg(ci.some(c=>c.actual?.[k]!=null)?ci.map(c=>c.actual?.[k]):ri.map(c=>c[k])),ph=layaPhase(date,S);
@@ -7640,7 +7647,7 @@ function havenVitaData(){
 function havenHistoryExport(){
  const {rows,L,R,intimacy}=havenVitaData();
  const activities=Object.entries(state.days||{}).flatMap(([k,blocks])=>(Array.isArray(blocks)?blocks:[]).map(b=>({date:dateForDay(Number(k.slice(1))),title:b.title,plannedStart:b.time,plannedMinutes:b.dur,actualStart:b.actualStart??null,actualEnd:b.actualEnd??null,actualNote:b.actualNote??'',completed:!!b.done,skipped:!!b.skipped,omitted:!!b.routineOmitted})));
- return {exported:new Date().toISOString(),description:'Actual history for personal timetable planning; cycle phases are estimated. Missing logs are not zero values.',daily:rows,checkins:L.checkins.map(({date,time,actual,ratings,phase,symptoms,note,source,weather})=>({date,time,actual,ratings,phaseEstimate:phase,symptoms,note,source,weather})),sleepRecords:state.scheduleSleep||{},sleepDurationLogs:L.sleep,periods:R.periods||[],rituDaily:R.daily||{},rituCheckins:R.checkins||[],intimacy,activities,wakeAdjustments:state.routineWakeAdjustments||{},sankshepa:state.sankshepa||{}}
+ return {exported:new Date().toISOString(),description:'Actual history for personal timetable planning; cycle phases are estimated. Missing logs are not zero values.',daily:rows,checkins:L.checkins.map(({date,time,actual,ratings,predicted,phase,symptoms,note,source,weather})=>({date,time,actual,ratings,predicted,phaseEstimate:phase,symptoms,note,source,weather})),sleepRecords:state.scheduleSleep||{},sleepDurationLogs:L.sleep,periods:R.periods||[],rituDaily:R.daily||{},rituCheckins:R.checkins||[],intimacy,activities,wakeAdjustments:state.routineWakeAdjustments||{},sankshepa:state.sankshepa||{}}
 }
 function havenVitaHistory(){
  const {rows,avg,L,R,intimacy,today}=havenVitaData(),esc=escapeHtml,since=addDaysISO(today,-29),week=addDaysISO(today,-6),weekMood=avg(rows.filter(r=>r.date>=week).map(r=>r.mood)),monthMood=avg(rows.filter(r=>r.date.startsWith(today.slice(0,7))).map(r=>r.mood));
@@ -7651,17 +7658,19 @@ function havenVitaHistory(){
  const dateLabel=d=>niceDate(d,{day:'numeric',month:'short'});
  const hist=(label,entries,render)=>`<details class="haven-history"><summary>${label} · ${entries.length}</summary>${entries.length?entries.slice().reverse().map(render).join(''):'<p class="hb-note">Nothing logged.</p>'}</details>`;
  const ov=Object.entries(R.daily||{}).filter(([d,r])=>(r.mucus&&r.mucus!=='none')||(r.thermal&&r.thermal!=='none'));
- return `<section class="hb-card haven-vita-history"><div class="hb-ch"><h3>Vita history</h3><button class="hb-btn" onclick="SK.exportJSON()">Export history (JSON)</button></div>
+ return `<section class="hb-card haven-vita-history"><div class="hb-ch"><h3>Cycle &amp; wellbeing</h3></div>
  <div class="haven-mood-stats"><div><small>Avg mood · last 7 days</small><b>${display(weekMood)} / 5</b></div><div><small>Avg mood · this month</small><b>${display(monthMood)} / 5</b></div><div><small>Check-ins · last 30 days</small><b>${L.checkins.filter(c=>c.date>=since&&c.date<=today).length}</b></div></div>
  <h4>Energy & mood · logged daily averages</h4><div class="haven-chart-legend"><span style="color:#70cfb5">● Energy</span><span style="color:#a9bafa">● Mood</span></div>
  <svg viewBox="0 0 510 126" role="img" aria-label="Actual energy and mood over the last 30 days" class="haven-history-chart">${[1,2,3,4,5].map(v=>`<path d="M24 ${y(v)}H488" stroke="#829bcd30"/><text x="7" y="${y(v)+4}" fill="#a4b4ca" font-size="9">${v}</text>`).join('')}<path d="${path('energy')}" fill="none" stroke="#70cfb5" stroke-width="1.6"/><path d="${path('mood')}" fill="none" stroke="#a9bafa" stroke-width="1.6"/>${points('energy','#70cfb5')}${points('mood','#a9bafa')}${[0,7,14,21,29].map(i=>`<text x="${x(i)}" y="123" text-anchor="middle" font-size="9" fill="#a4b4ca">${dateLabel(dates[i])}</text>`).join('')}</svg>
  <h4>Cycle phase vs logged ratings</h4><p class="hb-note">Estimated phase · all logged dates; gaps are not zero ratings.</p><div class="haven-phase-table">${Object.entries(LAYA_PH_NAME).map(([k,label])=>{const a=rows.filter(r=>(r.phaseEstimate||"none")===k),e=avg(a.map(r=>r.energy)),m=avg(a.map(r=>r.mood));return `<div><span>${esc(label)}</span><span title="Energy" style="--v:${(e||0)*20}%;--c:#70cfb5">${display(e)}</span><span title="Mood" style="--v:${(m||0)*20}%;--c:#a9bafa">${display(m)}</span><small>${a.filter(r=>r.energy!=null||r.mood!=null).length} days</small></div>`}).join('')}</div>
- ${havenSleepForm(today)}
- ${hist('Wake-up & sleep',rows.filter(r=>r.wake||r.sleepHours!=null),r=>`<div class="haven-history-row"><span>${dateLabel(r.date)}</span><span>${r.wake?fmt12(r.wake):'—'} wake · ${r.sleepHours==null?'—':display(r.sleepHours)+' h'}</span></div>`)}
+ <h4>Predicted vs logged · last 30 days</h4><p class="hb-note">Dashed: saved prediction · Solid: logged rating (1–5 scale). Missing predictions are not estimated retrospectively.</p>
+ ${['energy','mood','focus'].map(k=>`<h4>${lCap(k)}</h4>${layaLine(dates,k,L,layaCycle())}`).join('')}
+ <p class="hb-note">Average recorded period duration: ${(()=>{const a=(R.periods||[]).filter(p=>p.start&&p.end).map(p=>cycDist(p.start,p.end)+1).filter(n=>n>=1&&n<=15);return a.length?display(avg(a))+' days':'Not enough completed period records'})()}</p>
  ${hist('Period records',R.periods||[],p=>`<div class="haven-history-row"><span>${dateLabel(p.start)}</span><span>${p.end?dateLabel(p.end):'Estimated end '+dateLabel(addDaysISO(p.start,rituAvgPeriodDays(R)-1))}</span></div>`)}
+ <p class="hb-note">Intimacy · this week: ${Object.keys(intimacy).filter(d=>d>=havenWeekStart(today)&&d<=today&&cycActs(intimacy[d]).length).length} logged days · ${Object.keys(intimacy).filter(d=>d>=havenWeekStart(today)&&d<=today).reduce((n,d)=>n+cycActs(intimacy[d]).length,0)} recorded acts. Average: ${havenIntimacyAverage(intimacy,today)}</p>
  ${hist('Intimacy check-ins',Object.keys(intimacy).sort(),d=>`<div class="haven-history-row"><span>${dateLabel(d)}</span><span>Logged</span></div>`)}
  ${hist('Ovulation check-ins',ov.sort(),([d,r])=>`<div class="haven-history-row"><span>${dateLabel(d)}</span><span>${esc([r.temperature||r.temp||r.tempFeeling||r.thermal,r.mucus].filter(Boolean).join(' · ')||'Logged')}</span></div>`)}
- <p class="hb-note">Export includes actual sleep, cycle, intimacy and activity records. Review before sharing.</p></section>`
+ </section>`
 }
 function renderLaya(analytics=false){
  if(analytics)return havenVitaHistory();
@@ -8933,12 +8942,12 @@ function render(){
  ${header(c)}
  ${workspace.popups}
  ${havenNowBanner(d,currentRows(d))}
- <div class="haven-priority-row">${panels(c)}</div>
  <div class="pmd-layout">
   <aside class="pmd-side">${inbox()}${modeCard()}</aside>
-  <section class="pmd-main" id="myDayCalendar" aria-label="Calendar">${workspace.tools}${toolbar()}${view==='month'?monthGrid(r):timeGrid(r)}${havenPlannerCompleted(r)}<button type="button" class="pmd-btn" onclick="openRoute('today','brain')">Clarity</button></section>
+  <section class="pmd-main" id="myDayCalendar" aria-label="Calendar">${toolbar(workspace.tools)}${view==='month'?monthGrid(r):timeGrid(r)}${havenPlannerCompleted(r)}<button type="button" class="pmd-btn" onclick="openRoute('today','brain')">Clarity</button></section>
   <aside class="pmd-panels haven-routine-sidebar" aria-label="Routine and habits">${workspace.sidebar}</aside>
  </div>
+ <div class="haven-priority-row">${panels(c)}</div>
  ${workspace.focus}
  <div class="pmd-bottom"><div class="haven-energy-full">${energySection(c)}</div></div>
  </div>`
@@ -8964,12 +8973,12 @@ function havenPlannerCompleted(r){
  const list=r.flatMap(d=>allDayFor(d).concat(itemsFor(d)).filter(x=>x.done).map(x=>({...x,d})));
  return `<details class="haven-completed" data-haven-section="pmd-completed"><summary>Completed · ${list.length}</summary>${list.map(x=>`<div class="haven-completed-row"><span>${esc(x.title)} · ${short(x.d)}</span><button class="pmd-btn" data-act="toggle" data-kind="${x.kind}" data-id="${esc(x.id)}">Undo</button><button class="pmd-btn" data-act="completedEdit" data-kind="${x.kind}" data-id="${esc(x.id)}">Edit</button></div>`).join('')||'<p class="pmd-note">Nothing completed yet.</p>'}</details>`
 }
-function toolbar(){
+function toolbar(tools=""){
  return `<div class="pmd-bar">
  <div class="pmd-nav"><button type="button" class="pmd-btn" data-act="today">Today</button><button type="button" class="pmd-ibtn" data-act="prev" aria-label="Previous ${view}">‹</button><button type="button" class="pmd-ibtn" data-act="next" aria-label="Next ${view}">›</button><h3 class="pmd-range">${title()}</h3></div>
  <button type="button" class="pmd-primary" data-act="new"><span aria-hidden="true">+</span> New activity</button>
  <div class="pmd-seg" role="group" aria-label="Calendar view">${['day','week','month'].map(v=>`<button type="button" data-act="view" data-v="${v}" aria-pressed="${view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>
- </div>`
+ ${tools}</div>`
 }
 /* ---------- time grid (day + week) ---------- */
 function lanes(items,max){
@@ -10556,7 +10565,7 @@ const SK=(()=>{
   try{if(window.claude?.use){const dl=claude.use('downloads');if(dl?.save)return dl.save({filename:'sankshepa.json',content:data,mimeType:'application/json'})}}catch{}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='sankshepa.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
- return {page,tab:toggle,showAll,exportJSON,chakraHistory:()=>sectionBody("planner")}
+ return {page,tab:toggle,showAll,exportJSON,sectionBody,chakraHistory:()=>sectionBody("planner")}
 })();
 
 /* ============================= WORKOUTS & MEALS (weekly plan + last 2 weeks) ============================= */
@@ -14875,7 +14884,7 @@ return `${renderProgressSummary()}<div class="card" style="margin-bottom:14px">
 function renderJournal(){
  if(journalTab==='sankalp')return renderSankalp()
  if(journalTab==='keepsakes'||journalTab==='reading')return havenReadingRoom()
- return renderJournalEntry()+`<div class="haven-reflection-reports">${havenReflectionCompletion(dateForDay(selectedDay))}<div class="pmd haven-reflection-progress">${PMD.reflectionProgress()}</div></div>`
+ return renderJournalEntry()
 }
 /* ============================= SOON PLACEHOLDER ============================= */
 function renderSoon(name, icon){
@@ -14926,10 +14935,6 @@ state.settings=state.settings||{};
 if(key==='reflectionMode'&&!['mixed','devotional','reflective'].includes(value))return;
 if(!['reflectionMode','reduceMotion'].includes(key))return;
 state.settings[key]=value;saveQuiet();render();
-}
-function renderPageSanctuary(){
- const {group,name,key}=havenRouteInfo()
- return `<div class="haven-page-heading" aria-label="${group} / ${name}"><div><span>${group}</span><h1>${name}</h1></div>${key==='dashboard:core'||key==='today:day'?'':`<div class="haven-priority-links" aria-label="Quick destinations"><button onclick="openRoute('today','day')" aria-current="${key==='today:day'?'page':'false'}">Today</button><button onclick="openRoute('learning','learn')" aria-current="${key==='learning:learn'?'page':'false'}">Study</button><button onclick="openRoute('business','business')" aria-current="${key.startsWith('business:')?'page':'false'}">Enterprise</button></div>`}</div>`
 }
 function anchorForDate(){state.dailyAnchors=state.dailyAnchors||{};const iso=dateForDay(selectedDay);return state.dailyAnchors[iso]=state.dailyAnchors[iso]||{};}
 function setAnchorText(key,value){
@@ -15152,13 +15157,13 @@ function havenDailyWorkspace(d){
  const followups=(state.clients||[]).flatMap(c=>(c.followups||[]).filter(f=>!f.done&&f.date===d).map(f=>c.name+' · '+f.text));
  const scheduled=(state.prana?.tasks||[]).filter(t=>PMD.pos(t)?.d===d),routine=dayActivity(dayNumberFor(d)),workouts=(state.workouts?.log||[]).filter(x=>x.date===d),meal=state.meals?.log?.[d]||{},jn=state.journal?.[dayKey(dayNumberFor(d))]?.entry||'';
  const esc=escapeHtml,editor=layaFormHTML()+layaConfirmHTML();
- const periods=LAYA_CHECKIN_PERIODS.map(([k,name])=>{const c=entries.filter(e=>layaPeriod(e.time)===k).at(-1);return `<button type="button" class="haven-checkin-period ${c?'logged':''}" onclick="havenCloseTodayPopup();layaOpenForm(null,'${k}')" ${future?'disabled':''}><b>${name}</b><span>${c?'✓ Logged · '+fmt12(c.time):'Check in'}</span></button>`}).join('');
+ const periods=LAYA_CHECKIN_PERIODS.map(([k,name])=>{const periodEntries=entries.filter(e=>layaPeriod(e.time)===k),c=periodEntries.at(-1);return `<button type="button" class="haven-checkin-period ${c?'logged':''}" onclick="havenCloseTodayPopup();layaOpenForm(null,'${k}')" ${future?'disabled':''}><b>${name}</b><span>${c?periodEntries.length+' logged · Add check-in':'Check in'}</span></button>`}).join('');
 
  const today=now.iso,valid=!future&&d>=trackStartDate(),j=state.journal?.[dayKey(dayNumberFor(d))]||{};
- const tools=`<div class="haven-calendar-actions"><button class="pmd-btn" type="button" onclick="havenOpenTodayPopup('checkin')">Check-in <small>${entries.length}/3</small></button><button class="pmd-btn" type="button" onclick="havenOpenTodayPopup('logs')">Logs</button></div>`;
+ const tools=`<div class="haven-calendar-actions"><button class="pmd-btn" type="button" onclick="havenOpenTodayPopup('checkin')">Check-in <small>${entries.length} logged</small></button><button class="pmd-btn" type="button" onclick="havenOpenTodayPopup('logs')">Logs</button></div>`;
  const mood=`<section class="haven-daily-card haven-mood-card"><div class="haven-daily-head"><h3>Mood &amp; energy check-in</h3><small>${entries.length} logged</small></div><div class="haven-period-grid">${periods}</div>
  ${latest?`<div class="haven-reading-pills"><span>Energy <b>${energy??'—'}/10</b></span><span>Focus <b>${focus??'—'}/10</b></span><span>Enjoyment <b>${enjoyment??'—'}/10</b></span><span>Anxiety <b>${anxiety??'—'}/10</b></span></div>`:''}
- <div class="haven-workload"><b>Suggested workload</b><p>${load}</p><small>Advice only · your calendar, deadlines and fixed commitments stay unchanged.</small></div>
+ <button type="button" class="hb-btn sm" onclick="havenExportMood()">Export check-ins (CSV)</button><div class="haven-workload"><b>Suggested workload</b><p>${load}</p><small>Advice only · your calendar, deadlines and fixed commitments stay unchanged.</small></div>
  ${entries.length?`<details class="haven-checkin-history"><summary>Check-in history for this day</summary>${entries.map(c=>`<div class="haven-history-row"><span>${fmt12(c.time)}</span><span>${c.ratings?'Energy '+c.ratings.physicalEnergy+'/10':'Energy '+(c.actual?.energy??'—')+'/5'}</span><button class="hb-btn sm" onclick="havenCloseTodayPopup();layaOpenForm('${esc(c.id)}')">View / edit</button>${c.note?`<p class="laya-history-details">${esc(c.note)}</p>`:''}</div>`).join('')}</details>`:''}</section>`;
 
  const studyCard=`<section class="haven-daily-card"><div class="haven-daily-head"><h3>Study priorities</h3><button class="hb-btn sm" onclick="openRoute('learning','learn')">Study</button></div>${study.map(t=>`<button class="haven-focus-task" onclick="PMD.open({id:'${esc(t.id)}'})">${esc(t.name)}</button>`).join('')}${studySessions.map(x=>`<div class="haven-focus-item">${esc(x.name)} · ${x.minutes||'—'} min ${x.done?'✓':''}</div>`).join('')}${!study.length&&!studySessions.length?'<p class="hb-note">No study sessions scheduled for this day.</p>':''}<button class="hb-btn" onclick="PMD.open({name:'',pcat:'learning',d:'${d}'})">Add study session</button></section>`;
@@ -15211,7 +15216,57 @@ function havenMoodTrend(){
  const path=k=>{let on=false;return days.map((date,i)=>{const v=av(date,k);if(v==null){on=false;return ''}const p=(on?'L':'M')+x(i)+' '+y(v);on=true;return p}).join(' ')};
  return `<section class="haven-daily-card haven-trend"><h3>Mood &amp; energy · last 30 days</h3><div class="haven-reading-pills">${series.map(([k,label,color])=>{const vs=days.map(date=>av(date,k)).filter(Number.isFinite);return `<span style="border-left:3px solid ${color}">${label} <b>${vs.length?(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(1)+'/10':'—'}</b></span>`}).join('')}</div><svg viewBox="0 0 490 134" width="100%" role="img" aria-label="Daily averages from mood and energy check-ins; missing dates are gaps">${[0,5,10].map(v=>`<path d="M22 ${y(v)}H472" stroke="#9bb6af40"/><text x="3" y="${y(v)+4}" fill="#bbc8c2" font-size="10">${v}</text>`).join('')}${series.map(([k,label,color])=>`<path d="${path(k)}" stroke="${color}" stroke-width="2" fill="none"/>${days.map((date,i)=>av(date,k)==null?'':`<circle cx="${x(i)}" cy="${y(av(date,k))}" r="2.3" fill="${color}"><title>${niceDate(date)} · ${label}: ${av(date,k).toFixed(1)}/10</title></circle>`).join('')}`).join('')}${[0,7,14,21,29].map(i=>`<text x="${x(i)}" y="129" text-anchor="middle" font-size="9" fill="#bbc8c2">${niceDate(days[i],{day:'numeric',month:'short'})}</text>`).join('')}</svg><p class="hb-note">Daily averages. Earlier 1–5 ratings are converted to 0–10; unlogged dates are not zeros.</p></section>`
 }
+function havenWeekStart(d){return addDaysISO(d,-((new Date(d+'T12:00:00').getDay()+6)%7))}
+function havenDownload(name,content,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function havenExportMood(){
+ const keys=LAYA_RATINGS.map(x=>x[0]),legacy={physicalEnergy:'energy',mentalFocus:'focus',enjoyment:'mood',anxiety:'stress'};
+ const csv=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
+ const rows=[['date','time','period',...keys,'notes','symptoms','source'],...layaLoad().checkins.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(c=>[c.date,c.time,layaPeriod(c.time),...keys.map(k=>c.ratings?.[k]??(legacy[k]?layaToTen(c.actual?.[legacy[k]]):null)),c.note||'',JSON.stringify(c.symptoms||{}),c.source||''])];
+ havenDownload('haven-mood-checkins-'+plannerNow().iso+'.csv',rows.map(r=>r.map(csv).join(',')).join('\r\n'),'text/csv;charset=utf-8')
+}
+function havenExportStudyData(){
+ const data={schema:'haven-personal-study-v1',exportedAt:new Date().toISOString(),notes:'Private personal data. Missing ratings are not zero. Raw state preserves settings and historical records; daily summaries and predictions are derived/estimated, not medical conclusions.',analysis:havenHistoryExport(),records:structuredClone(state)};
+ havenDownload('haven-study-data-'+plannerNow().iso+'.json',JSON.stringify(data,null,2),'application/json')
+}
+function havenIntimacyAverage(all,today){
+ const dates=Object.keys(all).filter(d=>d<=today&&cycActs(all[d]).length).sort();if(!dates.length)return 'No logged acts';
+ const start=havenWeekStart(dates[0]),weeks=Math.max(1,Math.round((Date.parse(havenWeekStart(today))-Date.parse(start))/604800000)+1);
+ return (dates.reduce((n,d)=>n+cycActs(all[d]).length,0)/weeks).toFixed(1)+' recorded acts/week since first log'
+}
+function havenMetric(label,value){return `<div><b>${escapeHtml(String(value))}</b><span>${escapeHtml(label)}</span></div>`}
+function havenSleepHistory(today){
+ const {rows}=havenVitaData(),all=rows.filter(r=>r.wake||r.previousBedtime||r.sleepHours!=null).reverse(),week=all.filter(r=>r.date>=havenWeekStart(today)&&r.date<=today);
+ const meanTime=(key,night=false)=>{const vals=week.map(r=>r[key]).filter(t=>/^\d\d:\d\d$/.test(t||'')).map(t=>{const m=toMin(t);return night&&m<720?m+1440:m});if(!vals.length)return '—';const m=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)%1440;return fmt12(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))};
+ return `<section class="hb-card"><h3>Wake-up &amp; sleep times</h3><div class="haven-completion">${havenMetric('Weekly avg wake-up',meanTime('wake'))}${havenMetric('Weekly avg bedtime',meanTime('previousBedtime',true))}</div><div class="haven-table-scroll"><table class="hb-table"><thead><tr><th>Date</th><th>Wake-up</th><th>Previous bedtime</th><th>Sleep</th></tr></thead><tbody>${all.slice(0,7).map(r=>`<tr><td>${niceDate(r.date,{day:'numeric',month:'short'})}</td><td>${r.wake?fmt12(r.wake):'—'}</td><td>${r.previousBedtime?fmt12(r.previousBedtime):'—'}</td><td>${r.sleepHours==null?'—':Number(r.sleepHours).toFixed(1)+' h'}</td></tr>`).join('')||'<tr><td colspan="4">No sleep records yet.</td></tr>'}</tbody></table></div><p class="hb-note">Latest ${Math.min(7,all.length)} of ${all.length} recorded dates. Older records are retained in Your data.</p></section>`
+}
+function havenScholarReport(today){
+ const start=havenWeekStart(today),inWeek=d=>d>=start&&d<=today,skills=(state.learningSkills||[]).filter(s=>s.kind!=='hobby'),courses=state.learningCourses||[],active=skills.filter(s=>!s.archived),apps=Object.entries(state.dailyApplications||{}).filter(([d])=>inWeek(d)).reduce((a,[,v])=>a+(+v||0),0);
+ const practiceDates=s=>[...new Set([...Object.entries(s.logs||{}).filter(([,v])=>v&&!v.removed).map(([d])=>d),...Object.entries(s.practice||{}).filter(([,v])=>String(v||'').trim()).map(([d])=>d),...(s.plan?.sessions||[]).filter(x=>x.tasks?.length&&x.tasks.every(t=>t.done)).map(x=>x.date)])].filter(d=>inWeek(d)&&!s.logs?.[d]?.removed);
+ return `<section class="hb-card"><h3>Learning &amp; career</h3><div class="haven-completion">${havenMetric('Learning skills added',skills.length)}${havenMetric('Practised this week',active.filter(s=>practiceDates(s).length).length)}${havenMetric('Courses completed',courses.filter(c=>c.status==='Completed').length)}${havenMetric('Applications this week',apps)}</div><h4>Practising</h4>${active.map(s=>`<div class="haven-history-row"><span>${escapeHtml(s.name||'Untitled')}</span><span>${practiceDates(s).length} days this week</span></div>`).join('')||'<p class="hb-note">No active learning skills.</p>'}<h4>Course progress</h4>${courses.map(c=>{const mods=Array.isArray(c.modules)?c.modules:Object.values(c.modules||{}),done=mods.filter(m=>m.done).length,pct=mods.length?Math.round(done/mods.length*100):c.status==='Completed'?100:0;return `<div class="haven-course-row"><div class="haven-history-row"><span>${escapeHtml(c.name||'Untitled')}</span><span>${pct}% · ${done}/${mods.length} modules</span></div><progress max="100" value="${pct}" aria-label="${escapeHtml(c.name||'Course')} progress"></progress></div>`}).join('')||'<p class="hb-note">No courses added.</p>'}</section>`
+}
+function havenInnerReport(){
+ const journal=Object.entries(state.journal||{}).filter(([,j])=>['entry','g1','g2','g3'].some(k=>String(j?.[k]||'').trim())),vows=getSankalps(),marks=v=>Object.values(v.done||{}).filter(Boolean).length+Object.values(v.missed||{}).filter(Boolean).length;
+ return `<section class="hb-card"><h3>Reflections &amp; vows</h3><div class="haven-completion">${havenMetric('Journal records',journal.length)}${havenMetric('Vow check-ins',vows.reduce((n,v)=>n+marks(v)+(v.history||[]).reduce((a,h)=>a+marks(h),0),0))}</div><details><summary>Journal records · ${journal.length}</summary>${journal.slice().sort((a,b)=>Number(b[0].replace(/^d/,''))-Number(a[0].replace(/^d/,''))).map(([k,j])=>`<div class="haven-history-row"><span>${niceDate(dateForDay(Number(k.replace(/^d/,''))))}</span><p class="laya-history-details">${escapeHtml(j.entry||[j.g1,j.g2,j.g3].filter(Boolean).join(' · '))}</p></div>`).join('')||'<p class="hb-note">No records.</p>'}</details><details><summary>Vow check-ins</summary>${vows.map(v=>`<div class="haven-history-row"><span>${escapeHtml(v.text)}</span><span>${marks(v)} current · ${(v.history||[]).reduce((n,h)=>n+marks(h),0)} past</span></div>`).join('')||'<p class="hb-note">No vows.</p>'}</details></section>`
+}
+function havenWeeklyRoutines(today){
+ const days=Array.from({length:7},(_,i)=>addDaysISO(havenWeekStart(today),i)),body=days.map(d=>{const r=dayActivity(dayNumberFor(d));return `<tr><td>${niceDate(d,{weekday:'short',day:'numeric',month:'short'})}</td><td>${r.total}</td><td>${d>today?'—':r.done}</td></tr>`}).join('');
+ return `<section class="hb-card"><h3>Weekly routines</h3><table class="hb-table"><thead><tr><th>Day</th><th>Planned</th><th>Completed</th></tr></thead><tbody>${body}</tbody></table></section>`
+}
 function havenMilestones(){
+ const today=plannerNow().iso,d=dateForDay(selectedDay),esc=escapeHtml,entries=state.sankshepa?.achievements||[],brain=state.brainDump||[],week=havenWeekStart(today),work=(state.workouts?.log||[]).filter(x=>x.date>=week&&x.date<=today).reduce((n,x)=>n+(+x.min||0),0);
+ const groups=[['chakra','Sanctuary'],['vidya','Scholar'],['artha','Enterprise'],['sthira','Inner Life'],['vita','Vitality']];
+ const group=(id,title,body)=>`<section class="sk-group haven-milestone-group" id="sk-group-${id}"><h2>${title}</h2>${body}</section>`;
+ const data=`<section class="hb-card"><div class="hb-ch"><h3>Your data</h3></div><div class="haven-care-links"><button class="hb-btn" onclick="havenExportStudyData()">Export AI study JSON</button><button class="hb-btn" onclick="havenExportMood()">Export mood check-ins CSV</button><button class="hb-btn" onclick="exportBackup()">Export complete backup</button><button class="hb-btn" onclick="triggerImport()">Import backup</button></div><p class="hb-note">Exports include private records. Files are saved locally; review before sharing. Import restores a complete backup after confirmation.</p></section>`;
+ const achievements=`<section class="haven-daily-card"><h3>Personal milestones &amp; achievements</h3><form class="haven-quick-form" onsubmit="event.preventDefault();havenMilestoneAdd(this)"><label>Achievement<input name="title" required maxlength="160"></label><label>Date<input name="date" required type="date" max="${today}" value="${today}"></label><label>Reflection<input name="notes"></label><button class="btn">Record milestone</button></form>${entries.map(x=>`<div class="haven-history-row"><span><b>${esc(x.title)}</b><small> · ${niceDate(x.date)}</small></span><button class="hb-btn sm" onclick="havenMilestoneRemove('${esc(x.id)}')">Remove</button>${x.notes?`<p class="laya-history-details">${esc(x.notes)}</p>`:''}</div>`).join('')||'<p class="hb-note">No personal milestones recorded yet.</p>'}</section>`;
+ return `<div class="hb sk haven-milestones">${data}<nav class="todaytabs haven-milestone-tabs" aria-label="Milestone sections">${groups.map(([id,label])=>`<button type="button" onclick="document.getElementById('sk-group-${id}')?.scrollIntoView({block:'start',behavior:'smooth'})"><span>${label}</span></button>`).join('')}</nav>${achievements}
+ ${group('chakra','Sanctuary',havenResetHistory()+havenReflectionCompletion(d)+`<section class="hb-card"><h3>Clarity · brain dump</h3><div class="haven-completion">${havenMetric('Completed',brain.filter(x=>x.done).length+'/'+brain.length)}${havenMetric('Open',brain.filter(x=>!x.done).length)}</div></section>`+havenMoodTrend()+havenWeeklyRoutines(today)+SK.sectionBody('habits')+`<div class="pmd haven-reflection-progress">${PMD.reflectionProgress()}</div>`)}
+ ${group('vidya','Scholar',havenScholarReport(today))}
+ ${group('artha','Enterprise',SK.sectionBody('projects'))}
+ ${group('sthira','Inner Life',havenInnerReport())}
+ ${group('vita','Vitality',havenSleepHistory(today)+`<section class="hb-card"><h3>Movement · this week</h3><div class="haven-completion">${havenMetric('Minutes logged',work)}${havenMetric('Hours logged',(work/60).toFixed(1))}</div></section>`+SK.sectionBody('vita')+havenVitaHistory())}</div>`
+}
+
+function havenMilestonesLegacy(){
  const d=plannerNow().iso,week=addDaysISO(d,-((new Date(d+'T12:00').getDay()+6)%7)),month=d.slice(0,8)+'01',esc=escapeHtml,pct=v=>v==null?'—':Math.round(v*100)+'%';
  const report=(title,start)=>{const r=RR.summary(start,d);return `<section class="haven-daily-card"><h3>${title}</h3><div class="haven-completion"><div><b>${r.chakra.done}/${r.chakra.planned}</b><span>Tasks</span></div><div><b>${pct(r.chakra.hab)}</b><span>Habits</span></div><div><b>${pct(r.chakra.rout)}</b><span>Routine</span></div><div><b>${r.vidya.learnN}</b><span>Study sessions</span></div></div><p class="hb-note">${r.sthira.journal} reflection days · ${r.vita.workouts} movement sessions · ${r.artha.ptDone} project tasks completed</p></section>`};
  const entries=state.sankshepa?.achievements||[];
@@ -15285,7 +15340,7 @@ else if(currentNest==="arogya") app.innerHTML = safeRender(renderArogya, "Wellbe
 else if(currentNest==="business") app.innerHTML = safeRender(renderBusiness, "Commerce");
 else if(currentNest==="learning") app.innerHTML = safeRender(renderLearning, "Learning");
 else if(currentNest==="journal") app.innerHTML = safeRender(renderJournal, "Reflections");
-else if(currentNest==="sankshepa") app.innerHTML = safeRender(()=>havenMilestones()+SK.page(), "Milestones");
+else if(currentNest==="sankshepa") app.innerHTML = safeRender(()=>havenMilestones(), "Milestones");
 else if(currentNest==="reset") app.innerHTML = safeRender(RR.page, "Renewal");
 else if(currentNest==="settings") app.innerHTML=safeRender(havenSettings,"Settings");
 const noStrip=currentNest==="settings"||currentNest==="dashboard"||currentNest==="sankshepa"||currentNest==="reset"||currentNest==="business"&&[1,2].includes(sectionIndex.business)||currentNest==="today"&&Pr.kit.panel()!=='brain'&&Pr.kit.panel()!=='routine'||currentNest==="learning"&&sectionIndex.learning===3;
@@ -15296,7 +15351,7 @@ for(const h of app.querySelectorAll('.nt-heading h2,.lc-header h2,.pmd-htitle h2
  const head=h.closest('.pmd-htitle,.hb-dhead,.nt-heading,.lc-header,.prline,.hb-ch');
  if(head){for(const kicker of head.querySelectorAll('.pmd-kicker,.hb-kicker'))kicker.setAttribute('data-haven-duplicate-heading','');}
 }
-app.insertAdjacentHTML("afterbegin",(noStrip?"":renderDaySelector())+havenMobilePagesHTML()+renderPageSanctuary());
+app.insertAdjacentHTML("afterbegin",(noStrip?"":renderDaySelector())+havenMobilePagesHTML());
 restoreExpanded(app,route);
 try{PMD.after(pmdKeep)}catch(e){console.warn(e)}
 queueMicrotask(plannerReminderTick)
@@ -16451,7 +16506,7 @@ function layaDraft(c,date,time){return {date:c?.date||date,time:c?.time||time,ra
 function layaOpenForm(id,period){
  const L=layaLoad(),n=plannerNow(),selected=dateForDay(selectedDay)
  if(!id&&selected>n.iso)return toast('Choose today or a past date to log a check-in.')
- const c=id?L.checkins.find(x=>x.id===id):L.checkins.filter(x=>x.date===selected&&layaPeriod(x.time)===(period||layaPeriod(n.time))).sort((a,b)=>b.time.localeCompare(a.time))[0]
+ const c=id?L.checkins.find(x=>x.id===id):null
  layaUi.draft=layaDraft(c,selected,period&&period!==layaPeriod(n.time)?LAYA_CHECKIN_PERIODS.find(x=>x[0]===period)[2]:n.time);layaUi.editId=c?.id||null;layaUi.ownerDate=selected;layaUi.open=true;layaUi.periodDrafts={};render()
 }
 function layaSwitchPeriod(period){
@@ -16461,7 +16516,7 @@ function layaSwitchPeriod(period){
  const cached=layaUi.periodDrafts[D.date+'|'+period]
  if(cached){layaUi.draft=cached.draft;layaUi.editId=cached.editId}
  else{
-  const c=layaLoad().checkins.filter(x=>x.date===D.date&&layaPeriod(x.time)===period).sort((a,b)=>b.time.localeCompare(a.time))[0]
+  const c=null
   layaUi.draft=layaDraft(c,D.date,LAYA_CHECKIN_PERIODS.find(x=>x[0]===period)[2]);layaUi.editId=c?.id||null
  }
  render()
@@ -16469,7 +16524,7 @@ function layaSwitchPeriod(period){
 function layaCloseForm(){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;layaUi.periodDrafts={};render()}
 function layaSlider(k,v){const D=layaUi.draft;if(!D)return;D.ratings[k]=Number(v);const el=document.getElementById('laya-value-'+k);if(el)el.textContent=v+'/10'}
 function layaSym(s,btn){const D=layaUi.draft;if(!D)return;const v=((+D.symptoms[s]||0)+1)%4;if(v)D.symptoms[s]=v;else delete D.symptoms[s];if(btn){btn.dataset.sev=v;const sm=btn.querySelector('small');if(sm)sm.textContent=v?LAYA_SEV[v]:''}}
-function layaWhen(k,v){if(layaUi.draft&&v){const before=layaPeriod(layaUi.draft.time);layaUi.draft[k]=v;if(k==='time'&&before!==layaPeriod(v))render()}}
+function layaWhen(k,v){if(layaUi.draft&&v){const before=layaPeriod(layaUi.draft.time);layaUi.draft[k]=v;if(k==='date'||k==='time'&&before!==layaPeriod(v))render()}}
 function layaAddSymptom(){const el=document.getElementById('layaNewSym'),s=(el?.value||'').trim().toLowerCase();if(!s)return;const L=layaLoad();if(!L.symptomList.includes(s)){L.symptomList.push(s);layaSave(L)}layaUi.draft.symptoms[s]=1;render()}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap">
@@ -18786,7 +18841,7 @@ html body #app .haven-workload p{color:#e0e7de!important;font:400 14px/1.55 Manr
 html body #app .haven-workload small{color:#a9bbb3!important;font-size:12px!important}
 html body #app .haven-completion{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
 html body #app .haven-completion>div{display:grid;gap:3px;padding:10px;background:#0c192866;border-radius:9px}
-html body #app .haven-completion b{font:600 22px/1.2 Manrope,sans-serif!important;color:#e6d6b4!important;letter-spacing:-.03em}
+html body #app .haven-completion b{font:500 16px/1.35 Manrope,sans-serif!important;color:var(--ink)!important;letter-spacing:0}
 html body #app .haven-completion span{font:400 12px/1.4 Manrope,sans-serif!important;color:#b8c8c2!important}
 html body #app .haven-habit-line,html body #app .haven-focus-item,html body #app .haven-settings-row{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:10px;flex-wrap:wrap;border-bottom:1px solid #b5c8be25;padding:8px 0;color:#e4e9e0!important;font-size:14px!important}
 html body #app .haven-focus-task{display:block!important;width:100%!important;text-align:left!important;color:#e4e9e0!important;background:none!important;border:0!important;border-bottom:1px solid #b5c8be25!important;border-radius:0!important;padding:9px 0!important;box-shadow:none!important}
@@ -18957,4 +19012,17 @@ html body #desktopPageRail#desktopPageRail button.sbPage[aria-current=page]{back
 html body #desktopPageRail#desktopPageRail{inset:calc(var(--haven-banner-height,84px) + 8px) auto auto 10px!important;max-height:max(0px,calc(var(--haven-fit-h,100dvh) - var(--haven-banner-height,84px) - 18px))!important;overflow-y:auto!important}
 html body #havenRailToggle#havenRailToggle{top:calc(var(--haven-banner-height,84px) + 10px)!important}
 }
+}</style><style id="haven-milestone-refinement">@layer havenElegantRail {html body #app#app .haven-milestones .haven-completion{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html body #app#app .haven-completion b,html body #app#app .haven-milestones :is(.hb-kpi,.pmd-kpi) b{font:500 16px/1.35 var(--haven-page-text)!important;color:var(--ink)!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
+html body #app#app .haven-completion span{font:400 11px/1.4 var(--haven-page-text)!important;color:var(--muted)!important}
+html body #app#app .haven-completion>div{min-width:0;padding:8px!important}
+html body #app#app .haven-milestones .haven-milestone-group{scroll-margin-top:calc(var(--haven-banner-height,84px) + 12px);margin:18px 0!important}
+html body #app#app .haven-milestone-group>h2{margin:10px 0!important}
+html body #app#app .haven-milestone-tabs{display:flex!important;gap:5px!important;flex-wrap:wrap!important;margin:10px 0!important}
+html body #app#app .haven-milestone-tabs button{flex:1 1 auto;min-width:0}
+html body #app#app .haven-milestones .hb-card{margin-bottom:10px}
+html body #app#app .haven-table-scroll{overflow-x:auto}
+html body #app#app .haven-course-row progress{width:100%;height:7px;accent-color:var(--accent);display:block;margin:3px 0 10px}
+html body #app#app .pmd-bar .haven-calendar-actions{margin:0!important;gap:5px!important}
+@media(max-width:600px){html body #app#app .haven-milestones .haven-completion{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 }</style></body></html>
