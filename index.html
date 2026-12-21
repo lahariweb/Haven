@@ -4727,7 +4727,7 @@ html body header .hdr-inner .hdr-top .brand b{font-family:'Audiowide',sans-serif
 <section class="sky"><div class="skyRow">
 <div class="identity"><i id="omGlyph" role="img" aria-label="Haven logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="80 66 352 352" width="38" height="38" fill="none" aria-hidden="true"><g stroke="#F8EFDC" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round"><path d="M104 224 256 104 408 224"/><path d="M144 193V352H368V193"/><path d="M212 352V296a44 44 0 0 1 88 0v56"/><path d="M96 372H416"/><path d="M256 350V315"/></g><path stroke="none" fill="#F8EFDC" d="M256 330c-23 1-37-13-36-31 0-6 3-9 8-9 10 0 17 3 25 9 9-11 21-17 32-17 6 0 8 5 7 11-2 17-14 29-29 30v7z"/></svg></i><div><b>Haven</b><span class="havenHeaderTagline">An intentional life, beautifully organised.</span><span id="todayPill" hidden aria-hidden="true"></span></div></div>
 <div class="tools">
-<button type="button" class="acct-gear" id="sankshepaBtn" onclick="openRoute('sankshepa','sankshepa')" title="Milestones · your history" aria-label="Milestones"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H3"/></svg></button>
+<button type="button" class="acct-gear" id="sankshepaBtn" onclick="openRoute('sankshepa','sankshepa')" title="Progress · your history" aria-label="Progress"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H3"/></svg></button>
 <button type="button" class="acct-gear" id="saveBtnHeader" onclick="manualSaveHeader()" title="Save now" aria-label="Save"><svg viewBox="1 1 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"></path><path d="M7 3v6h10V3M7 21v-8h10v8"></path></svg></button>
 <button type="button" class="acct-gear" id="undoBtnHeader" onclick="performUndo()" aria-label="Undo" title="Undo last change" disabled=""><svg aria-hidden="true" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 2 8l6 6M2 8h10a7 6 0 0 1 0 12H8"/></svg></button>
 
@@ -7679,7 +7679,7 @@ function renderLaya(analytics=false){
  return `<section class="card ritu laya"><div class="prline"><h3>Mood &amp; Energy Check-in</h3><span>${niceDate(d,{weekday:'short',day:'numeric',month:'short'})}</span></div>
  <section class="rSub lNext"><div><h4>Next check-in: ${fmt12(nx.t)}${nx.done?' tomorrow':''} <span id="layaCountdown" class="lCount">${layaCountText(nx)}</span></h4></div><button class="btn" onclick="layaOpenForm()" ${d>clock.iso?'disabled':''}>Check in now</button></section>
  <div class="haven-history"><h4>Logged check-ins</h4>${rows.length?rows.map(c=>`<div class="haven-history-row"><span>${LAYA_CHECKIN_PERIODS.find(x=>x[0]===layaPeriod(c.time))[1]} · ${fmt12(c.time)}</span><span>${c.ratings?`Energy ${c.ratings.physicalEnergy}/10 · Enjoyment ${c.ratings.enjoyment}/10`:`Energy ${c.actual?.energy??'—'} / 5 · Mood ${c.actual?.mood??'—'} / 5`}</span><button class="hb-btn sm" onclick="layaOpenForm('${escapeHtml(c.id)}')">Edit</button>${c.ratings?`<details class="laya-history-details"><summary>View ratings &amp; notes</summary><div class="laya-history-ratings">${LAYA_RATINGS.map(([k,label])=>`<span>${label}</span><b>${c.ratings[k]??'—'}/10</b>`).join('')}</div>${c.note?`<p>${escapeHtml(c.note)}</p>`:''}</details>`:c.note?`<p class="laya-history-details">${escapeHtml(c.note)}</p>`:''}</div>`).join(''):'<p class="hb-note">Nothing logged for this day.</p>'}</div>
- ${havenSleepForm(d)}<div class="rBtns"><button class="btn secondary" onclick="openRoute('sankshepa','sankshepa')">View Milestones</button></div>
+ ${havenSleepForm(d)}<div class="rBtns"><button class="btn secondary" onclick="openRoute('sankshepa','sankshepa')">View Progress</button></div>
  ${editor?`<dialog id="havenLayaModal" class="haven-laya-dialog" aria-label="Mood and energy check-in"><div class="haven-laya-modal-content">${editor}</div></dialog>`:''}</section>
  <details class="card cyFert"><summary>Your data</summary><div class="rBtns"><button class="btn secondary" onclick="layaExport()">Export mood and energy data (JSON)</button><button class="btn ghost rDanger" onclick="layaWipe()">Delete all mood and energy data</button></div></details>`
 }
@@ -9074,7 +9074,7 @@ function inbox(){
  return `<section class="pmd-card pmd-inbox" aria-label="Task inbox"><div class="pmd-ch"><h3>Task inbox <span class="pmd-count">${list.length}</span></h3><button type="button" class="pmd-btn sm" data-act="new">+ New</button></div>
  <form class="pmd-quick" data-form="quick"><input name="q" maxlength="100" placeholder="Add to Clarity inbox…" aria-label="Quick add to Clarity inbox" autocomplete="off"><button class="pmd-btn sm">Add</button></form>
  ${late.length?`<div class="pmd-late"><span>${late.length} unfinished from earlier days</span><button type="button" class="pmd-btn sm" data-act="pull">Bring to today</button></div>`:''}
- <ul class="pmd-ilist">${list.map(x=>`<li class="pmd-ii" data-drag="${x.kind}" data-id="${x.id}" role="button" tabindex="0" style="--c:${x.cat.color}" aria-label="${esc(x.title)}, ${x.len} minutes. Drag to the calendar or press Enter to schedule"><i class="pmd-dot"></i><span class="pmd-iname">${esc(x.title)}</span><small>${x.len}m · ${x.src}</small><button type="button" class="pmd-ibtn sm" data-act="autoplace" data-kind="${x.kind}" data-id="${x.id}" title="Place at the best time on ${short(sel())}" aria-label="Auto-place ${esc(x.title)}">✦</button></li>`).join('')||'<li class="pmd-empty">Inbox clear. New ideas from Clarity appear here.</li>'}</ul>
+ <ul class="pmd-ilist">${list.map(x=>`<li class="pmd-ii" data-drag="${x.kind}" data-id="${x.id}" role="button" tabindex="0" style="--c:${x.cat.color}" aria-label="${esc(x.title)}, ${x.len} minutes. Drag to the calendar or press Enter to schedule"><i class="pmd-dot"></i><span class="pmd-iname">${esc(x.title)}</span><small>${x.len}m · ${x.src}</small><div class="pmd-inbox-actions"><button type="button" class="pmd-ibtn sm" data-act="autoplace" data-kind="${x.kind}" data-id="${esc(x.id)}" title="Place at the best time on ${short(sel())}" aria-label="Auto-place ${esc(x.title)}">✦</button><button type="button" class="pmd-ibtn sm pmd-inbox-delete" data-act="inboxdelete" data-kind="${x.kind}" data-id="${esc(x.id)}" title="Remove from inbox" aria-label="Delete ${esc(x.title)}">${uiIcon('trash',14)}</button></div></li>`).join('')||'<li class="pmd-empty">Inbox clear. New ideas from Clarity appear here.</li>'}</ul>
  ${def.length?`<details class="pmd-def"><summary>Deferred in Clarity · ${def.length}</summary>${def.map(x=>`<div>${esc(x.text)}</div>`).join('')}</details>`:''}
  <p class="pmd-hint">Drag onto the calendar, or ✦ to auto-place.</p></section>`
 }
@@ -9184,7 +9184,7 @@ function progressSection(){
  <figure><figcaption>Weekly trend</figcaption><svg viewBox="0 0 230 90" role="img" aria-label="Completion percentage over the last six weeks">${[0,50,100].map(v=>`<line x1="14" x2="226" y1="${70-v*.6}" y2="${70-v*.6}" class="pmd-gl"/>`).join('')}${line?`<polyline points="${line}" fill="none" stroke="#9fc7b4" stroke-width="2"/>`:''}${trend.map((t,i)=>`${t.pct!=null?`<circle cx="${20+i*40}" cy="${70-t.pct*.6}" r="3" fill="#9fc7b4"><title>Week of ${short(t.w)}: ${t.pct}%</title></circle>`:''}<text x="${20+i*40}" y="86" text-anchor="middle" class="pmd-gt">${short(t.w,{day:'numeric',month:'numeric'})}</text>`).join('')}</svg></figure></div>
  ${cats.length?`<div class="pmd-cats"><h4>Time by category</h4>${cats.map(c=>`<div class="pmd-cbar"><span>${esc(c.label)}</span><i style="--w:${c.pm/cmax*100}%;--d:${c.pm?c.dm/c.pm*100:0}%;--c:${c.color}"><em></em></i><small>${hm(c.dm)} / ${hm(c.pm)}</small></div>`).join('')}</div>`:''}
  <p class="pmd-note">${s.actualN?`Planned vs actual (${s.actualN} recorded): ${hm(s.actualPlan)} planned · ${hm(s.actual)} actual${diffPct?` (${diffPct>0?'+':''}${diffPct}%)`:''}.`:'Record actual minutes when completing an activity to compare planned and actual time.'}</p>
- <p class="pmd-summary">${summary}</p><p class="pmd-note">Weekly history is saved to Milestones.</p></section>`
+ <p class="pmd-summary">${summary}</p><p class="pmd-note">Weekly history is saved to Progress.</p></section>`
 }
 /* ============================= ACTIONS ============================= */
 function complete(kind,id){
@@ -9333,10 +9333,10 @@ function orgApply(){
  org=null;closeDlg();save();toast(n+' activities placed')
 }
 /* ============================= DIALOGS ============================= */
-function dialog(titleText,body,cls=''){
+function dialog(titleText,body,cls='',headerAction=''){
  closeDlg()
  const dlg=document.createElement('dialog');dlg.id='pmdDlg';dlg.className='pmd-dlg '+cls
- dlg.innerHTML=`<div class="pmd-dhd"><h3>${titleText}</h3><button type="button" class="pmd-ibtn" data-act="dlgclose" aria-label="Close">✕</button></div><div class="pmd-dbody">${body}</div>`
+ dlg.innerHTML=`<div class="pmd-dhd"><h3>${titleText}</h3><div class="pmd-editor-header-actions">${headerAction}<button type="button" class="pmd-ibtn" data-act="dlgclose" aria-label="Close">✕</button></div></div><div class="pmd-dbody">${body}</div>`
  dlg.addEventListener('cancel',()=>{F=null})
  dlg.addEventListener('close',()=>dlg.remove())
  document.body.append(dlg);dlg.showModal()
@@ -9346,7 +9346,9 @@ function closeDlg(){const d=$('pmdDlg');if(d){F=null;d.close();d.remove()}}
 function defaultStart(d){const c=ctx(d),n=now();let m=d===n.iso?Math.ceil((toMin(n.time)+5)/15)*15:Math.ceil(c.start/30)*30;return Math.min(m,1425)}
 function open(o={}){
  memo=new Map()
- const t=o.id?K().find(o.id):null,d=o.d||sel()
+ const hasId=o.id!=null&&o.id!=='';const t=hasId?(K().find(o.id)||p().tasks.find(x=>String(x.id)===String(o.id))):null,d=o.d||sel()
+ if(hasId&&!t){toast('This activity is no longer available. Refresh the calendar.',true);return}
+ closeDlg()
  if(t){const q=pos(t),sr=t.series&&p().series?.[t.series]
   F={id:t.id,name:t.name,pcat:catOf(t).key,date:q?.d||d,allDay:!!t.allDay,m:q?.m??defaultStart(d),len:t.len||t.dur||30,pri:pri(t),kind:t.kind??1,repeat:sr?.rule||'none',reminder:t.reminder??0,notes:t.notes||'',checklist:structuredClone(t.checklist||[]),lock:!!t.pin,due:t.due||'',sched:t.date?'manual':getMode(),done:!!t.done,actual:t.actual||'',brain:t.brain||null,habit:t.habit||null,proj:t.proj||null,kindTouched:true}}
  else{const linked=o.brain&&(state.brainDump||[]).find(x=>x.id===o.brain);const pc=o.pcat||(linked&&LEGACY[linked.type])||'work'
@@ -9364,7 +9366,7 @@ function open(o={}){
  <details class="pmd-fmore" ${F.notes||F.checklist.length?'open':''}><summary>Notes & checklist</summary><textarea id="pmdf-notes" rows="3" placeholder="Notes" aria-label="Notes">${esc(F.notes)}</textarea><div id="pmdf-cl"></div><div class="pmd-cladd"><input id="pmdf-clnew" placeholder="Add a subtask" aria-label="New subtask"><button type="button" class="pmd-btn sm" data-act="cladd">Add</button></div></details>
  ${F.done?`<label class="pmd-actual">Completed ✓ · Actual minutes<input id="pmdf-actual" type="number" min="1" max="1440" inputmode="numeric" value="${F.actual}"></label>`:''}
  <p id="pmdf-err" class="pmd-err" role="alert"></p>
- <div class="pmd-dfoot">${t?`<button type="button" class="pmd-btn danger" data-act="del">Delete</button><button type="button" class="pmd-btn" data-act="dup">Duplicate</button>${t.date?'<button type="button" class="pmd-btn" data-act="unsched">To Clarity</button>':''}<button type="button" class="pmd-btn" data-act="dlgtoggle">${t.done?'Reopen':'Complete'}</button>`:''}<span class="pmd-sp"></span><button type="button" class="pmd-btn" data-act="dlgclose">Cancel</button><button class="pmd-primary">Save</button></div></form>`,'pmd-evdlg')
+ <div class="pmd-dfoot">${t?`<button type="button" class="pmd-btn" data-act="dup">Duplicate</button>${t.date?'<button type="button" class="pmd-btn" data-act="unsched">To Clarity</button>':''}<button type="button" class="pmd-btn" data-act="dlgtoggle">${t.done?'Reopen':'Complete'}</button>`:''}<span class="pmd-sp"></span><button type="button" class="pmd-btn" data-act="dlgclose">Cancel</button><button class="pmd-primary">Save</button></div></form>`,'pmd-evdlg',t?'<button type="button" class="pmd-btn danger pmd-editor-delete" data-act="del">Delete activity</button>':'<button type="button" class="pmd-btn pmd-editor-delete" data-act="dlgclose">Discard draft</button>')
  drawTime();drawCl()
  if(!t&&matchMedia('(pointer:fine)').matches)setTimeout(()=>$('pmdf-name')?.focus(),30)
 }
@@ -9413,6 +9415,7 @@ function saveForm(){
  const k={...F},q=p(),c=cat(k.pcat)
  snapshotForUndo(k.id?'Activity updated':'Activity added')
  let t=k.id?K().find(k.id):null
+ if(k.id&&!t){$('pmdf-err').textContent='This activity no longer exists. Close the editor and refresh.';return}
  if(!t)t=K().makeTask(name,k.len,RANK[k.pri],k.kind,{})
  const wasSeries=t.series,oldPos=pos(t)
  Object.assign(t,{name,pcat:c.key,category:t.brain?(t.category||c.bd):c.bd,priority:k.pri,rank:RANK[k.pri],kind:+k.kind,dur:k.len,notes:k.notes,checklist:k.checklist,reminder:k.reminder,pin:k.lock,due:k.due||undefined,habit:k.habit||t.habit,proj:k.proj||t.proj})
@@ -9440,14 +9443,29 @@ function saveForm(){
 }
 function del(scope){
  const t=F&&K().find(F.id);if(!t)return
+ return confirmSavedTaskDelete(t,scope)
+}
+function confirmSavedTaskDelete(t,scope){
  if(t.series&&!scope){
   return dialog('Delete repeating activity',`<p>${esc(t.name)} repeats. What should be deleted?</p><div class="pmd-dfoot"><button type="button" class="pmd-btn" data-act="dlgclose">Cancel</button><button type="button" class="pmd-btn danger" data-act="delgo" data-v="${t.id}|one">This one</button><button type="button" class="pmd-btn danger" data-act="delgo" data-v="${t.id}|future">This and following</button></div>`)
  }
- delGo(t.id,scope||'one')
+ if(scope)return delGo(t.id,scope);
+ return dialog('Delete activity?',`<p>Are you sure you want to delete <b>${esc(t.name)}</b>?</p><p class="pmd-note">You can undo this action after deleting.</p><div class="pmd-dfoot"><button type="button" class="pmd-btn" data-act="dlgclose" autofocus>No, keep it</button><button type="button" class="pmd-btn danger" data-act="delgo" data-v="${esc(t.id)}|one">Yes, delete</button></div>`,'pmd-delete-confirm')
+}
+function confirmInboxDelete(kind,id){
+ const item=inboxItems().find(x=>x.kind===kind&&String(x.id)===String(id));if(!item)return;
+ return dialog('Delete task?',`<p>Are you sure you want to delete <b>${esc(item.title)}</b> from your Task inbox?</p><p class="pmd-note">No keeps the task in your inbox. Yes removes it.</p><div class="pmd-dfoot"><button type="button" class="pmd-btn" data-act="dlgclose" autofocus>No, keep it</button><button type="button" class="pmd-btn danger" data-act="inboxdeletego" data-kind="${esc(kind)}" data-id="${esc(id)}">Yes, delete</button></div>`,'pmd-delete-confirm')
+}
+function removeInboxTask(kind,id){
+ const item=inboxItems().find(x=>x.kind===kind&&String(x.id)===String(id));if(!item){closeDlg();return}
+ if(kind==='brain'){closeDlg();deleteBd(item.id);toast('Deleted · Undo is available');return}
+ const t=p().tasks.find(x=>String(x.id)===String(id));if(!t){closeDlg();return}
+ if(t.series)return confirmSavedTaskDelete(t);
+ delGo(t.id,'one')
 }
 function delGo(id,scope){
- const t=K().find(id),q=p();if(!t)return
- snapshotForUndo('Activity deleted')
+ const q=p(),t=K().find(id)||q.tasks.find(x=>String(x.id)===String(id));if(!t)return
+ id=t.id; snapshotForUndo('Activity deleted')
  if(t.series&&q.series?.[t.series]){const s=q.series[t.series];if(scope==='future'){s.until=shift(t.seriesDate||t.date,-1);q.tasks=q.tasks.filter(x=>!(x.series===t.series&&!x.done&&x.seriesDate>=t.seriesDate))}else{(s.skip??=[]).push(t.seriesDate||t.date)}}
  q.tasks=q.tasks.filter(x=>x.id!==id)
  if(t.brain)state.brainDump=(state.brainDump||[]).filter(x=>x.id!==t.brain||x.done)
@@ -9475,7 +9493,7 @@ function render2(){if(currentNest==='today'&&Pr.kit.panel()==='day')render()}
 /* ============================= DRAG & RESIZE ============================= */
 function onDown(e){
  if(e.button>0)return
- const h=e.target.closest('.pmd [data-drag]');if(!h||e.target.closest('[data-act="toggle"],[data-act="autoplace"],.pmd-chk'))return
+ const h=e.target.closest('.pmd [data-drag]');if(!h||e.target.closest('[data-act="toggle"],[data-act="autoplace"],[data-act="inboxdelete"],.pmd-chk'))return
  const rs=!!e.target.closest('[data-rs]'),kind=h.dataset.drag,id=h.dataset.id
  if(kind==='task'){const t=K().find(id);if(t?.done&&!rs){drag={tap:true,h,kind,id,x:e.clientX,y:e.clientY};return}}
  const touch=e.pointerType!=='mouse'
@@ -9542,7 +9560,8 @@ function onUp(e){
   return
  }
  suppress=Date.now()+350
- if(e.type!=='pointerup'||!d.to)return render()
+ if(e.type!=='pointerup')return render()
+ if(!d.to){const inbox=d.h.closest('.pmd-inbox'),b=inbox?.getBoundingClientRect();if(d.h.classList.contains('pmd-ii')&&b&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))return confirmInboxDelete(d.kind,d.id);return render()}
  if(d.rs){
   if(d.kind==='event'){const a=(state.parallelActivities||[]).find(x=>x.id===d.id);if(a){snapshotForUndo('Appointment resized');a.dur=d.to.len;save()}return}
   const t=K().find(d.id);if(!t)return
@@ -9578,6 +9597,7 @@ const ACT={
  toggle:el=>{if(Date.now()<suppress)return;const kind=el.dataset.kind,id=el.dataset.id,task=kind==='event'?events().find(x=>x.id===id):K().find(id);if(task&&!task.done)havenDissolve(el.closest('.pmd-ev,.pmd-chip,.pmd-prow')||el,()=>complete(kind,id));else complete(kind,id)},completedEdit:el=>{if(el.dataset.kind==='event')openParallelEditor(el.dataset.id);else open({id:el.dataset.id})},
  open:el=>open({id:el.dataset.id}),
  autoplace:el=>autoPlace(el.dataset.kind,el.dataset.id),
+ inboxdelete:el=>confirmInboxDelete(el.dataset.kind,el.dataset.id),inboxdeletego:el=>removeInboxTask(el.dataset.kind,el.dataset.id),
  nextday:()=>moveNextDialog(),pull:()=>pull(),pullgo:el=>pullGo(el.dataset.v),
  mode:el=>{snapshotForUndo('Planning mode');p().mode=el.dataset.v;K().setMode(el.dataset.v);save()},
  organize:()=>{if(havenTodayPopup==='organize')havenCloseTodayPopup();organize()},
@@ -10452,12 +10472,12 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
 
 /* ============================= NAVIGATION: 6 groups ============================= */
 const SOHAM_GROUPS=[
- {g:'sanctuary',label:'Sanctuary',icon:'home',pages:[['dashboard','core','The Haven'],['today','day','Today'],['today','brain','Clarity'],['today','routine','Rhythm'],['reset','reset','Renewal']]},
- {g:'scholar',label:'Scholar',icon:'book',pages:[['learning','learn','Study'],['learning','notes','Notes'],['learning','career','Career']]},
- {g:'enterprise',label:'Enterprise',icon:'coin',pages:[['business','business','Atelier'],['business','clients','Relations'],['business','projects','Endeavours'],['business','money','Ledger']]},
+ {g:'sanctuary',label:'Sanctuary',icon:'home',pages:[['dashboard','core','The Haven'],['today','day','Today'],['today','brain','Clarity'],['today','routine','Rhythm']]},
+ {g:'scholar',label:'Scholar',icon:'book',pages:[['learning','learn','Study'],['learning','notes','Notes']]},
+ {g:'enterprise',label:'Enterprise',icon:'coin',pages:[['business','business','Studio'],['business','projects','Ventures'],['business','clients','Connections'],['business','money','Ledger']]},
  {g:'vitality',label:'Vitality',icon:'leaf',pages:[['arogya','workouts','Movement'],['arogya','meals','Nourish'],['arogya','ritu','Cycles']]},
- {g:'innerlife',label:'Inner Life',icon:'lamp',pages:[['journal','journal','Reflections'],['journal','sankalp','Intentions'],['sankshepa','sankshepa','Milestones']]},
- {g:'reverie',label:'Reverie',icon:'book',pages:[['journal','reading','Reading Room'],['learning','hobbies','Curiosities']]},
+ {g:'innerlife',label:'Inner Life',icon:'lamp',pages:[['journal','journal','Reflections'],['journal','sankalp','Intentions'],['reset','reset','Renewal'],['sankshepa','sankshepa','Progress']]},
+ {g:'reverie',label:'Reverie',icon:'book',pages:[['journal','reading','Reading Room'],['learning','hobbies','Hobbies']]},
  {g:'settings',label:'Settings',icon:'target',pages:[['settings','aesthetics','Aesthetics'],['settings','preferences','Preferences'],['settings','privacy','Privacy'],['settings','about','About']]}]
 let havenSettingsPage='aesthetics'
 function havenRouteInfo(){const key=routeKey();for(const g of SOHAM_GROUPS){const p=g.pages.find(([n,k])=>n+':'+k===key);if(p)return {group:g.label,name:p[2],key}}return {group:'Sanctuary',name:'Today',key:'today:day'}}
@@ -10469,11 +10489,13 @@ function routeKey(){
  if(currentNest==='reset')return 'reset:reset'
  if(currentNest==='today')return 'today:'+(Pr.kit.panel()==='habits'?'routine':Pr.kit.panel())
  if(currentNest==='settings')return 'settings:'+havenSettingsPage
+ if(currentNest==='learning'&&sectionIndex.learning===0)return 'learning:learn'
  if(currentNest==='arogya'&&sectionIndex.arogya===1)return 'today:day'
  if(currentNest==='journal')return 'journal:'+(journalTab==='keepsakes'?'reading':journalTab)
  return currentNest+':'+(ROUTE_INDEX[currentNest]?.[sectionIndex[currentNest]]||'')
 }
 function openRoute(nest,key){
+ if(nest==='learning'&&key==='career'){havenOpenApplications();return}
  if(nest!=='today'||key!=='day'){havenTodayPopup=null;havenPopupDate=null}
  if(nest==='journal'&&key==='keepsakes')key='reading'
  if(nest==='arogya'&&key==='laya'){nest='today';key='day'}
@@ -10584,7 +10606,7 @@ const SK=(()=>{
   const off=hidden();
   const tabs=`<div class="hb-tabs sk-toggle-tabs" role="group" aria-label="Show or hide groups">${groups.map(([k,l])=>`<button type="button" onclick="SK.tab('${k}')" aria-pressed="${!off.includes(k)}">${l}</button>`).join('')}<button type="button" onclick="SK.showAll()">Show all</button></div>`;
   const body=groups.filter(([k])=>!off.includes(k)).map(([k,l])=>`<section class="sk-group" id="sk-group-${k}"><div class="hb-ch"><h3>${l}</h3><button type="button" class="hb-btn sm" onclick="SK.tab('${k}')">Hide</button></div>${groupBody(k)}</section>`).join('');
-  return `<div class="hb sk">${RR.coreTabs()}<section class="hb-dash hb-glass"><div class="hb-dhead"><div><h2>Milestones</h2></div><button type="button" class="hb-btn sm" onclick="SK.exportJSON()">Export history</button></div></section>${tabs}${body||'<p class="hb-note">All groups hidden. Choose a group or Show all.</p>'}</div>`;
+  return `<div class="hb sk">${RR.coreTabs()}<section class="hb-dash hb-glass"><div class="hb-dhead"><div><h2>Progress</h2></div><button type="button" class="hb-btn sm" onclick="SK.exportJSON()">Export history</button></div></section>${tabs}${body||'<p class="hb-note">All groups hidden. Choose a group or Show all.</p>'}</div>`;
  }
  function toggle(k){if(!groups.some(([id])=>id===k))return;const off=new Set(hidden());off.has(k)?off.delete(k):off.add(k);(state.uiPrefs??={}).skHidden=[...off];saveQuiet();render()}
  function showAll(){(state.uiPrefs??={}).skHidden=[];saveQuiet();render()}
@@ -10779,7 +10801,7 @@ const LEAD_STAGES=['New','Contacted','Proposal','Negotiation','Won','Lost']
 const STAGE_COLOR={New:'#5b6f91',Contacted:'#4a6a8a',Proposal:'#7d6aa8',Negotiation:'#a48448',Won:'#4f9a7e',Lost:'#8a5a66'}
 const AR=(()=>{
 const esc=escapeHtml,$=id=>document.getElementById(id)
-const PAGES=[['business','Atelier','briefcase'],['clients','Relations','people'],['projects','Endeavours','folder'],['money','Ledger','chart']]
+const PAGES=[['business','Studio','briefcase'],['projects','Ventures','folder'],['clients','Connections','people'],['money','Ledger','chart']]
 const KCOLS=[['todo','To Do'],['doing','In Progress'],['review','Under Review'],['blocked','Blocked'],['done','Completed']]
 const PRIOS=['Low','Medium','High','Critical']
 const COVERS=['linear-gradient(135deg,#1d3253,#3b5f92 60%,#8fb5dc)','linear-gradient(135deg,#16313a,#2f6b6a 55%,#8fd3b6)','linear-gradient(135deg,#271f3f,#5a4a8a 55%,#b9a6e6)','linear-gradient(135deg,#2e2416,#7a5f2e 55%,#d7bf8c)','linear-gradient(135deg,#2f1c26,#7a4258 55%,#c98a9b)','linear-gradient(160deg,#0f1a2c,#24406a 50%,#d7bf8c)','radial-gradient(circle at 30% 20%,#8fb5dc55,transparent 40%),linear-gradient(135deg,#101a2c,#2b4a73)','radial-gradient(circle at 70% 30%,#b9a6e655,transparent 45%),linear-gradient(135deg,#141a2e,#3b3560)']
@@ -10880,7 +10902,7 @@ function business(){
  const leadRows=leads.map(l=>`<tr><td>${esc(l.name||l.text||'')}</td><td>${esc(l.value||'—')}</td><td><select aria-label="Stage for ${esc(l.name||'')}" onchange="setLeadStage('${l.id}',this.value)">${LEAD_STAGES.map(s=>`<option ${s===l.stage?'selected':''}>${s}</option>`).join('')}</select></td><td>${l.clientId&&C(l.clientId)?`<button type="button" class="hb-link" onclick="AR.openClient('${l.clientId}')">Client ✓</button>`:`<button type="button" class="hb-btn sm" onclick="AR.convert('${l.id}')">Convert to client</button>`}</td><td><button type="button" class="hb-ib" aria-label="Delete lead" onclick="deleteLead('${l.id}')">✕</button></td></tr>`).join('')
  const st=state.bizStrategy??={}
  const field=(k,l,ph)=>`<label class="ar-fl">${l}<textarea rows="2" placeholder="${ph}" onchange="AR.strat('${k}',this.value)">${esc(st[k]||'')}</textarea></label>`
- return `<section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Artha · Business</span><h2>Business dashboard</h2></div><button type="button" class="hb-btn sm" onclick="exportLedgerToExcel()">⬆ Export to Excel</button></div>
+ return `<section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Enterprise</span><h2>Studio</h2></div><button type="button" class="hb-btn sm" onclick="exportLedgerToExcel()">⬆ Export to Excel</button></div>
  <div class="hb-kpis">${kpi(money(openV),`Open pipeline · ${open.length} deals`)}${kpi(money(m.income),'Income this month')}${kpi(money(m.profit),'Profit this month')}${kpi(money(out),'Outstanding')}${kpi(L('clients').filter(c=>c.status==='Active').length,'Active clients')}${kpi(ps.filter(p=>!isDone(p)).length,'Active projects')}</div>
  <h4 class="hb-gh">Performance indicators</h4><div class="ar-ind">
   ${[['Lead conversion',won+lost?won/(won+lost):null],['Invoices collected',inv.length?inv.filter(paid).length/inv.length:null],['Projects on time',closed.length?onTime/closed.length:null],['Reach that worked',posted?worked/posted:null],['Goal progress',gp]].map(([l,v])=>`<div class="ar-indi"><span>${l}</span><i><em style="width:${v==null?0:Math.round(v*100)}%"></em></i><b>${v==null?'—':Math.round(v*100)+'%'}</b></div>`).join('')}</div>
@@ -10908,7 +10930,7 @@ function clients(){
  const cur=ui.client&&C(ui.client)
  const card=c=>{const ps=projectsOf(c),o=invoicesOf(c).filter(i=>!paid(i)).reduce((a,i)=>a+num(i.amount),0),nf=(c.followups||[]).filter(f=>!f.done).sort((a,b)=>a.date.localeCompare(b.date))[0]
   return `<button type="button" class="ar-ccard${cur&&cur.id===c.id?' on':''}" onclick="AR.openClient('${c.id}')"><span class="ar-av">${esc((c.name||'?').slice(0,1).toUpperCase())}</span><span class="ar-cbody"><b>${esc(c.name)}</b><small>${esc(c.company||c.contact||c.email||'')}</small><small>${ps.length} project${ps.length===1?'':'s'}${o?' · '+money(o)+' owed':''}${nf?' · follow up '+short(nf.date):''}</small></span><span class="ar-st s-${norm(c.status)}">${esc(c.status||'Active')}</span></button>`}
- return `<section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Artha · Clients</span><h2>Relations</h2></div></div>
+ return `<section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Enterprise</span><h2>Connections</h2></div></div>
  <div class="hb-kpis">${kpi(all.length,'Clients')}${kpi(all.filter(c=>c.status==='Active').length,'Active')}${kpi(all.filter(c=>c.status!=='Active').length,'Paused or past')}${kpi(fu.length,'Follow-ups due')}${kpi(money(owed),'Owed by clients')}</div></section>
  <div class="ar-split${cur?' has-detail':''}"><section class="hb-card ar-clist"><div class="hb-ch"><h3>All clients</h3></div>
  <form class="ar-add" onsubmit="event.preventDefault();AR.addClient(this)"><input name="name" required placeholder="Client name" aria-label="Client name"><input name="contact" placeholder="Email or phone" aria-label="Email or phone"><button class="hb-btn">Add</button></form>
@@ -10956,7 +10978,7 @@ function projects(){
   <span class="ar-pbody"><b>${esc(p.name)}</b><small>${esc(c?.name||p.client||'No client')}</small>
   <span class="ar-pbar"><i style="width:${v}%"></i></span><span class="ar-pmeta"><em>${v}%</em><span>${leaves(p).filter(t=>t.status==='done').length}/${leaves(p).length} tasks</span><span class="ar-due${overdueP(p)?' warn':''}">${p.due?(dd<0?Math.abs(dd)+'d overdue':dd===0?'Due today':dd+'d left'):'No deadline'}</span></span>
   <span class="ar-sched s-${s.k}">${s.l}${s.v!=null&&s.k!=='done'?` · ${s.v>0?'+':''}${s.v}%`:''}</span></span></button>`}
- return `<section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Artha · Projects</span><h2>Endeavours</h2></div><button type="button" class="hb-primary" onclick="AR.newProject('')">+ New project</button></div>
+ return `<section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Enterprise</span><h2>Ventures</h2></div><button type="button" class="hb-primary" onclick="AR.newProject('')">+ New project</button></div>
  <div class="hb-kpis">${kpi(ps.length,'Total')}${kpi(ps.filter(p=>!isDone(p)).length,'Active')}${kpi(ps.filter(isDone).length,'Completed')}${kpi(ps.filter(overdueP).length,'Overdue',ps.filter(overdueP).length?'warn':'')}<div class="hb-kpi"><b>${avg}%</b><small>Overall progress</small><span class="ar-pbar"><i style="width:${avg}%"></i></span></div></div>
  <div class="ar-tstats">${[['done','Completed',st('done')],['todo','Pending',st('todo')],['doing','In progress',st('doing')+st('review')],['blocked','Blocked',st('blocked')],['overdue','Overdue',od]].map(([k,l,n])=>`<span class="ar-ts k-${k}"><b>${n}</b>${l} tasks</span>`).join('')}</div>
  <div class="hb-two ar-dash2"><div><h4 class="hb-gh">Upcoming deadlines</h4>${up.map(u=>`<button type="button" class="ar-dl" onclick="AR.openProject('${u.id}')"><small>${short(u.d)}</small>${esc(u.l)}</button>`).join('')||'<p class="hb-note">Nothing due in the next 30 days.</p>'}</div>
@@ -11061,7 +11083,7 @@ function moneyPage(){
  const ps=L('projects'),bud=ps.map(p=>({p,b:budget(p)})).filter(x=>x.b.approved||x.b.committed||x.b.revenue)
  const recv=inv.filter(paid).sort((a,b)=>(b.paidAt||b.date||'').localeCompare(a.paidAt||a.date||'')).slice(0,10)
  return `${renderTipCard("💰","Money tip",MONEY_TIPS[weekdayForDay(selectedDay)]||MONEY_TIPS.Monday)}
- <section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Artha · Money</span><h2>Ledger</h2></div><button type="button" class="hb-btn sm" onclick="exportLedgerToExcel()">⬆ Export to Excel</button></div>
+ <section class="hb-dash hb-glass"><div class="hb-dhead"><div><span class="hb-kicker">Enterprise</span><h2>Ledger</h2></div><button type="button" class="hb-btn sm" onclick="exportLedgerToExcel()">⬆ Export to Excel</button></div>
  <div class="hb-kpis">${kpi(money(cur.income),'Income this month')}${kpi(money(cur.expense),'Expenses this month')}${kpi(money(cur.profit),'Profit this month',cur.profit<0?'warn':'')}${kpi(money(out.reduce((s,i)=>s+num(i.amount),0)),`Outstanding · ${out.length}`)}${kpi(money(lt.reduce((s,i)=>s+num(i.amount),0)),`Late · ${lt.length}`,lt.length?'warn':'')}${kpi(money(ps.reduce((s,p)=>s+num(p.budget?.approved),0)),'Project budgets')}</div>
  <h4 class="hb-gh">Income vs expenses · 6 months</h4><svg class="ar-chart" viewBox="0 0 600 130" role="img" aria-label="Monthly income and expenses">${tot.map((t,i)=>`<rect x="${20+i*96}" y="${100-t.income/mx*84}" width="24" height="${t.income/mx*84}" rx="3" fill="#8fd3b6"><title>Income ${money(t.income)}</title></rect><rect x="${48+i*96}" y="${100-t.expense/mx*84}" width="24" height="${t.expense/mx*84}" rx="3" fill="#c98a9b"><title>Expenses ${money(t.expense)}</title></rect><text x="${46+i*96}" y="116" text-anchor="middle" class="pmd-gt">${new Date(months[i]+'-15').toLocaleDateString(undefined,{month:'short'})}</text>`).join('')}</svg>
  <p class="hb-note"><span style="color:#8fd3b6">■ Income</span> (paid invoices + revenue transactions) · <span style="color:#c98a9b">■ Expenses</span> (costs + expense transactions)</p></section>
@@ -11201,8 +11223,8 @@ const LINKS=[['','No link'],...SOHAM_GROUPS.flatMap(g=>g.pages.map(([n,k,l])=>[n
 const DEF={
  weekly:[['Clear the Clarity inbox','today:brain'],['Look back at last week’s calendar','today:day'],['Check habits and routines','today:routine'],['Log workouts and meals you missed','arogya:workouts'],['Mood and energy check-in','today:day'],['Review invoices and expenses','business:money'],['Follow up with clients','business:clients'],['Update project tasks','business:projects'],['Tidy notes','learning:notes'],['Write a weekly reflection','journal:journal'],['Plan next week’s priorities','today:day']],
  monthly:[['Review monthly habit consistency','today:routine'],['Income vs expenses this month','business:money'],['Project budgets and deadlines','business:projects'],['Update business goals','business:business'],['Check in on your vows','journal:sankalp'],['Cycle and energy patterns','arogya:ritu'],['Learning progress','learning:learn'],['Career applications and leads','learning:career'],['Set next month’s focus','']],
- quarterly:[['Revisit business strategy and goals','business:business'],['Projects at risk','business:projects'],['Habits to keep, change or drop','today:routine'],['Career direction review','learning:career'],['Learning plan review','learning:learn'],['Look at the quarter in Milestones','sankshepa:sankshepa'],['Set three priorities for next quarter','']],
- yearly:[['Year in review in Milestones','sankshepa:sankshepa'],['Annual habit heatmap','today:routine'],['Financial year summary','business:money'],['Revisit saved reading and viewing','journal:reading'],['Reread reflections from the year','journal:journal'],['Renew or set vows','journal:sankalp'],['Set intentions for next year','']]}
+ quarterly:[['Revisit business strategy and goals','business:business'],['Projects at risk','business:projects'],['Habits to keep, change or drop','today:routine'],['Career direction review','learning:career'],['Learning plan review','learning:learn'],['Look at the quarter in Progress','sankshepa:sankshepa'],['Set three priorities for next quarter','']],
+ yearly:[['Year in review in Progress','sankshepa:sankshepa'],['Annual habit heatmap','today:routine'],['Financial year summary','business:money'],['Revisit saved reading and viewing','journal:reading'],['Reread reflections from the year','journal:journal'],['Renew or set vows','journal:sankalp'],['Set intentions for next year','']]}
 const QDEF={
  weekly:['What did I accomplish this week?','What challenges did I face?','What gave me energy, and what drained it?','How did I feel emotionally?','Which routines and habits supported me?','What matters most next week?','What adjustment will make next week more sustainable?'],
  monthly:['What progress am I proudest of this month?','Which habits held, and which slipped?','Where did my time and money go?','What will I change next month?'],
@@ -11323,10 +11345,11 @@ function page(){
  <section class="hb-card"><div class="hb-ch"><h3>Unfinished activities</h3><span class="pmd-count">${unfinished(p).length}</span></div>${unfinishedHTML(type,p,s)}</section>
  ${history()}`)
 }
-function wrap(inner){return `<div class="hb rr">${coreTabs()}<section class="hb-dash hb-glass rr-head"><div class="hb-dhead"><div><span class="hb-kicker">Sanctuary</span><h2>Renewal</h2><p class="hb-note">Active review, reflection and preparation. Your Dashboard shows today; Milestones keeps the long-term record.</p></div></div></section>${inner}</div>`}
+function wrap(inner){return `<div class="hb rr">${coreTabs()}<section class="hb-dash hb-glass rr-head"><div class="hb-dhead"><div><span class="hb-kicker">Inner Life</span><h2>Renewal</h2><p class="hb-note">Active review, reflection and preparation. The Haven shows today; Progress keeps the long-term record.</p></div></div></section>${inner}</div>`}
+function havenRenewalTemplateLabel(i){const names={"Look at the quarter in Milestones":"Look at the quarter in Progress","Year in review in Milestones":"Year in review in Progress"};return i.link==="sankshepa:sankshepa"&&Object.prototype.hasOwnProperty.call(names,i.text)?names[i.text]:i.text}
 function checklistHTML(type,p,s){
  const r=root()
- return `<div class="rr-cl">${r.templates[type].map(i=>`<label class="rr-ci"><input type="checkbox" ${s?.checks?.[i.id]?'checked':''} onchange="RR.check('${type}','${i.id}',this.checked)"><span>${esc(i.text)}</span>${i.link?`<button type="button" class="hb-link" onclick="event.preventDefault();RR.goto('${i.link}')">Open</button>`:''}</label>`).join('')}</div>`
+ return `<div class="rr-cl">${r.templates[type].map(i=>`<label class="rr-ci"><input type="checkbox" ${s?.checks?.[i.id]?'checked':''} onchange="RR.check('${type}','${i.id}',this.checked)"><span>${esc(havenRenewalTemplateLabel(i))}</span>${i.link?`<button type="button" class="hb-link" onclick="event.preventDefault();RR.goto('${i.link}')">Open</button>`:''}</label>`).join('')}</div>`
 }
 /* ---------- guided execution ---------- */
 const STEPS=['Review','Checklist','Unfinished','Reflect','Prepare','Finish']
@@ -13314,7 +13337,7 @@ function setBdType(t){ bdDraftType = t; render(); }
 function setBdPriority(p){ bdDraftPriority = p; render(); }
 function renderBdItem(it, scope){
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-return `<div class="bd-item ${it.done?'done':''}" style="border-left:4px solid ${BD_COLOR[it.priority]||'var(--line)'};align-items:flex-start">
+return `<div class="bd-item ${it.done?'done':''}" style="--bd-priority:${BD_COLOR[it.priority]||'var(--line)'};border-left:4px solid var(--bd-priority);align-items:flex-start">
 <input type="checkbox" ${it.done?"checked":""} onchange="toggleBd('${it.id}')" style="margin-top:3px">
 <div class="bd-item-main">
 <span>${esc(it.text)}</span>
@@ -13340,7 +13363,7 @@ return (it.calendarDate || (Number.isFinite(Number(it.day)) ? dateForDay(Number(
 });
 const previousPendingItems = scope==="today" ? (state.brainDump||[]).filter(it=>(it.scope||"business")==="today" && !it.done && (it.calendarDate || (Number.isFinite(Number(it.day)) ? dateForDay(Number(it.day)) : "")) < selectedISO) : [];
 const items = bdFilter==="All" ? all : all.filter(it=>it.priority===bdFilter);
-return `<div class="card haven-braindump">
+return `<div class="card haven-braindump ${scope==='today'?'haven-clarity-cards':''}">
 <div class="row bdHead" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">🧠 ${scope==="today"?"Brain dump":"Business Scratchpad"}</h3>${scope==="today"?`<button class="btn secondary small bdTomorrow" onclick="Pr.pullTomorrow()">Plan all for tomorrow</button>`:''}</div>
 
 ${scope==="today" && previousPendingItems.length ? `<div class="card" style="margin-top:10px;padding:10px 12px;background:#121C2B">
@@ -13507,7 +13530,7 @@ function renderWeight(){
  <label>Applications this week<input name="jobs" type="number" inputmode="numeric" min="0" step="1" value="${jobs[d]==null?'':Number(jobs[d])}" placeholder="Total sent"></label>
  <button class="btn">Save week</button></form>
  ${dates.length?'<h3>Weekly history</h3>':''}
- ${dates.map(x=>`<div class="record"><button class="btn ghost" onclick="selectedDay=dayNumberFor('${x}');calMonthOffset=0;render();document.getElementById('sundayLog').open=true">${fmt(x)}</button><span>${weights.has(x)?weights.get(x)+' kg':'—'}</span><span>${jobs[x]==null?'—':Number(jobs[x])+' applied'}</span></div>`).join('')}</details>`
+ ${dates.map(x=>`<div class="record"><button class="btn ghost" onclick="havenSelectApplicationDate('${x}');document.getElementById('sundayLog')?.setAttribute('open','')">${fmt(x)}</button><span>${weights.has(x)?weights.get(x)+' kg':'—'}</span><span>${jobs[x]==null?'—':Number(jobs[x])+' applied'}</span></div>`).join('')}</details>`
 }
 function saveSunday(form){
  const d=dateForDay(selectedDay),m=form.elements.mass.value,j=form.elements.jobs.value
@@ -14611,12 +14634,12 @@ function renderCareer(){
 
  const list=getDayBlocks(selectedDay).filter(x=>/^(apps |applications |job tools|supply chain)/i.test(x.title))
  const plan=(state.prana?.tasks||[]).filter(t=>t.category==='career'&&t.date===d).sort((a,b)=>a.m-b.m)
- return `<section class="card"><div class="prline"><h3>Career · ${niceDate(d)}</h3><button class="btn ghost" onclick="goNest('today');Pr.view('day')">Plan my day</button></div>
- ${list.map(x=>{const id=escapeHtml(x.id),moved=x.skipped&&x.movedTo;return `<div class="prline" style="gap:8px;justify-content:flex-start;margin:4px 0">${moved?'':`<button class="checkdot ${x.done?'on':''}" aria-label="${x.done?'Mark not done':'Mark done'}: ${escapeHtml(x.title)}" aria-pressed="${!!x.done}" onclick="careerDone('${id}')"></button>`}<p style="flex:1;min-width:0;margin:0;${x.done||moved?'text-decoration:line-through;color:var(--muted)':''}"><span style="font:400 10px 'CormItalic',sans-serif">${fmt12(x.time)}</span> · ${escapeHtml(x.title)}${moved?' · moved to '+niceDate(x.movedTo,{weekday:'short',day:'numeric',month:'short'}):''}</p>${x.done||moved?'':`<button class="btn ghost" onclick="careerTomorrow('${id}')">→ Tomorrow</button>`}<button class="icon-action" onclick="careerDelete('${id}')" aria-label="Delete ${escapeHtml(x.title)}" title="Delete this task">${uiIcon('trash',15)}</button></div>`}).join('')}${plan.map(t=>{const id=escapeHtml(t.id);return `<div class="prline" style="gap:8px;justify-content:flex-start;margin:4px 0"><button class="checkdot ${t.done?'on':''}" aria-label="${t.done?'Mark not done':'Mark done'}: ${escapeHtml(t.name)}" aria-pressed="${!!t.done}" onclick="careerPlanDone('${id}')"></button><p style="flex:1;min-width:0;margin:0;${t.done?'text-decoration:line-through;color:var(--muted)':''}"><span style="font:400 10px 'CormItalic',sans-serif">${fmt12(toHHMM(((t.m%1440)+1440)%1440))}</span> · ${escapeHtml(t.name)}</p>${t.done?'':`<button class="btn ghost" onclick="careerPlanTomorrow('${id}')">→ Tomorrow</button>`}<button class="icon-action" onclick="careerPlanDelete('${id}')" aria-label="Delete ${escapeHtml(t.name)}" title="Delete this task">${uiIcon('trash',15)}</button></div>`}).join('')}${list.length||plan.length?'':'<p>No career activities scheduled.</p>'}</section>
- ${renderWeight()}<section class="card"><h3>Applications submitted</h3>
- ${(()=>{const da=state.dailyApplications||{},n=Number(da[d])||0,wk=Array.from({length:7},(_,i)=>Number(da[addDaysISO(d,-i)])||0).reduce((a,b)=>a+b,0),past=Object.keys(da).filter(x=>x!==d&&da[x]>0).sort().reverse().slice(0,14);return `<div class="prline" style="margin:4px 0"><span>${niceDate(d)}</span><div class="row" style="gap:8px"><button class="btn secondary sm" aria-label="One fewer application" onclick="careerApps('${d}',-1)" ${n?'':'disabled'}>−</button><b style="min-width:22px;text-align:center">${n}</b><button class="btn secondary sm" aria-label="One more application" onclick="careerApps('${d}',1)">+</button></div></div><p class="small" style="margin:2px 0 6px">${wk} in the last 7 days</p>${past.map(x=>`<div class="prline"><button class="btn ghost" onclick="selectedDay=dayNumberFor('${x}');render()">${niceDate(x)}</button><b>${Number(da[x])}</b></div>`).join('')}`})()}
+ const activities=`<details class="card haven-career-activities"><summary>Career activities · ${niceDate(d)}</summary><div class="prline"><button class="btn ghost" onclick="havenCloseTodayPopup();document.getElementById('myDayCalendar')?.scrollIntoView({block:'start'})">View calendar</button></div>
+ ${list.map(x=>{const id=escapeHtml(x.id),moved=x.skipped&&x.movedTo;return `<div class="prline" style="gap:8px;justify-content:flex-start;margin:4px 0">${moved?'':`<button class="checkdot ${x.done?'on':''}" aria-label="${x.done?'Mark not done':'Mark done'}: ${escapeHtml(x.title)}" aria-pressed="${!!x.done}" onclick="careerDone('${id}')"></button>`}<p style="flex:1;min-width:0;margin:0;${x.done||moved?'text-decoration:line-through;color:var(--muted)':''}"><span style="font:400 10px 'CormItalic',sans-serif">${fmt12(x.time)}</span> · ${escapeHtml(x.title)}${moved?' · moved to '+niceDate(x.movedTo,{weekday:'short',day:'numeric',month:'short'}):''}</p>${x.done||moved?'':`<button class="btn ghost" onclick="careerTomorrow('${id}')">→ Tomorrow</button>`}<button class="icon-action" onclick="careerDelete('${id}')" aria-label="Delete ${escapeHtml(x.title)}" title="Delete this task">${uiIcon('trash',15)}</button></div>`}).join('')}${plan.map(t=>{const id=escapeHtml(t.id);return `<div class="prline" style="gap:8px;justify-content:flex-start;margin:4px 0"><button class="checkdot ${t.done?'on':''}" aria-label="${t.done?'Mark not done':'Mark done'}: ${escapeHtml(t.name)}" aria-pressed="${!!t.done}" onclick="careerPlanDone('${id}')"></button><p style="flex:1;min-width:0;margin:0;${t.done?'text-decoration:line-through;color:var(--muted)':''}"><span style="font:400 10px 'CormItalic',sans-serif">${fmt12(toHHMM(((t.m%1440)+1440)%1440))}</span> · ${escapeHtml(t.name)}</p>${t.done?'':`<button class="btn ghost" onclick="careerPlanTomorrow('${id}')">→ Tomorrow</button>`}<button class="icon-action" onclick="careerPlanDelete('${id}')" aria-label="Delete ${escapeHtml(t.name)}" title="Delete this task">${uiIcon('trash',15)}</button></div>`}).join('')}${list.length||plan.length?'':'<p>No career activities scheduled.</p>'}</details>`;
+ return `<section class="haven-daily-card haven-applications-card"><h3>Applications submitted</h3>
+ ${(()=>{const da=state.dailyApplications||{},n=Number(da[d])||0,wk=Array.from({length:7},(_,i)=>Number(da[addDaysISO(d,-i)])||0).reduce((a,b)=>a+b,0),past=Object.keys(da).filter(x=>x!==d&&da[x]>0).sort().reverse().slice(0,14);return `<div class="prline" style="margin:4px 0"><span>${niceDate(d)}</span><div class="row" style="gap:8px"><button class="btn secondary sm" aria-label="One fewer application" onclick="careerApps('${d}',-1)" ${n?'':'disabled'}>−</button><b style="min-width:22px;text-align:center">${n}</b><button class="btn secondary sm" aria-label="One more application" onclick="careerApps('${d}',1)">+</button></div></div><p class="small" style="margin:2px 0 6px">${wk} in the last 7 days</p>${past.map(x=>`<div class="prline"><button class="btn ghost" onclick="havenSelectApplicationDate('${x}')">${niceDate(x)}</button><b>${Number(da[x])}</b></div>`).join('')}`})()}
  ${Object.keys(jobs).filter(validSunday).length?'<p class="small" style="margin:10px 0 2px">Weekly totals</p>':''}
- ${Object.keys(jobs).filter(validSunday).sort().reverse().map(x=>`<div class="prline"><button class="btn ghost" onclick="selectedDay=dayNumberFor('${x}');render()">${niceDate(x)}</button><b>${Number(jobs[x])}</b></div>`).join('')}</section>`
+ ${Object.keys(jobs).filter(validSunday).sort().reverse().map(x=>`<div class="prline"><button class="btn ghost" onclick="havenSelectApplicationDate('${x}')">${niceDate(x)}</button><b>${Number(jobs[x])}</b></div>`).join('')}</section>${renderWeight()}${activities}`
  
 }
 function renderBusiness(){
@@ -14645,7 +14668,7 @@ const first=focusable[0],last=focusable.at(-1);
 if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
 else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
-document.body.appendChild(overlay);document.getElementById('appConfirmCancel')?.focus();
+(document.querySelector('#havenTodayModal[open]')||document.body).appendChild(overlay);document.getElementById('appConfirmCancel')?.focus();
 }
 function cancelAppConfirmation(){const old=pendingAppConfirmation;pendingAppConfirmation=null;document.getElementById('appConfirmOverlay')?.remove();if(old?.returnFocus?.isConnected)old.returnFocus.focus();}
 function acceptAppConfirmation(){const current=pendingAppConfirmation;pendingAppConfirmation=null;document.getElementById('appConfirmOverlay')?.remove();if(current?.onConfirm)current.onConfirm();}
@@ -15015,6 +15038,81 @@ const iso=dateForDay(selectedDay),index=sessions.findIndex(s=>s.date===iso),sess
 return `<section class="learning-session-plan"><div class="section-title"><h4>My practice plan</h4><small>${complete} / ${sessions.length} sessions completed</small></div>${session?`<div class="learning-session-current"><span class="learning-kind">Session ${index+1} · ${session.minutes} min</span><h4>${escapeHtml(session.title)}</h4>${session.tasks.map(task=>`<label class="learning-plan-task"><input type="checkbox" aria-label="${escapeHtml(task.text)}" ${task.done?'checked':''} onchange="toggleLearningPlanTask('${skill.id}','${session.id}','${task.id}')"><span class="${task.done?'is-kept':''}">${escapeHtml(task.text)}</span></label>`).join('')}${session.deliverable?`<p class="learning-deliverable"><b>Try to demonstrate:</b> ${escapeHtml(session.deliverable)}</p>`:''}${session.resource?`<a class="learning-resource" href="${escapeHtml(session.resource)}" target="_blank" rel="noopener">Session resource ↗</a>`:''}<label class="learning-label">Evidence or what I learned<textarea aria-label="Evidence for ${escapeHtml(session.title)}" placeholder="Describe or link to something you tried" oninput="setLearningEvidence('${skill.id}','${session.id}',this.value)">${escapeHtml(session.evidence||'')}</textarea></label></div>`:'<p class="small">No session scheduled for this date.</p>'}<details class="learning-plan-outline"><summary>All sessions</summary>${sessions.map((s,i)=>`<button class="learning-session-link ${s.date===iso?'chosen':''}" onclick="choosePlannerDate('${s.date}')"><span>${s.tasks.every(t=>t.done)?'✓':String(i+1).padStart(2,'0')}</span><div><b>${escapeHtml(s.title)}</b><small>${niceDate(s.date,{day:'numeric',month:'short'})} · ${s.minutes} min</small></div><i>↗</i></button>`).join('')}</details></section>`;
 }
 /* ============================= VIDYA · Learning ============================= */
+const WB=(()=>{
+ const esc=escapeHtml, arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];
+ const MAX_ROWS=2000, MAX_COLS=100, MAX_SHEETS=20;
+ const id=()=> 'wb_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+ const parent=(kind,pid)=>arr(state[kind==='course'?'learningCourses':'learningSkills']).find(x=>String(x.id)===String(decodeURIComponent(pid)));
+ const rec=(kind,pid,wid)=>arr(parent(kind,pid)?.workbooks).find(x=>x.id===wid);
+ const editing=()=>profileId===GUEST_ID||cloudReady;
+ let session=null;
+ function ensure(){if(!window.XLSX)throw Error('Excel reader is not available yet. Connect to the internet and refresh Haven.')}
+ function validate(wb){let cells=0;if(!wb.SheetNames.length||wb.SheetNames.length>MAX_SHEETS)throw Error('Choose a workbook with 1–20 sheets.');
+  for(const name of wb.SheetNames){const sh=wb.Sheets[name],range=XLSX.utils.decode_range(sh['!ref']||'A1:A1');if(range.e.r>=MAX_ROWS||range.e.c>=MAX_COLS)throw Error('Preview supports up to 2,000 rows and 100 columns per worksheet.');cells+=Object.keys(sh).filter(k=>/^[A-Z]+\d+$/.test(k)).length;if(cells>50000)throw Error('This workbook has too many populated cells for the preview.')}
+  return wb
+ }
+ const read=raw=>validate(XLSX.read(raw,{type:'base64',cellFormula:true,cellNF:true,cellStyles:true,cellDates:false}));
+ function rawCell(w,si,a){const edits=w.edits?.['s'+si];if(edits&&Object.prototype.hasOwnProperty.call(edits,a))return String(edits[a]);const c=session.wb.Sheets[session.wb.SheetNames[si]]?.[a];return c?.f!=null?'='+c.f:c?.v!=null?String(c.v):''}
+ function numValue(raw){if(raw.trim()==='')return 0;const n=Number(raw);return Number.isFinite(n)?n:NaN}
+ function calculate(w,si,a,seen=new Set(),budget={n:1500}){
+  if(--budget.n<0||seen.size>35||seen.has(a))throw Error('Formula limit or circular reference');
+  const raw=rawCell(w,si,a);if(!raw.startsWith('='))return numValue(raw);
+  const next=new Set(seen);next.add(a);
+  return formula(raw.slice(1),ref=>calculate(w,si,ref,next,budget),ref=>rawCell(w,si,ref));
+ }
+ function formula(src,get,rawGet){
+  let p=0,t;const toks=[],re=/\s*(\$?[A-Za-z]{1,3}\$?\d+|[A-Za-z_]+|(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?|[+\-*/^(),:%])/y;
+  while(p<src.length){if(!src.slice(p).trim())break;re.lastIndex=p;const m=re.exec(src);if(!m)throw Error('Unsupported formula');toks.push(m[1].toUpperCase().replace(/\$/g,''));p=re.lastIndex;if(toks.length>300)throw Error('Formula too complex')}
+  p=0;const peek=()=>toks[p],take=()=>toks[p++],expect=x=>{if(take()!==x)throw Error('Unsupported formula')};const isRef=x=>/^[A-Z]{1,3}[1-9]\d*$/.test(x||'');
+  const checkRef=x=>{const o=XLSX.utils.decode_cell(x);if(o.r>=MAX_ROWS||o.c>=MAX_COLS)throw Error('Reference outside workbook limits');return o};
+  const val=x=>{checkRef(x);return get(x)};
+  function expr(){let v=term();while(peek()==='+'||peek()==='-'){const op=take(),r=term();v=op==='+'?v+r:v-r}return v}
+  function term(){let v=pow();while(peek()==='*'||peek()==='/'){const op=take(),r=pow();v=op==='*'?v*r:v/r}return v}
+  function pow(){let v=unary();if(peek()==='^'){take();v=v**pow()}return v}
+  function unary(){if(peek()==='+'){take();return unary()}if(peek()==='-'){take();return -unary()}let v=primary();while(peek()==='%'){take();v/=100}return v}
+  function primary(){const tok=take();if(tok==='('){const v=expr();expect(')');return v}
+   if(isRef(tok))return val(tok);
+   if(/^(?:\d|\.)/.test(tok||''))return Number(tok);
+   if(!['SUM','AVERAGE','MIN','MAX','COUNT'].includes(tok))throw Error('Unsupported formula');
+   expect('(');const vals=[];
+   if(peek()!==')')for(;;){if(isRef(peek())&&toks[p+1]===':'){const a=checkRef(take());take();const b=checkRef(take());const nr=Math.abs(a.r-b.r)+1,nc=Math.abs(a.c-b.c)+1;if(nr*nc>2000)throw Error('Range too large');for(let r=Math.min(a.r,b.r);r<=Math.max(a.r,b.r);r++)for(let c=Math.min(a.c,b.c);c<=Math.max(a.c,b.c);c++){const k=cellAddress(r,c),raw=rawGet(k);if(raw.trim()!=='')vals.push(val(k))}}
+    else vals.push(expr());if(peek()!==',')break;take()}
+   expect(')');const vs=vals.filter(Number.isFinite);if(tok==='COUNT')return vs.length;if(tok==='SUM')return vs.reduce((a,b)=>a+b,0);if(!vs.length)return 0;if(tok==='AVERAGE')return vs.reduce((a,b)=>a+b,0)/vs.length;if(tok==='MIN')return Math.min(...vs);return Math.max(...vs)
+  }
+  const result=expr();if(p!==toks.length||!Number.isFinite(result))throw Error('Unsupported or invalid formula');return result;
+ }
+ function editedWorkbook(w){const out=read(w.original);for(let si=0;si<out.SheetNames.length;si++){const sh=out.Sheets[out.SheetNames[si]],edits=w.edits?.['s'+si]||{},range=XLSX.utils.decode_range(sh['!ref']||'A1:A1');
+  for(const [a,v0] of Object.entries(edits)){if(!/^[A-Z]{1,3}[1-9]\d*$/.test(a))continue;const v=String(v0),xy=XLSX.utils.decode_cell(a);if(xy.r>=MAX_ROWS||xy.c>=MAX_COLS)continue;const orig=sh[a],base={};if(orig?.s!=null)base.s=orig.s;if(orig?.z!=null)base.z=orig.z;
+   if(!v){delete sh[a];continue}
+   if(v.startsWith('=')){const f=v.slice(1);try{base.v=calculate(w,si,a)}catch{}sh[a]={...base,t:'n',f}}
+   else if(/^[+-]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v)&&Number.isFinite(Number(v)))sh[a]={...base,t:'n',v:Number(v)}
+   else if(/^(TRUE|FALSE)$/i.test(v))sh[a]={...base,t:'b',v:v.toUpperCase()==='TRUE'};else sh[a]={...base,t:'s',v};
+   range.e.r=Math.max(range.e.r,xy.r);range.e.c=Math.max(range.e.c,xy.c);range.s.r=Math.min(range.s.r,xy.r);range.s.c=Math.min(range.s.c,xy.c)
+  }
+  sh['!ref']=XLSX.utils.encode_range(range);
+  for(const [a,cell] of Object.entries(sh))if(/^[A-Z]+\d+$/.test(a)&&cell?.f)try{cell.v=calculate(w,si,a);cell.t='n';delete cell.w}catch{}
+ }
+ out.Workbook??={};out.Workbook.CalcPr={...(out.Workbook.CalcPr||{}),fullCalcOnLoad:true,forceFullCalc:true};return out}
+
+ function recovery(kind,pid){const records=arr(parent(kind,pid)?.workbooks);if(!records.length)return '';const a=esc(encodeURIComponent(decodeURIComponent(pid)).replace(/'/g,'%27'));return `<details class="lc-legacy"><summary>Previously uploaded files</summary><p class="lc-muted">Download earlier files, then upload them to OneDrive and add their links. These saved files are not changed or deleted.</p>${records.map(w=>`<div class="lc-link-row"><span>${esc(w.name||'Workbook')}</span><div class="lc-actions"><button type="button" class="hb-btn sm" onclick="WB.recover('${kind}','${a}','${esc(encodeURIComponent(String(w.id)).replace(/'/g,'%27'))}',true)">Original</button><button type="button" class="hb-btn sm" onclick="WB.recover('${kind}','${a}','${esc(encodeURIComponent(String(w.id)).replace(/'/g,'%27'))}',false)">With prior edits</button></div></div>`).join('')}</details>`}
+ function recover(kind,pid,wid,original){const w=rec(kind,pid,decodeURIComponent(wid));if(!w)return;try{const name=String(w.name||'Workbook').replace(/[\\/:*?"<>|]/g,'_')+(original?'-original':'-edited')+'.xlsx';let bytes;if(original){bytes=Uint8Array.from(atob(w.original),x=>x.charCodeAt(0))}else{ensure();session={wb:read(w.original)};bytes=XLSX.write(editedWorkbook(w),{type:'array',bookType:'xlsx',compression:true,cellStyles:true})}havenDownload(name,bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}catch(e){toast(e.message||'Could not recover workbook.',true)}finally{session=null}}
+ return {recovery,recover}
+})();
+
+/* Course plan import: parsed rows only, no workbook copies stored. */
+const HavenCoursePlan=(()=>{
+ const clean=v=>String(v??'').trim(), norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const list=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];
+ const aliases={module:['module','module name','module number','module no','module title','module id'],day:['day','day number','day no'],week:['week','week number','week no'],plannedDate:['planned date','date','scheduled date'],text:['topic skills','topic skill','topic','skills','skill','subtask','activity','task'],deliverable:['practice deliverable','deliverable','practice','output'],reference:['reference','references','resource','resources','reference used'],planHours:['plan hours','planned hours','estimated hours','plan hrs','planned hrs'],actualHours:['actual hours','actual hrs','hours spent'],status:['status','status green check box','status green checkbox','completed','done','complete','checkbox']};
+ const headerMap=row=>Object.fromEntries(Object.entries(aliases).map(([k,words])=>[k,row.findIndex(v=>words.includes(norm(v)))]));
+ function date(v){if(v==null||v==='')return '';if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);if(typeof v==='number'&&v>0&&v<100000){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000);return d.toISOString().slice(0,10)}const s=clean(v),m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return s}
+ function status(v){if(v===true||v===1)return true;if(v===false||v===0)return false;const t=clean(v);if(!t)return undefined;if(/[✓✔☑✅]/.test(t)||/^(true|yes|1|done|completed?|finished|checked|x|green)$/i.test(t))return true;if(/[☐✗❌]/.test(t)||/^(false|no|0|not started|pending|in progress|incomplete|not done|unchecked|to do)$/i.test(t))return false;return undefined}
+ const groupName=(v,type)=>{const t=clean(v);return /^\d+(?:\.0+)?$/.test(t)?type+' '+Number(t):t};
+ function parse(sheets){const out=[];let used=0,skipped=0;for(const sheet of sheets){const rows=sheet.rows;let hi=-1,hm;for(let i=0;i<Math.min(25,rows.length);i++){const map=headerMap(rows[i]||[]);if(map.text>=0&&(map.module>=0||map.week>=0)){hi=i;hm=map;break}}if(hi<0)continue;used++;let currentModule='',currentWeek='';for(let i=hi+1;i<rows.length;i++){const row=rows[i]||[],val=k=>hm[k]<0?undefined:row[hm[k]];if(!row.some(v=>clean(v)))continue;const module=clean(val('module')),week=clean(val('week'));if(module)currentModule=module;if(week){currentWeek=week;if(!module&&hm.module<0)currentModule=''}const text=clean(val('text'));if(!text){skipped++;continue}const name=currentModule?groupName(currentModule,'Module'):groupName(currentWeek,'Week');if(!name){skipped++;continue}const fields={text};for(const k of ['day','week','deliverable','reference','planHours','actualHours'])if(hm[k]>=0){const raw=val(k);fields[k]=k==='week'?currentWeek:clean(raw)}if(hm.plannedDate>=0)fields.plannedDate=date(val('plannedDate'));if(hm.status>=0){const raw=val('status'),done=status(raw);fields.sourceStatus=clean(raw);if(done!==undefined)fields.done=done}out.push({module:name,fields});if(out.length>1000)throw Error('Import supports up to 1,000 task rows. Split the file into smaller plans.')}}if(!used)throw Error('No course-plan header found. Include Topic / skills and Week or Module name.');if(!out.length)throw Error('No valid task rows found. Each task needs a topic and a module or week.');return {rows:out,used,skipped}}
+ function merge(modules,items,uid,today){const result=list(modules).map(m=>({...m,subtasks:list(m.subtasks).map(t=>({...t}))}));let addedModules=0,addedTasks=0,updatedTasks=0;const matched=new Set();const taskKey=t=>[norm(t.day),norm(t.week),norm(t.text)].join('|');for(const row of items){let m=result.find(x=>norm(x.name)===norm(row.module));if(!m){m={id:uid('module'),name:row.module,done:false,doneAt:'',subtasks:[]};result.push(m);addedModules++}const f=row.fields,k=taskKey(f);let t=m.subtasks.find(x=>!matched.has(x.id)&&taskKey(x)===k);if(!t){t=m.subtasks.find(x=>!matched.has(x.id)&&!x.day&&!x.week&&norm(x.text)===norm(f.text))}if(!t){t={id:uid('mitem'),done:false};m.subtasks.push(t);addedTasks++}else updatedTasks++;matched.add(t.id);for(const [key,value] of Object.entries(f))if(value!==''||!Object.hasOwn(t,key))t[key]=value;const complete=m.subtasks.length>0&&m.subtasks.every(x=>x.done);m.done=complete;m.doneAt=complete?(m.doneAt||today):''}return {modules:result,addedModules,addedTasks,updatedTasks}}
+ return {parse,merge,status,date}
+})();
+
 const LC=(()=>{
  const esc=escapeHtml, enc=v=>esc(encodeURIComponent(String(v)).replace(/'/g,'%27')), dec=decodeURIComponent
  const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[]
@@ -15081,7 +15179,7 @@ const LC=(()=>{
  }
  function hobbies(){
   init();const active=S().filter(s=>s.kind==='hobby'&&!s.archived),arch=S().filter(s=>s.kind==='hobby'&&s.archived)
-  return `<div class="hb lc lc-hobbies"><header class="lc-header"><div><h2>Curiosities</h2></div><button type="button" class="hb-btn" onclick="LC.skillForm(null,true)">+ Add hobby</button></header>${active.map(s=>`<section class="hb-card lc-hobby-card"><div class="lc-section-head"><h3 class="lc-hobby-title"><span class="lc-emoji" aria-hidden="true">${icon(s.icon,'🎨')}</span><span>${esc(s.name)}</span></h3>${menu(s,'skill')}</div>${hobbyCalendar(s)}</section>`).join('')||'<section class="hb-card lc-hobby-empty"><p class="lc-muted">Add a hobby to start tracking your practice.</p></section>'}${arch.length?`<details class="hb-card lc-arch"><summary>Archived hobbies · ${arch.length}</summary>${arch.map(s=>`<div class="lc-list-row"><span>${esc(s.name)}</span><button type="button" class="hb-btn" onclick="LC.archive('${enc(s.id)}')">Restore</button></div>`).join('')}</details>`:''}</div>`
+  return `<div class="hb lc lc-hobbies"><header class="lc-header"><div><h2>Hobbies</h2></div><button type="button" class="hb-btn" onclick="LC.skillForm(null,true)">+ Add hobby</button></header>${active.map(s=>`<section class="hb-card lc-hobby-card"><div class="lc-section-head"><h3 class="lc-hobby-title"><span class="lc-emoji" aria-hidden="true">${icon(s.icon,'🎨')}</span><span>${esc(s.name)}</span></h3>${menu(s,'skill')}</div>${hobbyCalendar(s)}</section>`).join('')||'<section class="hb-card lc-hobby-empty"><p class="lc-muted">Add a hobby to start tracking your practice.</p></section>'}${arch.length?`<details class="hb-card lc-arch"><summary>Archived hobbies · ${arch.length}</summary>${arch.map(s=>`<div class="lc-list-row"><span>${esc(s.name)}</span><button type="button" class="hb-btn" onclick="LC.archive('${enc(s.id)}')">Restore</button></div>`).join('')}</details>`:''}</div>`
  }
  function menu(s,kind){const id=enc(s.id);return `<details class="lc-menu" onclick="event.stopPropagation()"><summary aria-label="${kind==='skill'?(s.kind==='hobby'?'Hobby':'Skill'):'Course'} options">⋯</summary><div><button type="button" onclick="LC.${kind==='skill'?'skillForm':'courseForm'}('${id}')">Edit</button>${kind==='skill'?`<button type="button" onclick="LC.archive('${id}')">${s.archived?'Restore from archive':'Archive'}</button>`:''}<button type="button" class="lc-danger" onclick="LC.remove('${kind}','${id}')">Delete…</button></div></details>`}
  function logButton(s,large=false){const yes=!!logs(s)[today()],id=enc(s.id);return `<button class="lc-log${yes?' logged':''}${large?' lc-big':''}" aria-pressed="${yes}" type="button" onclick="event.stopPropagation();LC.toggleToday('${id}')">${yes?'✓ Logged today':'+ Log today'}</button>` }
@@ -15091,7 +15189,7 @@ const LC=(()=>{
  }
  function courseCard(c){
   const {mods,done,pct,next}=progress(c),id=enc(c.id)
-  return `<article class="lc-card lc-course" onclick="LC.open('course','${id}')"><div class="lc-card-top"><button class="lc-card-name lc-card-title" type="button" onclick="event.stopPropagation();LC.open('course','${id}')"><span class="lc-emoji" aria-hidden="true">${icon(c.icon,'🎓')}</span><span class="lc-card-title-text">${esc(c.name||'Untitled course')}</span></button>${menu(c,'course')}</div><p class="lc-provider">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill status-${STATUSES.indexOf(c.status)}">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}${next?`<label class="lc-next" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Complete ${esc(next.name)}" onchange="LC.moduleToggle('${id}','${enc(next.id)}')"><span><small>Next module</small>${esc(next.name)}</span></label><button type="button" class="lc-text-btn lc-module-link" onclick="event.stopPropagation();LC.moduleNotes('${id}','${enc(next.id)}')">Module notes ›</button>`:`<p class="lc-provider">${mods.length?'All modules complete':'Add your course modules'}</p>`}<div class="lc-course-meta">${c.targetDate?`<span>Target ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>$${esc(c.cost)}</span>`:''}</div></article>`
+  return `<article class="lc-card lc-course" onclick="LC.open('course','${id}')"><div class="lc-card-top"><button class="lc-card-name lc-card-title" type="button" onclick="event.stopPropagation();LC.open('course','${id}')"><span class="lc-emoji" aria-hidden="true">${icon(c.icon,'🎓')}</span><span class="lc-card-title-text">${esc(c.name||'Untitled course')}</span></button>${menu(c,'course')}</div>${c.provider?`<p class="lc-provider">${esc(c.provider)}</p>`:''}<div class="lc-pills"><span class="lc-pill status-${STATUSES.indexOf(c.status)}">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}${next?`<div class="lc-course-next-row"><label class="lc-next" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Complete ${esc(next.name)}" onchange="LC.moduleToggle('${id}','${enc(next.id)}')"><span><small>Next module</small>${esc(next.name)}</span></label><button type="button" class="lc-text-btn lc-module-link" onclick="event.stopPropagation();LC.moduleNotes('${id}','${enc(next.id)}')">Open module</button></div>`:`<p class="lc-provider">${mods.length?'All modules complete':'Add your course modules'}</p>`}${c.targetDate||c.cost!==''&&c.cost!=null?`<div class="lc-course-meta">${c.targetDate?`<span>Target ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>$${esc(c.cost)}</span>`:''}</div>`:''}</article>`
  }
  function header(){return `<header class="lc-header"><div><h2>Study</h2><p>What you practise and the courses you take – a little at a time.</p></div></header>`}
  function home(){
@@ -15099,14 +15197,14 @@ const LC=(()=>{
   return `${header()}<form class="lc-capture hb-card" onsubmit="event.preventDefault();LC.capture(this.elements.thought.value)"><input name="thought" required placeholder="Catch a thought – sort it later" aria-label="Catch a thought"><button class="hb-btn" type="submit">Capture</button></form>
   <section class="lc-week hb-card"><h3>This week</h3><div>${['Days practised','Modules completed','Courses in progress'].map((label,i)=>`<div class="lc-stat"><b>${w[i]}</b><span>${label}</span></div>`).join('')}</div></section>
   <section class="lc-section"><div class="lc-section-head"><h3>Practising</h3><span>${active.length} skills</span></div><div class="lc-grid">${active.map(skillCard).join('')}<button type="button" class="lc-add-card" onclick="LC.skillForm()"><span>＋</span> Add skill</button></div>${arch.length?`<details class="lc-arch hb-card"><summary>Archived skills · ${arch.length}</summary>${arch.map(s=>`<div class="lc-list-row"><button type="button" class="lc-text-btn" onclick="LC.open('skill','${enc(s.id)}')">${icon(s.icon)} ${esc(s.name)}</button><button class="hb-btn" type="button" onclick="LC.archive('${enc(s.id)}')">Restore</button></div>`).join('')}</details>`:''}</section>
-  <section class="lc-section"><div class="lc-section-head"><h3>Courses</h3><span>${courses.length} active</span></div><div class="lc-grid">${courses.map(courseCard).join('')}<button type="button" class="lc-add-card" onclick="LC.courseForm()"><span>＋</span> Add course</button></div></section>
+  <section class="lc-section"><div class="lc-section-head"><h3>Courses</h3><span>${courses.length} active</span></div><div class="lc-grid lc-course-grid">${courses.map(courseCard).join('')}<button type="button" class="lc-add-card" onclick="LC.courseForm()"><span>＋</span> Add course</button></div></section>
   ${completed.length?`<section class="lc-completed hb-card"><h3>Completed</h3>${completed.map(c=>`<div class="lc-list-row"><button type="button" class="lc-text-btn" onclick="LC.open('course','${enc(c.id)}')">${icon(c.icon,'🎓')} ${esc(c.name)}</button><span>${c.completedDate?esc(dt(c.completedDate)):'Completed'}</span></div>`).join('')}</section>`:''}
   `
  }
  function detailHead(s,kind){return `<div class="lc-detail-nav"><button type="button" class="hb-btn" onclick="LC.back()">‹ Learning</button><span></span>${menu(s,kind)}</div><div class="lc-detail-title"><span class="lc-emoji">${icon(s.icon,kind==='course'?'🎓':'📘')}</span><h2>${esc(s.name||'Untitled')}</h2></div>`}
  function field(label,html){return `<label class="lc-field"><span>${label}</span>${html}</label>`}
  function listOrder(kind,id,items){
-  return items.map((m,i)=>`<div class="lc-order${kind==='module'?' lc-module-row':''}"><input type="checkbox" aria-label="Complete ${esc(m.name??m.text)}" ${m.done?'checked':''} onchange="LC.${kind==='module'?'moduleToggle':'stepToggle'}('${id}','${enc(m.id)}')">${kind==='module'?`<button type="button" class="lc-module-open" onclick="LC.moduleNotes('${id}','${enc(m.id)}')"><b>${esc(m.name||'Untitled module')}</b><span>${m.notes||m.takeaways?'Notes & takeaways':'Add notes'} ›</span></button>`:`<input aria-label="Milestone name" value="${esc(m.text||'')}" onchange="LC.rename('step','${id}','${enc(m.id)}',this.value)">`}<button type="button" aria-label="Move up" ${i===0?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',-1)">↑</button><button type="button" aria-label="Move down" ${i===items.length-1?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',1)">↓</button></div>`).join('')
+  return items.map((m,i)=>`<div class="lc-order${kind==='module'?' lc-module-row':''}"><input type="checkbox" aria-label="Complete ${esc(m.name??m.text)}" ${m.done?'checked':''} onchange="LC.${kind==='module'?'moduleToggle':'stepToggle'}('${id}','${enc(m.id)}')">${kind==='module'?`<button type="button" class="lc-module-open" onclick="LC.moduleNotes('${id}','${enc(m.id)}')"><b>${esc(m.name||'Untitled module')}</b><span>${arr(m.subtasks).length?arr(m.subtasks).filter(t=>t.done).length+' / '+arr(m.subtasks).length+' subtasks':arr(m.noteSections).length||m.notes||m.takeaways?'Notes':'Open module'} ›</span></button>`:`<input aria-label="Milestone name" value="${esc(m.text||'')}" onchange="LC.rename('step','${id}','${enc(m.id)}',this.value)">`}<button type="button" aria-label="Move up" ${i===0?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',-1)">↑</button><button type="button" aria-label="Move down" ${i===items.length-1?'disabled':''} onclick="LC.reorder('${kind}','${id}','${enc(m.id)}',1)">↓</button></div>`).join('')
  }
  const safeURL=v=>learningResourceURL(v)
  function resourceRows(s){const id=enc(s.id);return arr(s.resources).map(r=>{const linked=r.courseId?find('course',r.courseId):null,url=safeURL(r.url);return `<div class="lc-resource"><div><b>${esc(r.name||'Resource')}</b><small>${esc(r.type||'Link')}</small>${linked?`<button type="button" class="lc-text-btn" onclick="LC.open('course','${enc(linked.id)}')">${esc(linked.name)}</button>`:url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`:''}</div><button type="button" class="lc-pill" onclick="LC.resourceToggle('${id}','${enc(r.id)}')">${r.done?'✓ Done':'To do'}</button></div>`}).join('')}
@@ -15118,22 +15216,22 @@ const LC=(()=>{
   <div class="lc-detail-grid"><section class="lc-detail hb-card"><div class="lc-section-head"><h3>Practice log</h3><button type="button" class="hb-btn" onclick="LC.logDialog('${id}','${today()}')">+ Log</button></div>${Object.entries(x.m).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,v])=>`<button type="button" class="lc-log-entry" onclick="LC.logDialog('${id}','${d}')"><b>${esc(dt(d))}</b><span>${v.minutes} min ${v.rating?'· '+v.rating+'/3':''}</span><span>${esc(v.note||'Practised')}</span>${takeawayHTML(v.takeaways)}</button>`).join('')||'<p class="lc-muted">No practice logged yet.</p>'}</section>
   <div class="lc-detail-stack"><section class="lc-detail hb-card"><div class="lc-section-head"><h3>Milestones</h3><span>${done} of ${steps.length}</span></div>${bar(pct)}${listOrder('step',id,steps)}<button type="button" class="hb-btn" onclick="LC.addItem('step','${id}')">+ Add milestone</button></section>
   <section class="lc-detail hb-card"><h3>Resources</h3>${resourceRows(s)}${s.resource?`<div class="lc-resource"><div><small>Previous resource</small>${oldURL?`<a href="${esc(oldURL)}" target="_blank" rel="noopener noreferrer">${esc(s.resource)}</a>`:`<span>${esc(s.resource)}</span>`}</div></div>`:''}<button type="button" class="hb-btn" onclick="LC.resourceForm('${id}')">+ Add resource</button></section>
-  <section class="lc-detail hb-card"><h3>Notes &amp; wins</h3><textarea rows="5" aria-label="Notes and wins" placeholder="What have you learnt or made?" oninput="LC.skillSet('${id}','wins',this.value)">${esc(s.wins??s.notes??'')}</textarea>${linkRows(s.winLinks)}<div class="lc-actions"><button type="button" class="hb-btn" onclick="LC.linkForm('skill','${id}')">+ Add link</button><label class="hb-btn lc-upload">+ Photo<input type="file" accept="image/jpeg,image/png,image/webp" onchange="LC.photo('${id}',this.files[0]);this.value=''"></label></div></section></div></div>
+  <section class="lc-detail hb-card"><h3>Links</h3>${linkRows(s.winLinks)}<div class="lc-actions"><button type="button" class="hb-btn" onclick="LC.linkForm('skill','${id}')">+ Add link</button><button type="button" class="hb-btn" onclick="LC.linkForm('skill','${id}',true)">+ Excel link</button><label class="hb-btn lc-upload">+ Photo<input type="file" accept="image/jpeg,image/png,image/webp" onchange="LC.photo('${id}',this.files[0]);this.value=''"></label></div>${WB.recovery('skill',id)}</section></div></div>
   ${s.plan||s.notes||s.practicePlan||s.evidenceNotes||s.blockers||s.nextAction?`<details class="lc-legacy hb-card"><summary>Previous learning records &amp; plan</summary>${[['notes','Original notes'],['practicePlan','Practice plan'],['evidenceNotes','Evidence'],['blockers','Blockers'],['nextAction','Next action']].filter(([k])=>s[k]).map(([k,l])=>field(l,`<textarea rows="2" oninput="LC.skillSet('${id}','${k}',this.value)">${esc(s[k])}</textarea>`)).join('')}${renderLearningSessions(s)}</details>`:''}`
  }
  function courseDetail(c){
   const id=enc(c.id),{mods,done,pct}=progress(c),cert=safeURL(c.certificate)
   return `<section class="lc-detail hb-card">${detailHead(c,'course')}<p class="lc-muted">${esc(c.provider||'Provider not set')}</p><div class="lc-pills"><span class="lc-pill">${esc(c.status||'Not started')}</span><span class="lc-pill">${esc(c.format||'Online')}</span></div><div class="lc-progress-label"><b>${pct}%</b><span>${done} of ${mods.length} modules</span></div>${bar(pct)}<div class="lc-course-meta">${c.targetDate?`<span>Target: ${esc(dt(c.targetDate))}</span>`:''}${c.cost!==''&&c.cost!=null?`<span>Cost: $${esc(c.cost)}</span>`:''}${c.completedDate?`<span>Finished: ${esc(dt(c.completedDate))}</span>`:''}</div></section>
-  <div class="lc-detail-grid"><section class="lc-detail hb-card"><h3>Modules</h3>${listOrder('module',id,mods)||'<p class="lc-muted">Add your first module.</p>'}<button type="button" class="hb-btn" onclick="LC.addItem('module','${id}')">+ Add module</button></section><div class="lc-detail-stack"><section class="lc-detail hb-card"><h3>Notes</h3><textarea rows="6" aria-label="Course notes" oninput="LC.courseSet('${id}','notes',this.value)">${esc(c.notes||'')}</textarea>${field('Points to take home (one per line)',`<textarea rows="5" oninput="LC.courseSet('${id}','takeaways',this.value)">${esc(c.takeaways||'')}</textarea>`)}<div id="lcCourseTakeaways">${takeawayHTML(c.takeaways)}</div></section><section class="lc-detail hb-card"><h3>Links</h3>${linkRows(c.links)}<button type="button" class="hb-btn" onclick="LC.linkForm('course','${id}')">+ Add link</button></section>${c.status==='Completed'?`<section class="lc-detail hb-card"><h3>Certificate</h3>${field('Certificate link',`<input type="url" value="${esc(c.certificate||'')}" placeholder="https://…" onchange="LC.courseSet('${id}','certificate',this.value)">`)}${cert?`<a href="${esc(cert)}" target="_blank" rel="noopener noreferrer">Open certificate ↗</a>`:''}</section>`:''}</div></div>`
+  <div class="lc-detail-grid"><section class="lc-detail hb-card lc-course-modules"><div class="lc-section-head"><h3>Modules</h3><div class="lc-actions"><button type="button" class="hb-btn" onclick="LC.addItem('module','${id}')">+ Module</button><label class="hb-btn lc-upload">Import plan<input aria-label="Import course plan" type="file" accept=".xlsx,.xls,.csv" onchange="LC.importPlan('${id}',this.files[0]);this.value=''"></label></div></div>${listOrder('module',id,mods)||'<p class="lc-muted">Add a module or import your study plan.</p>'}</section><div class="lc-detail-stack"><section class="lc-detail hb-card"><h3>Links</h3>${linkRows(c.links)}<div class="lc-actions"><button type="button" class="hb-btn" onclick="LC.linkForm('course','${id}')">+ Add link</button><button type="button" class="hb-btn" onclick="LC.linkForm('course','${id}',true)">+ Excel link</button></div>${WB.recovery('course',id)}</section>${c.status==='Completed'?`<section class="lc-detail hb-card"><h3>Certificate</h3>${field('Certificate link',`<input type="url" value="${esc(c.certificate||'')}" placeholder="https://…" onchange="LC.courseSet('${id}','certificate',this.value)">`)}${cert?`<a href="${esc(cert)}" target="_blank" rel="noopener noreferrer">Open certificate ↗</a>`:''}</section>`:''}</div></div>`
  }
  function page(){init();const item=view&&find(view.kind,view.id);if(!item)view=null;if(returnScroll&&!view){returnScroll=false;setTimeout(()=>window.scrollTo({top:homeScroll,behavior:'instant'}),0)}return `<div class="hb lc${item?' lc-detail-view':''}">${item?(view.kind==='skill'?skillDetail(item):courseDetail(item)):home()}${item&&view.kind==='skill'?`<div class="lc-mobile-log">${logButton(item,true)}<button type="button" class="hb-btn" onclick="LC.logDialog('${enc(item.id)}','${today()}')">Edit log</button></div>`:''}</div>`}
  function open(kind,id){const x=find(kind,dec(id));if(!x)return;if(!view)homeScroll=scrollY;view={kind,id:x.id};render();window.scrollTo({top:0,behavior:'instant'})}
  function back(){view=null;returnScroll=true;render()}
- function dialog(title,fields,onSave,del){
-  const d=document.createElement('dialog');d.className='lc-dialog';d.innerHTML=`<form><div class="lc-dialog-head"><h3>${esc(title)}</h3><button type="button" aria-label="Close">×</button></div><div class="lc-dialog-body">${fields}</div><div class="lc-dialog-foot">${del?'<button type="button" data-delete class="lc-danger">Remove log</button>':''}<button type="button" data-cancel>Cancel</button><button type="submit" class="lc-dialog-save">Save</button></div></form>`
+ function dialog(title,fields,onSave,del,deleteLabel='Remove log'){
+  const d=document.createElement('dialog');d.className='lc-dialog';d.innerHTML=`<form><div class="lc-dialog-head"><h3>${esc(title)}</h3><button type="button" aria-label="Close">×</button></div><div class="lc-dialog-body">${fields}</div><div class="lc-dialog-foot">${del?`<button type="button" data-delete class="lc-danger">${esc(deleteLabel)}</button>`:''}<button type="button" data-cancel>Cancel</button><button type="submit" class="lc-dialog-save">Save</button></div></form>`
   d.querySelector('.lc-dialog-head button').onclick=()=>d.close();d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());if(del)d.querySelector('[data-delete]').onclick=()=>{d.close();del()}
   d.querySelector('form').onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));if(onSave(values)!==false)d.close()}
-  document.body.append(d);d.showModal()
+  document.body.append(d);d.showModal();return d
  }
  function input(name,v='',type='text',attr=''){return `<input name="${name}" type="${type}" value="${esc(v??'')}" ${attr}>`}
  function textarea(name,v='',rows=5){return `<textarea name="${name}" rows="${rows}">${esc(v??'')}</textarea>`}
@@ -15151,13 +15249,36 @@ const LC=(()=>{
   archive(id){const s=skill(id);if(!s)return;snapshotForUndo('Skill archive changed');s.archived=!s.archived;save()},
   remove(kind,id){const x=find(kind,dec(id)),who=profileId;if(!x)return;openAppConfirmation('Delete “'+x.name+'”?','Its history will be removed only if you confirm. Undo is available.',()=>{if(profileId!==who)return;snapshotForUndo('Learning record removed');if(kind==='skill')state.learningSkills=S().filter(s=>s.id!==x.id);else state.learningCourses=C().filter(c=>c.id!==x.id);if(view?.id===x.id)view=null;save()},'Delete')},
   stepToggle(id,mid){const s=skill(id),m=arr(s?.steps).find(x=>String(x.id)===dec(mid));if(m){snapshotForUndo('Milestone changed');m.done=!m.done;save()}},
-  moduleNotes(id,mid){const c=course(id),m=arr(c?.modules).find(x=>String(x.id)===dec(mid)),who=profileId;if(!m)return;dialog(m.name||'Module notes',field('Module name',input('name',m.name,'text','required'))+field('Notes',textarea('notes',m.notes||'',12))+field('Points to take home (one per line)',textarea('takeaways',m.takeaways||'',6)),v=>{if(profileId!==who||!v.name.trim())return false;const target=arr(course(id)?.modules).find(x=>String(x.id)===dec(mid));if(!target)return false;snapshotForUndo('Module notes saved');Object.assign(target,{name:v.name.trim(),notes:v.notes,takeaways:v.takeaways,notesEditedAt:new Date().toISOString()});save()});const d=document.querySelector('.lc-dialog[open]');if(d)d.classList.add('lc-module-dialog')},
-  moduleToggle(id,mid){const c=course(id),m=arr(c?.modules).find(x=>String(x.id)===dec(mid));if(m){snapshotForUndo('Module changed');m.done=!m.done;m.doneAt=m.done?today():'';statusUpdate(c);save()}},
+  async importPlan(id,file){if(!file)return;const who=profileId,c=course(id);if(!c)return;if(who!==GUEST_ID&&!cloudReady)return toast('Connect Firebase before importing.',true);if(file.size>8*1024*1024)return toast('Choose a file under 8 MB.',true);try{
+      if(typeof XLSX==='undefined')throw Error('Excel reader is unavailable. Connect to the internet and refresh Haven.');
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const sheets=wb.SheetNames.map(name=>{const sh=wb.Sheets[name],range=XLSX.utils.decode_range(sh['!ref']||'A1:A1');if(range.e.r-range.s.r>5000||range.e.c-range.s.c>100)throw Error('A worksheet is too large. Keep course plans under 5,000 rows and 100 columns.');return {name,rows:XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:'',blankrows:false})}});const plan=HavenCoursePlan.parse(sheets);if(profileId!==who||!course(id))return;
+      const preview=HavenCoursePlan.merge(course(id).modules,plan.rows,uid,today()),names=[...new Set(plan.rows.map(x=>x.module))];
+      dialog('Import course plan',`<p class="lc-muted">${esc(file.name)} · ${plan.rows.length} tasks across ${names.length} modules.</p><p>${preview.addedModules} new modules · ${preview.addedTasks} new tasks · ${preview.updatedTasks} updated tasks</p><p class="lc-muted">${esc(names.join(', '))}</p>${plan.skipped?`<p class="lc-muted">${plan.skipped} non-task or incomplete rows skipped.</p>`:''}<p class="lc-muted">Existing notes, references and unmatched tasks remain. Matching rows update their fields; explicit spreadsheet status updates completion.</p>`,()=>{const target=course(id);if(profileId!==who||!target||(who!==GUEST_ID&&!cloudReady))return false;const result=HavenCoursePlan.merge(target.modules,plan.rows,uid,today());snapshotForUndo('Course plan imported');target.modules=result.modules;statusUpdate(target);save();toast('Course plan imported')});
+    }catch(e){toast(e.message||'Could not import the course plan.',true)}},
+  moduleNotes(id,mid){
+    const c=course(id),m=arr(c?.modules).find(x=>String(x.id)===dec(mid)),who=profileId;if(!m)return;
+    const draft={subtasks:arr(m.subtasks).map(x=>({...x})),noteSections:arr(m.noteSections).map(x=>({...x})),references:arr(m.references).map(x=>({...x}))};
+    if(m.notes&&!draft.noteSections.some(x=>x.text===m.notes))draft.noteSections.unshift({id:uid('mitem'),title:'Notes',text:m.notes});if(m.takeaways&&!draft.noteSections.some(x=>x.text===m.takeaways))draft.noteSections.push({id:uid('mitem'),title:'Key takeaways',text:m.takeaways});
+    const card=(k,title,add)=>`<section class="lc-module-part"><div class="lc-section-head"><h4>${title}</h4><button class="hb-btn sm" type="button" data-module-add="${k}">${add}</button></div><div data-module-list="${k}"></div></section>`;
+    const dlg=dialog(m.name||'Module',field('Module name',input('name',m.name,'text','required'))+card('subtasks','Subtasks','+ Subtask')+card('noteSections','Note sections','+ Section')+card('references','References used','+ Reference'),v=>{
+      if(profileId!==who||!v.name.trim())return false;const target=arr(course(id)?.modules).find(x=>String(x.id)===dec(mid));if(!target)return false;
+      const references=draft.references.map(x=>({...x,name:String(x.name||'').trim(),url:String(x.url||'').trim()})).filter(x=>x.name||x.url);
+      if(references.some(x=>x.url&&!safeURL(x.url))){toast('References must use valid http or https links.',true);return false}
+      snapshotForUndo('Module notes saved');Object.assign(target,{name:v.name.trim(),notes:'',takeaways:'',subtasks:draft.subtasks.filter(x=>String(x.text||'').trim()),noteSections:draft.noteSections.filter(x=>String(x.title||x.text||'').trim()||String(x.text||'').trim()),references,notesEditedAt:new Date().toISOString()});if(target.subtasks.length){target.done=target.subtasks.every(x=>x.done);target.doneAt=target.done?(target.doneAt||today()):'';statusUpdate(course(id))}save()
+    },()=>{openAppConfirmation('Delete module?','Remove “'+m.name+'” and its subtasks, notes and references? Undo is available.',()=>{if(profileId!==who)return;const target=course(id);if(!target)return;snapshotForUndo('Module deleted');target.modules=arr(target.modules).filter(x=>String(x.id)!==dec(mid));statusUpdate(target);save()},'Delete module')},'Delete module');
+    dlg.classList.add('lc-module-dialog','lc-module-enhanced');
+    const rowAttrs=(k,i,f)=>`data-module-key="${k}" data-module-index="${i}" data-module-field="${f}"`;
+    function draw(k){const host=dlg.querySelector('[data-module-list="'+k+'"]');host.innerHTML=draft[k].map((x,i)=>`<div class="lc-module-row-edit">${k==='subtasks'?`<input type="checkbox" aria-label="Subtask complete" ${x.done?'checked':''} ${rowAttrs(k,i,'done')}><details class="lc-subtask-detail"><summary>${esc(x.text||'New subtask')}<small>${esc([x.day?'Day '+x.day:'',x.week?'Week '+String(x.week).replace(/^week\s*/i,''):'',x.plannedDate].filter(Boolean).join(' · '))}</small></summary><div class="lc-subtask-fields">${[['text','Topic / skills'],['day','Day'],['week','Week'],['plannedDate','Planned date'],['deliverable','Practice deliverable'],['reference','Reference'],['planHours','Plan hours'],['actualHours','Actual hours']].map(([f,label])=>`<label class="lc-field"><span>${label}</span><input type="text" aria-label="${label}" value="${esc(x[f]??'')}" ${rowAttrs(k,i,f)}></label>`).join('')}${safeURL(x.reference)?`<a href="${esc(safeURL(x.reference))}" target="_blank" rel="noopener noreferrer">Open reference</a>`:''}${x.sourceStatus?`<small>Imported status: ${esc(x.sourceStatus)}</small>`:''}</div></details>`:k==='noteSections'?`<div><input type="text" aria-label="Section title" placeholder="Section title" value="${esc(x.title||'')}" ${rowAttrs(k,i,'title')}><textarea rows="3" aria-label="Section notes" placeholder="Notes" ${rowAttrs(k,i,'text')}>${esc(x.text||'')}</textarea></div>`:`<div><input type="text" aria-label="Reference name" placeholder="Book, article or resource" value="${esc(x.name||'')}" ${rowAttrs(k,i,'name')}><input type="url" aria-label="Reference link" placeholder="URL (optional)" value="${esc(x.url||'')}" ${rowAttrs(k,i,'url')}>${safeURL(x.url)?`<a href="${esc(safeURL(x.url))}" target="_blank" rel="noopener noreferrer">Open reference</a>`:''}</div>`}<button type="button" class="hb-btn sm" data-module-remove="${k}" data-index="${i}" aria-label="Remove item">×</button></div>`).join('')||'<p class="lc-muted">None added yet.</p>'}
+    for(const k of Object.keys(draft))draw(k);
+    dlg.addEventListener('input',e=>{const x=e.target.dataset,k=x.moduleKey,i=Number(x.moduleIndex);if(!draft[k]?.[i])return;draft[k][i][x.moduleField]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='subtasks'&&x.moduleField==='text'){const summary=e.target.closest('details')?.querySelector('summary');if(summary?.firstChild)summary.firstChild.textContent=e.target.value||'New subtask'}});
+    dlg.addEventListener('click',e=>{const add=e.target.closest('[data-module-add]'),remove=e.target.closest('[data-module-remove]');if(add){const k=add.dataset.moduleAdd;draft[k].push({id:uid('mitem'),...(k==='subtasks'?{text:'',done:false}:k==='noteSections'?{title:'',text:''}:{name:'',url:''})});draw(k);const last=dlg.querySelector('[data-module-list="'+k+'"]').lastElementChild;const detail=last?.querySelector('details');if(detail)detail.open=true;last?.querySelector('input:not([type=checkbox])')?.focus()}if(remove){const k=remove.dataset.moduleRemove;draft[k].splice(Number(remove.dataset.index),1);draw(k)}});
+  },
+  moduleToggle(id,mid){const c=course(id),m=arr(c?.modules).find(x=>String(x.id)===dec(mid));if(m){snapshotForUndo('Module changed');m.done=!m.done;m.doneAt=m.done?today():'';if(arr(m.subtasks).length)m.subtasks=arr(m.subtasks).map(t=>({...t,done:m.done}));statusUpdate(c);save()}},
   rename(kind,id,mid,v){const p=kind==='step'?skill(id):course(id),m=arr(p?.[kind==='step'?'steps':'modules']).find(x=>String(x.id)===dec(mid));if(m&&v.trim()){m[kind==='step'?'text':'name']=v.trim();saveQuiet()}},
   reorder(kind,id,mid,by){const p=kind==='step'?skill(id):course(id);if(!p)return;const k=kind==='step'?'steps':'modules',a=arr(p[k]),i=a.findIndex(x=>String(x.id)===dec(mid)),j=i+by;if(i<0||j<0||j>=a.length)return;snapshotForUndo('Learning order changed');[a[i],a[j]]=[a[j],a[i]];p[k]=a;save()},
   resourceForm(id){const s=skill(id),who=profileId;if(!s)return;dialog('Add resource',field('Name',input('name','','text','required'))+field('Type',select('type',['Link','Video','Book','Course'],'Link'))+field('URL (optional)',input('url','','url'))+field('Link an existing course',select('courseId',[['','None'],...C().map(c=>[c.id,c.name])],'')),v=>{if(profileId!==who||!v.name.trim()||(v.url&&!safeURL(v.url)))return false;const cur=skill(id);if(!cur)return false;snapshotForUndo('Resource added');cur.resources=arr(cur.resources);cur.resources.push({...v,id:uid('res'),done:false});save()})},
   resourceToggle(id,rid){const s=skill(id),r=arr(s?.resources).find(x=>String(x.id)===dec(rid));if(r){r.done=!r.done;save()}},
-  linkForm(kind,id){const p=find(kind,dec(id)),who=profileId;if(!p)return;dialog('Add link',field('Name',input('name','','text','required'))+field('Link',input('url','','url','required')),v=>{const cur=find(kind,dec(id));if(profileId!==who||!cur||!v.name.trim()||!safeURL(v.url))return false;snapshotForUndo('Learning link added');const k=kind==='skill'?'winLinks':'links';cur[k]=arr(cur[k]);cur[k].push({id:uid('link'),...v});save()})},
+  linkForm(kind,id,workbook=false){const p=find(kind,dec(id)),who=profileId;if(!p)return;dialog(workbook?'Link Excel workbook':'Add link',(workbook?'<p class="lc-muted">Open the original workbook in <a href="https://onedrive.live.com/" target="_blank" rel="noopener noreferrer">OneDrive</a>, choose Share → Copy link, and paste it here. Haven saves only its link. Edit the original in Excel for the web with your Microsoft account and edit permission.</p>':'')+field('Name',input('name',workbook?'Excel workbook':'','text','required'))+field(workbook?'Workbook link':'Link',input('url','','url','required')),v=>{const cur=find(kind,dec(id));if(profileId!==who||!cur||!v.name.trim()||!safeURL(v.url))return false;snapshotForUndo('Learning link added');const k=kind==='skill'?'winLinks':'links';cur[k]=arr(cur[k]);cur[k].push({id:uid('link'),...v});save()})},
   async photo(id,file){if(!file)return;const who=profileId;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15000000)return toast('Choose a JPG, PNG or WebP under 15 MB.',true);try{const img=await createImageBitmap(file),canvas=document.createElement('canvas'),scale=Math.min(1,1200/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();const photo=canvas.toDataURL('image/jpeg',.75),s=skill(id);if(profileId!==who||!s)return;if(photo.length>500000)return toast('Photo is too large after compression.',true);snapshotForUndo('Practice photo added');s.winLinks=arr(s.winLinks);s.winLinks.push({id:uid('photo'),name:file.name,photo});save()}catch(e){toast('Could not attach this photo.',true)}},
   capture(t){t=String(t||'').trim();if(!t)return;snapshotForUndo('Thought captured');(state.brainDump??=[]).unshift({id:uid('bd'),text:t,scope:'today',type:'learn',priority:'yellow',ts:Date.now(),day:selectedDay,calendarDate:today(),duration:30,done:false});save();toast('Captured in Clarity')},
   stats,week,progress
@@ -15166,7 +15287,7 @@ const LC=(()=>{
 
 function renderLearning(){
 const mobileNav=''
-if(sectionIndex.learning===0)return mobileNav+renderCareer()
+if(sectionIndex.learning===0)sectionIndex.learning=1
 if(sectionIndex.learning===2)return mobileNav+NT.page()
 if(sectionIndex.learning===3)return mobileNav+LC.hobbies()
 return mobileNav+LC.page()
@@ -15194,12 +15315,12 @@ function havenDailyWorkspace(d,organizer=""){
  ${entries.length?`<details class="haven-checkin-history"><summary>Check-in history for this day</summary>${entries.map(c=>`<div class="haven-history-row"><span>${fmt12(c.time)}</span><span>${c.ratings?'Energy '+c.ratings.physicalEnergy+'/10':'Energy '+(c.actual?.energy??'—')+'/5'}</span><button class="hb-btn sm" onclick="layaOpenForm('${esc(c.id)}')">View / edit</button>${c.note?`<p class="laya-history-details">${esc(c.note)}</p>`:''}</div>`).join('')}</details>`:''}</section>`;
 
  const studyCard=`<section class="haven-daily-card"><div class="haven-daily-head"><h3>Study priorities</h3><button class="hb-btn sm" onclick="openRoute('learning','learn')">Study</button></div>${study.map(t=>`<button class="haven-focus-task" onclick="havenCloseTodayPopup();PMD.open({id:'${esc(t.id)}'})">${esc(t.name)}</button>`).join('')}${studySessions.map(x=>`<div class="haven-focus-item">${esc(x.name)} · ${x.minutes||'—'} min ${x.done?'✓':''}</div>`).join('')}${!study.length&&!studySessions.length?'<p class="hb-note">No study sessions scheduled for this day.</p>':''}<button class="hb-btn" onclick="havenCloseTodayPopup();PMD.open({name:'',pcat:'learning',d:'${d}'})">Add study session</button></section>`;
- const businessCard=`<section class="haven-daily-card"><div class="haven-daily-head"><h3>Business priorities</h3><button class="hb-btn sm" onclick="openRoute('business','business')">Atelier</button></div>${enterprise.map(t=>`<button class="haven-focus-task" onclick="havenCloseTodayPopup();PMD.open({id:'${esc(t.id)}'})">${esc(t.name)}</button>`).join('')}${dueProjects.concat(followups).map(x=>`<div class="haven-focus-item">${esc(x)}</div>`).join('')}${!enterprise.length&&!dueProjects.length&&!followups.length?'<p class="hb-note">No business commitments scheduled for this day.</p>':''}<button class="hb-btn" onclick="havenCloseTodayPopup();PMD.open({name:'',pcat:'work',d:'${d}'})">Add business session</button></section>`;
- const logTabs=[['workout','Movement'],['meal','Meals'],['journal','Reflections'],['habits','Habits'],['study','Study priorities'],['business','Business priorities']];
+ const businessCard=`<section class="haven-daily-card"><div class="haven-daily-head"><h3>Business priorities</h3><button class="hb-btn sm" onclick="openRoute('business','business')">Studio</button></div>${enterprise.map(t=>`<button class="haven-focus-task" onclick="havenCloseTodayPopup();PMD.open({id:'${esc(t.id)}'})">${esc(t.name)}</button>`).join('')}${dueProjects.concat(followups).map(x=>`<div class="haven-focus-item">${esc(x)}</div>`).join('')}${!enterprise.length&&!dueProjects.length&&!followups.length?'<p class="hb-note">No business commitments scheduled for this day.</p>':''}<button class="hb-btn" onclick="havenCloseTodayPopup();PMD.open({name:'',pcat:'work',d:'${d}'})">Add business session</button></section>`;
+ const logTabs=[['workout','Movement'],['meal','Meals'],['journal','Reflections'],['habits','Habits'],['study','Study priorities'],['business','Business priorities'],['applications','Applications']];
  const workout=`<div id="haven-quick-workout"><form class="haven-quick-form" onsubmit="event.preventDefault();VW.log(this)"><input type="hidden" name="date" value="${d}"><label>Activity<input name="type" required placeholder="Walk, yoga, gym…"></label><label>Minutes<input type="number" name="min" required min="1" max="600" value="20"></label><label>Effort<select name="eff"><option>Light</option><option>Moderate</option><option>Vigorous</option></select></label><label>Notes<input name="notes" placeholder="Optional"></label><button class="btn">Save movement</button></form></div>`;
  const meals=`<div id="haven-quick-meal"><div class="haven-quick-form">${[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snacks','Snacks']].map(([k,l])=>`<label>${l}<input value="${esc(meal[k]||'')}" placeholder="What did you have?" onchange="VW.mealLog('${d}','${k}',this.value)"></label>`).join('')}</div></div>`;
  const journal=`<form class="haven-quick-form haven-journal-log" onsubmit="event.preventDefault();havenSaveJournalLog('${d}',this)"><label>Reflection<textarea name="entry" rows="5" placeholder="What happened, what you felt, what you noticed…">${esc(j.entry||'')}</textarea></label>${['g1','g2','g3'].map((k,i)=>`<label>Grateful for ${i+1}<input name="${k}" value="${esc(j[k]||'')}"></label>`).join('')}<button class="pmd-btn">Save reflection</button></form>`;
- const selected={workout,meal:meals,journal,habits:HB.dailyCard(d),study:studyCard,business:businessCard}[havenLogKind]||workout;
+ const selected={workout,meal:meals,journal,habits:HB.dailyCard(d),study:studyCard,business:businessCard,applications:valid&&havenTodayPopup==='logs'&&havenPopupDate===d&&havenLogKind==='applications'?renderCareer():''}[havenLogKind]||workout;
  const logs=`<div class="haven-logs-tabs" role="group" aria-label="Log type">${logTabs.map(([k,name])=>`<button type="button" class="pmd-btn" aria-pressed="${havenLogKind===k}" onclick="havenPickLog('${k}')">${name}</button>`).join('')}</div>${valid||['study','business','habits'].includes(havenLogKind)?selected:'<p class="hb-note">Choose a current or past tracked date to log.</p>'}`;
  const popupLabel={checkin:'Check-in',logs:'Logs',organize:'Organize',habits:'Habits',study:'Study priorities',business:'Business priorities'}[havenTodayPopup]||'Logs';
  const active=havenTodayPopup&&havenPopupDate===d?havenTodayPopup:null;
@@ -15216,7 +15337,12 @@ function havenOpenTodayPopup(kind){
  if(havenTodayPopup==='checkin'&&layaUi.open){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;layaUi.periodDrafts={};layaUi.confirm=null}
  havenTodayPopup=kind;havenPopupDate=d;if(kind==='logs')havenLogKind='workout';render()
 }
-function havenPickLog(kind){if(!['workout','meal','journal','habits','study','business'].includes(kind))return;havenLogKind=kind;render()}
+function havenOpenApplications(){
+ if(layaUi.open){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;layaUi.periodDrafts={};layaUi.confirm=null}
+ havenTodayPopup='logs';havenPopupDate=dateForDay(selectedDay);havenLogKind='applications';openRoute('today','day')
+}
+function havenSelectApplicationDate(d){selectedDay=dayNumberFor(d);calMonthOffset=0;havenTodayPopup='logs';havenPopupDate=d;havenLogKind='applications';render()}
+function havenPickLog(kind){if(!['workout','meal','journal','habits','study','business','applications'].includes(kind))return;havenLogKind=kind;render()}
 function havenCloseTodayPopup(){
  if(havenTodayPopup==='checkin'&&layaUi.open){layaUi.open=false;layaUi.draft=null;layaUi.editId=null;layaUi.periodDrafts={};layaUi.confirm=null}
  havenTodayPopup=null;havenPopupDate=null;render()
@@ -15237,7 +15363,7 @@ function havenSettings(){
  if(havenSettingsPage==='aesthetics')return `<section class="haven-daily-card"><h3>Appearance</h3><p>Choose a comfortable reading size and motion preference.</p><div class="haven-settings-row"><span>Text size</span><div>${button('−','bumpFontStep(-1)')} <b>${Math.round(100+(Number(st.fontStep)||0)*FONT_STEP_PCT)}%</b> ${button('+','bumpFontStep(1)')} ${button('Reset','resetFontStep()')}</div></div><label class="haven-settings-row">Reduce movement and transitions<input type="checkbox" ${st.reduceMotion?'checked':''} onchange="setAccessSetting('reduceMotion',this.checked)"></label></section>`
  if(havenSettingsPage==='preferences')return `<section class="haven-daily-card"><h3>Personalisation</h3><label class="haven-settings-row">Reflection preference<select onchange="setAccessSetting('reflectionMode',this.value)">${[['mixed','Mixed: devotion & reflection'],['devotional','Devotional'],['reflective','Reflective']].map(([k,l])=>`<option value="${k}" ${(st.reflectionMode||'mixed')===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="haven-settings-row">Automatically skip earlier unfinished routine activities<input type="checkbox" ${st.autoSkipEarlier?'checked':''} onchange="(state.settings??={}).autoSkipEarlier=this.checked;save()"></label><div class="haven-care-links">${button('Energy profile','Pr.settings()')}${button('Account preferences','openAccountPanel()')}</div></section>`
  if(havenSettingsPage==='privacy')return `<section class="haven-daily-card"><h3>Profile &amp; data</h3><p>Profile: <b>${esc(profileId)}</b> · ${profileId===GUEST_ID?'Temporary guest':cloudReady?'Firebase connected':'Not connected'}</p><div class="haven-care-links">${button('Export backup','exportBackup()')}${button('Import backup','triggerImport()')}${button('Sync now','cloudResyncNow(true)')}${button('Account & security','openAccountPanel()')}${button('Lock now','lockNowFromAccount()')}</div><p class="hb-note">Your existing account controls include changing profiles, passcode, tracking start date and data reset.</p></section>`
- return `<section class="haven-welcome"><h2>Haven</h2><p>An intentional life, beautifully organised.</p><p>Your personal sanctuary for daily planning, scholarship, enterprise, wellbeing and fulfilment.</p></section>`
+ return `<section class="haven-welcome haven-about-card"><h2>Haven</h2><p>An intentional life, beautifully organised.</p><p>Your personal sanctuary for daily planning, scholarship, enterprise, wellbeing and fulfilment.</p></section>`
 }
 function havenMilestoneAdd(f){
  const title=f.elements.title.value.trim();if(!title)return;snapshotForUndo('Milestone recorded');const data=(state.sankshepa??={});(data.achievements??=[]).unshift({id:'milestone-'+Date.now(),title,date:f.elements.date.value,notes:f.elements.notes.value.trim()});save();
@@ -15376,7 +15502,7 @@ else if(currentNest==="arogya") app.innerHTML = safeRender(renderArogya, "Wellbe
 else if(currentNest==="business") app.innerHTML = safeRender(renderBusiness, "Commerce");
 else if(currentNest==="learning") app.innerHTML = safeRender(renderLearning, "Learning");
 else if(currentNest==="journal") app.innerHTML = safeRender(renderJournal, "Reflections");
-else if(currentNest==="sankshepa") app.innerHTML = safeRender(()=>havenMilestones(), "Milestones");
+else if(currentNest==="sankshepa") app.innerHTML = safeRender(()=>havenMilestones(), "Progress");
 else if(currentNest==="reset") app.innerHTML = safeRender(RR.page, "Renewal");
 else if(currentNest==="settings") app.innerHTML=safeRender(havenSettings,"Settings");
 const noStrip=currentNest==="settings"||currentNest==="dashboard"||currentNest==="sankshepa"||currentNest==="reset"||currentNest==="business"&&[1,2].includes(sectionIndex.business)||currentNest==="today"&&Pr.kit.panel()!=='brain'&&Pr.kit.panel()!=='routine'||currentNest==="learning"&&sectionIndex.learning===3;
@@ -19240,4 +19366,101 @@ html body #app .pmd .haven-calendar-line-two .haven-calendar-filter{grid-area:fi
 @media(max-width:480px){html body #app #havenTodayModal .haven-logs-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .rRow{grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important}html body #app :is(#havenTodayModal,#havenLayaModal) #layaForm .rRow input{width:100%!important;min-width:0!important}}
 }
 </style>
-</body></html>
+<style id="haven-unified-card-refinement">@layer havenElegantRail{
+html body #app{--haven-card-paper:linear-gradient(150deg,var(--g1,rgba(24,36,57,.74)),var(--g2,rgba(12,19,32,.82)));--haven-card-line:var(--gb,rgba(164,199,236,.16));--haven-card-inner:rgba(12,22,38,.55);--haven-card-text:var(--ink,#e8eef7);--haven-card-muted:var(--mut,#9fb0c9)}
+html body #app#app :is(.haven-daily-card,.haven-about-card,.haven-milestones .hb-card,.haven-clarity-cards .bd-item,.rt-schedule .rt-group-body>.rt-row){background:var(--haven-card-paper)!important;border:1px solid var(--haven-card-line)!important;border-radius:16px!important;color:var(--haven-card-text)!important;box-shadow:0 10px 28px #0003,inset 0 1px #ffffff0d!important;backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1)}
+html body #app#app .haven-daily-card .haven-daily-card{background:transparent!important;border:0!important;border-top:1px solid var(--haven-card-line)!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html body #app#app :is(.haven-daily-card,.haven-milestones .hb-card,.haven-about-card) :is(h3,h4){color:var(--haven-card-text)!important}
+html body #app#app .haven-about-card :is(h2,p){color:var(--haven-card-text)!important}
+html body #app#app :is(.haven-daily-card,.haven-milestones .hb-card) :is(.hb-note,.haven-daily-head small,.haven-completion span,.haven-settings-row small){color:var(--haven-card-muted)!important}
+html body #app#app :is(.haven-daily-card,.haven-milestones .hb-card) :is(.haven-completion>div,.haven-reading-pills span,.haven-workload){background:var(--haven-card-inner)!important;border:1px solid var(--haven-card-line)!important;color:var(--haven-card-text)!important}
+html body #app#app .haven-daily-card :is(.haven-workload p,.haven-workload b,.haven-reading-pills b,.haven-settings-row,.haven-focus-item,.haven-focus-task){color:var(--haven-card-text)!important}
+html body #app#app .haven-daily-card :is(.haven-workload small,.haven-reading-pills span,.haven-checkin-period span){color:var(--haven-card-muted)!important}
+html body #app#app .haven-daily-card .haven-checkin-period{background:var(--haven-card-inner)!important;border-color:var(--haven-card-line)!important}
+html body #app#app .haven-daily-card .haven-checkin-period.logged{background:#263e4b!important;border-color:#7c9bb7!important}
+html body #app#app :is(.haven-daily-card,.haven-milestones .hb-card) :is(.haven-care-links button,.haven-settings-row button,.haven-focus-task,.haven-daily-card .hb-btn){border-color:var(--haven-card-line)!important}
+html body #app#app .haven-care-links button{background:var(--haven-card-inner)!important;color:var(--haven-card-text)!important;border-color:var(--haven-card-line)!important}
+html body #app#app .haven-daily-card :is(.haven-book,.haven-settings-row,.haven-habit-line,.haven-focus-item,.haven-focus-task){border-bottom-color:var(--haven-card-line)!important}
+html body #app#app .haven-book{min-width:0!important}
+html body #app#app .haven-daily-card :is(input:not([type=checkbox]):not([type=range]),select,textarea){background:var(--haven-card-inner)!important;border-color:var(--haven-card-line)!important;color:var(--haven-card-text)!important}
+html body #app#app #havenTodayModal .haven-mood-card{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:4px!important}
+html body #app#app #havenTodayModal .haven-applications-card{display:grid!important;gap:8px!important;padding:14px!important}
+html body #app#app #havenTodayModal .haven-career-activities{margin-top:10px!important}
+html body #app#app #havenTodayModal #appConfirmOverlay{position:fixed!important;z-index:99999!important}
+html body #app#app .haven-clarity-cards .priority-card{background:transparent!important;box-shadow:none!important;border-color:var(--haven-card-line)!important;padding:12px!important}
+html body #app#app .haven-clarity-cards .bd-list{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))!important;gap:10px!important;align-items:stretch!important}
+html body #app#app .haven-clarity-cards .bd-item{border-left:3px solid var(--bd-priority,var(--haven-card-line))!important;display:grid!important;grid-template-columns:22px minmax(0,1fr) 28px!important;gap:8px!important;padding:14px!important;align-items:start!important;min-width:0!important}
+html body #app#app .haven-clarity-cards .bd-item-main{display:grid!important;gap:9px!important;min-width:0!important}
+html body #app#app .haven-clarity-cards .bd-item-main>span{font-weight:500!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+html body #app#app .haven-clarity-cards .bd-item-controls{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin-top:0!important;align-items:center!important}
+html body #app#app .haven-clarity-cards .bd-item-controls :is(select,button){max-width:100%!important;min-width:0!important;margin:0!important;padding:5px 7px!important;background:var(--haven-card-inner)!important;border:1px solid var(--haven-card-line)!important;border-radius:8px!important;white-space:normal!important;color:var(--haven-card-text)!important}
+html body #app#app .haven-clarity-cards .bd-item>button{margin:0!important;padding:4px!important}
+html body #app#app .rt-schedule .rt-group{background:transparent!important;border-color:var(--haven-card-line)!important}
+html body #app#app .rt-schedule .rt-group-body{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important}
+html body #app#app .rt-schedule .rt-group-body>.rt-row{display:grid!important;grid-template-columns:30px minmax(0,1fr)!important;gap:10px!important;padding:14px!important;align-items:start!important;margin:0!important}
+html body #app#app .rt-schedule .rt-group-body>.rt-row>.rt-main{grid-column:2!important;min-width:0!important}
+html body #app#app .rt-schedule .rt-group-body>.rt-row>.rt-row-actions{grid-column:2!important;display:flex!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:6px!important}
+html body #app#app .rt-schedule .rt-group-body>.rt-row>.rt-row-actions button{flex:0 1 auto!important;min-width:64px!important;padding:5px 10px!important}
+html body #app#app .pmd .haven-routine-sidebar-card .routine-sleep-pair{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html body #app#app .pmd .haven-routine-sidebar-card .routine-sleep-pair .routine-wake-form{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+@media(min-width:801px){html body:not(.hasBottomNav) #app#app .pmd .haven-today-header-tools .haven-calendar-line-one{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,auto)!important;gap:4px!important}html body:not(.hasBottomNav) #app#app .pmd .haven-today-header-tools .haven-calendar-line-one .pmd-btn{min-height:26px!important;height:26px!important;padding:3px 9px!important;line-height:1.15!important;font-size:12px!important;white-space:nowrap!important}html body:not(.hasBottomNav) #app#app .pmd .haven-today-header-tools{padding:5px 8px!important}}
+@media(max-width:700px){html body #app#app .rt-schedule .rt-group-body{grid-template-columns:minmax(0,1fr)!important}html body #app#app .haven-clarity-cards .bd-list{grid-template-columns:minmax(0,1fr)!important}}
+}</style>
+<style id="haven-visible-activity-actions">@layer havenElegantRail{
+html body #pmdDlg.pmd-evdlg .pmd-dhd{position:sticky!important;top:0!important;z-index:3!important;background:#152237!important;flex:none!important;align-items:center!important;gap:8px!important;padding:10px 14px!important;border-bottom:1px solid #8fa7c62c!important}
+html body #pmdDlg .pmd-editor-header-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-width:0!important}
+html body #pmdDlg.pmd-evdlg .pmd-editor-delete{font-family:var(--haven-common-font,Manrope,sans-serif)!important;font-size:13px!important;line-height:1.3!important;min-height:32px!important;padding:5px 9px!important;white-space:nowrap!important;border-radius:8px!important;flex:none!important}
+html body #pmdDlg.pmd-evdlg .pmd-editor-delete.danger{color:#f0b3b4!important;background:#74454a36!important;border:1px solid #b7777d80!important}
+html body #pmdDlg.pmd-evdlg .pmd-dbody{min-height:0!important;overflow-y:auto!important}
+@media(max-width:480px){html body #pmdDlg.pmd-evdlg .pmd-dhd{padding:8px!important}html body #pmdDlg.pmd-evdlg .pmd-editor-delete{font-size:12px!important;padding:5px 7px!important}}
+}</style>
+<style id="haven-inbox-delete-confirm">@layer havenElegantRail{
+html body #app .pmd .pmd-ii .pmd-inbox-actions{grid-column:3!important;grid-row:1/3!important;display:flex!important;gap:4px!important;align-items:center!important}
+html body #app .pmd .pmd-ii .pmd-inbox-actions button{width:27px!important;min-width:27px!important;height:27px!important;min-height:27px!important;padding:2px!important;display:grid!important;place-items:center!important;margin:0!important}
+html body #app .pmd .pmd-ii .pmd-inbox-delete{color:var(--mut,#9fb0c9)!important}
+html body #app .pmd .pmd-ii .pmd-inbox-delete:hover{color:#f0b3b4!important}
+html body #pmdDlg.pmd-delete-confirm{width:min(400px,calc(100vw - 24px))!important}
+html body #pmdDlg.pmd-delete-confirm .pmd-dfoot{justify-content:flex-end!important}
+html body #pmdDlg.pmd-delete-confirm .pmd-dfoot button{min-height:36px!important}
+html body #pmdDlg.pmd-delete-confirm .pmd-dfoot .danger{color:#f0b3b4!important;border-color:#b7777d80!important}
+}</style>
+<style id="haven-workbook-and-module-styling">@layer havenElegantRail{
+html body .lc-module-enhanced .lc-module-part{border:1px solid #40536d!important;border-radius:10px!important;padding:9px!important;background:#152236!important}
+html body .lc-module-enhanced .lc-module-part .lc-section-head{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;margin-bottom:8px!important}
+html body .lc-module-enhanced .lc-module-part h4{font-size:14px!important;margin:0!important}
+html body .lc-module-enhanced .lc-module-row-edit{display:flex!important;align-items:start!important;gap:5px!important;margin-bottom:7px!important}
+html body .lc-module-enhanced .lc-module-row-edit>div{display:grid!important;gap:5px!important;flex:1!important;min-width:0!important}
+html body .lc-module-enhanced .lc-module-row-edit input:not([type=checkbox]),html body .lc-module-enhanced .lc-module-row-edit textarea{min-width:0!important;width:100%!important;box-sizing:border-box!important;flex:1!important}
+html body .lc-module-enhanced .lc-module-row-edit button{flex:none!important}
+}</style>
+<style id="haven-course-module-refinement">@layer havenElegantRail{
+html body #app#app .lc .lc-course-modules .lc-section-head{align-items:center!important;flex-wrap:wrap!important;gap:8px!important}
+html body #app#app .lc .lc-course-modules .lc-actions{display:flex!important;gap:6px!important;flex-wrap:wrap!important}
+html body #app#app .lc .lc-course-modules .lc-order.lc-module-row{grid-template-columns:22px minmax(0,1fr) 28px 28px!important;align-items:center!important;gap:7px!important;padding:5px 0!important;border-bottom:1px solid rgba(164,199,236,.13)!important}
+html body #app#app .lc .lc-course-modules .lc-order input[type=checkbox],html body dialog.lc-module-enhanced input[type=checkbox]{appearance:auto!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;max-width:17px!important;padding:0!important;margin:0!important;accent-color:#6db59c!important;box-shadow:none!important;align-self:center!important}
+html body #app#app .lc .lc-course-modules .lc-module-open{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;text-align:left!important;height:auto!important;min-height:38px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:3px 4px!important;gap:2px!important}
+html body #app#app .lc .lc-course-modules .lc-order button:not(.lc-module-open){height:28px!important;min-height:28px!important;width:28px!important;min-width:28px!important;padding:0!important}
+html body dialog.lc-module-enhanced .lc-module-row-edit{align-items:start!important}
+html body dialog.lc-module-enhanced .lc-subtask-detail{min-width:0!important;flex:1!important;border:1px solid rgba(164,199,236,.18)!important;border-radius:8px!important;padding:7px 9px!important;background:rgba(12,22,38,.35)!important}
+html body dialog.lc-module-enhanced .lc-subtask-detail summary{cursor:pointer!important;overflow-wrap:anywhere!important;font-weight:500!important}
+html body dialog.lc-module-enhanced .lc-subtask-detail small{display:block!important;font-weight:400!important;opacity:.8!important}
+html body dialog.lc-module-enhanced .lc-subtask-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:10px!important}
+html body dialog.lc-module-enhanced .lc-subtask-fields label:nth-child(1),html body dialog.lc-module-enhanced .lc-subtask-fields label:nth-child(5),html body dialog.lc-module-enhanced .lc-subtask-fields label:nth-child(6){grid-column:1/-1!important}
+@media(max-width:380px){html body dialog.lc-module-enhanced .lc-subtask-fields{grid-template-columns:minmax(0,1fr)!important}}
+}</style><style id="haven-compact-study-cards">@layer havenElegantRail{
+html body #app#app .lc .lc-course-grid{align-items:start!important}
+html body #app#app .lc .lc-card.lc-course{padding:12px!important;gap:6px!important;min-height:0!important;height:auto!important;align-self:start!important}
+html body #app#app .lc .lc-course .lc-card-top{min-height:32px!important}
+html body #app#app .lc .lc-course .lc-card-title{min-height:32px!important;padding:0!important;line-height:1.3!important}
+html body #app#app .lc .lc-course .lc-provider{margin:0!important;line-height:1.3!important}
+html body #app#app .lc .lc-course .lc-pill{min-height:24px!important;padding:3px 8px!important;line-height:1.2!important;font-size:12px!important}
+html body #app#app .lc .lc-course .lc-course-meta{margin-top:0!important;line-height:1.3!important}
+html body #app#app .lc .lc-course-next-row{display:flex!important;align-items:center!important;gap:8px!important;border-top:1px solid var(--lc-line)!important;padding-top:4px!important;flex-wrap:wrap!important}
+html body #app#app .lc .lc-course-next-row .lc-next{flex:1 1 110px!important;min-width:0!important;min-height:36px!important;padding:0!important;border:0!important;gap:8px!important}
+html body #app#app .lc .lc-next input[type=checkbox],html body #app#app .lc .lc-order input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;padding:0!important;margin:0!important;accent-color:#6db59c!important;flex:none!important;box-shadow:none!important}
+html body #app#app .lc .lc-course-next-row .lc-next span{min-width:0!important;overflow-wrap:anywhere!important;line-height:1.3!important}
+html body #app#app .lc .lc-course-next-row .lc-next small{font-size:11px!important;line-height:1.25!important}
+html body #app#app .lc .lc-course-next-row .lc-module-link{min-height:32px!important;padding:4px 7px!important;width:auto!important;flex:0 1 auto!important;font-size:12px!important}
+html body #app#app .lc .lc-course-grid .lc-add-card{min-height:52px!important;height:auto!important;align-self:start!important;padding:8px!important}
+html body #app#app .lc .lc-course .lc-progress-label{margin:1px 0!important;line-height:1.3!important}
+}</style></body></html>
