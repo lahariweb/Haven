@@ -8141,7 +8141,7 @@ function eventSheet(i,d=day()){
 function home(){
  if(panel==='day')return renderMantraLine()+PMD.render()
  if(panel==='routine'||panel==='habits')return `<div class="haven-rhythm-tab todaytabs" role="group" aria-label="Rhythm workspace"><button class="${panel==='routine'?'on':''}" aria-pressed="${panel==='routine'}" onclick="Pr.view('routine')">Routines</button><button class="${panel==='habits'?'on':''}" aria-pressed="${panel==='habits'}" onclick="Pr.view('habits')">Habits</button></div>`+HB.page(panel)
- if(panel==='brain')return `<button class="hb-btn" onclick="havenOpenMyDayCalendar()">Open Today calendar</button>${renderBrainDump('today')}${listTasks()}`
+ if(panel==='brain')return `<button class="hb-btn" onclick="havenOpenMyDayCalendar()">Open Today calendar</button>${renderBrainDump('today')}${PMD.clarityLists(day())}`
  return renderToday()+choreExtras()
 }
 function view(k){panel=k;todaySubpage=k==='brain'?'brain':'plan';render()}
@@ -8988,8 +8988,8 @@ function header(c){
  </div></div></div>`
 }
 function havenPlannerCompleted(r){
- const list=r.flatMap(d=>allDayFor(d).concat(itemsFor(d)).filter(x=>x.done&&calendarVisible(x)).map(x=>({...x,d})));
- return `<details class="haven-completed" data-haven-section="pmd-completed"><summary>Completed · ${list.length}</summary>${list.map(x=>`<div class="haven-completed-row"><span>${esc(x.title)} · ${short(x.d)}</span><button class="pmd-btn" data-act="toggle" data-kind="${x.kind}" data-id="${esc(x.id)}">Undo</button><button class="pmd-btn" data-act="completedEdit" data-kind="${x.kind}" data-id="${esc(x.id)}">Edit</button></div>`).join('')||'<p class="pmd-note">Nothing completed yet.</p>'}</details>`
+ const list=r.flatMap(d=>allDayFor(d).concat(itemsFor(d)).filter(x=>x.done&&calendarVisible(x)).map(x=>({...x,d}))).sort(activityChronology);
+ return `<details class="haven-completed" data-haven-section="pmd-completed"><summary>Completed · ${list.length}</summary>${list.map(x=>`<div class="haven-completed-row"><span> ${esc(x.title)} · ${short(x.d)} · ${x.m==null?'All day':clock(x.m)}</span><button class="pmd-btn" data-act="toggle" data-kind="${x.kind}" data-id="${esc(x.id)}">Undo</button><button class="pmd-btn" data-act="completedEdit" data-kind="${x.kind}" data-id="${esc(x.id)}">Edit</button></div>`).join('')||'<p class="pmd-note">Nothing completed yet.</p>'}</details>`
 }
 function calendarType(x){return x.kind==='event'?'appointment':havenActivityType(x.cat?.label||x.cat?.key,x.title,'reminders')}
 function calendarVisible(x){return calendarFilter==='all'||calendarType(x)===calendarFilter}
@@ -9093,20 +9093,25 @@ function row(t,extra=''){
  const q=pos(t),c=catOf(t)
  return `<div class="pmd-prow" style="--c:${c.color}"><button type="button" class="pmd-chk" data-act="toggle" data-kind="task" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="Complete ${esc(t.name)}">${CHECK}</button><button type="button" class="pmd-plink" data-act="open" data-id="${t.id}"><b>${esc(t.name)}</b><small>${q?(q.d!==sel()?short(q.d)+' · ':'')+(q.m!=null?clock(q.m):'All day'):'Unscheduled'}${extra}</small></button></div>`
 }
+function activityChronology(a,b){return String(a.d||'9999').localeCompare(String(b.d||'9999'))||(a.m??-1)-(b.m??-1)||String(a.title||'').localeCompare(String(b.title||''))}
+function scheduledCards(){const tasks=p().tasks.flatMap(t=>{const q=pos(t);if(!q)return [];return [{kind:'task',id:t.id,t,d:q.d,m:q.m,len:q.len,title:t.name,cat:catOf(t),done:!!t.done,skipped:!!t.skipped}]});const appointments=events().map(a=>({kind:'event',id:a.id,a,d:a.date,m:a.allDay?null:toMin(a.time||'00:00'),len:a.dur||30,title:a.title||'Appointment',cat:cat('appointment'),done:!!a.done,skipped:!!a.skipped}));return tasks.concat(appointments).sort(activityChronology)}
+function completedForDay(d){return scheduledCards().filter(x=>x.d===d&&x.done&&!x.skipped)}
+function scheduleCard(x){const time=x.m==null?'All day':clock(x.m)+' – '+clock(x.m+x.len);return `<article class="planner-task-card haven-clarity-scheduled-card" style="--c:${x.cat.color}"><strong>${esc(x.title)}</strong><div class="small">${short(x.d)} · ${esc(time)}</div><div class="small">${esc(x.cat.label||'Activity')}${x.skipped?' · Skipped':x.done?' · Completed':''}</div><div class="plan-task-actions"><button type="button" class="btn ghost" data-act="completedEdit" data-kind="${x.kind}" data-id="${esc(x.id)}">Edit</button>${!x.skipped?`<button type="button" class="btn ghost" data-act="toggle" data-kind="${x.kind}" data-id="${esc(x.id)}">${x.done?'Undo':'Complete'}</button>`:''}</div></article>`}
+function clarityLists(d){const list=scheduledCards(),today=list.filter(x=>x.d===d),up=list.filter(x=>x.d>(d>now().iso?d:now().iso)&&!x.done&&!x.skipped);const section=(title,items,empty)=>`<section class="card pr planner-task-section haven-clarity-plans"><h3>${title} <small>${items.length}</small></h3><div class="planner-task-cards">${items.map(scheduleCard).join('')||`<p class="small">${empty}</p>`}</div></section>`;return `<div class="pmd haven-clarity-calendar-cards">${section(d===now().iso?'Today’s activities':'Activities · '+short(d),today,'No activities scheduled for this day.')}${section('Upcoming activities',up,'No future activities scheduled.')}</div>`}
 function panels(c){
  const q=p(),d=sel(),desk=false
- const pr=q.tasks.filter(t=>!t.done&&(pos(t)?.d===d||!t.date&&RANK[pri(t)]===0)).sort((a,b)=>RANK[pri(a)]-RANK[pri(b)]||(pos(a)?.m??9999)-(pos(b)?.m??9999)).slice(0,6)
- const od=overdue()
+ const pr=q.tasks.filter(t=>!t.done&&(pos(t)?.d===d||!t.date&&RANK[pri(t)]===0)).sort((a,b)=>(pos(a)?.m??(pos(a)?-1:9999))-(pos(b)?.m??(pos(b)?-1:9999))||RANK[pri(a)]-RANK[pri(b)]).slice(0,6)
+ const od=overdue().slice().sort((a,b)=>pos(a).d.localeCompare(pos(b).d)||(pos(a).m??-1)-(pos(b).m??-1));
  const start=d>now().iso?d:now().iso,limit=shift(start,14);
- const upcoming=q.tasks.filter(t=>{const x=pos(t);return !t.done&&x&&x.d>=start&&x.d<=limit&&status(t)==='upcoming'}).sort((a,b)=>pos(a).d.localeCompare(pos(b).d)||(pos(a).m??-1)-(pos(b).m??-1));
- const futureEvents=events().filter(a=>!a.done&&a.date>=start&&a.date<=limit&&statusAt(a.date,a.allDay?null:toMin(a.time||'00:00'),a.dur||30,a.done)==='upcoming').sort((a,b)=>a.date.localeCompare(b.date));
+ const upcoming=q.tasks.filter(t=>{const x=pos(t);return !t.done&&!t.skipped&&x&&x.d>=start&&x.d<=limit&&status(t)==='upcoming'}).sort((a,b)=>pos(a).d.localeCompare(pos(b).d)||(pos(a).m??-1)-(pos(b).m??-1));
+ const futureEvents=events().filter(a=>!a.done&&!a.skipped&&a.date>=start&&a.date<=limit&&statusAt(a.date,a.allDay?null:toMin(a.time||'00:00'),a.dur||30,a.done)==='upcoming').sort((a,b)=>a.date.localeCompare(b.date));
  const dl=q.tasks.filter(t=>!t.done&&t.due&&t.due<=shift(now().iso,14)&&!upcoming.includes(t)).sort((a,b)=>a.due.localeCompare(b.due));
  const hb=habitsFor(d).filter(b=>!b.done)
  const free=freeSlots(d),freeTotal=free.reduce((s,[a,b])=>s+b-a,0)
  const focus=windows(c,e=>e>=65),low=windows(c,e=>e<42,45)
  return panel('pri','Today’s priorities',pr.length,(pr.map(t=>row(t,' · '+['Must','Should','Could'][RANK[pri(t)]]||'')).join('')||'<p class="pmd-note">Nothing urgent. Mark something 🔴 Do Now to see it here.</p>')+(nextDayCandidates(d).length?'<button type="button" class="pmd-btn sm pmd-nextday" data-act="nextday">Move unfinished to next day</button>':''),desk)
  +panel('over','Overdue activities',od.length,od.length?od.slice(0,8).map(t=>row(t,' · missed')).join('')+`<button type="button" class="pmd-btn sm" data-act="pull">Bring all to today</button>`:'<p class="pmd-note">Nothing overdue.</p>',od.length>0)
- +panel('due','Upcoming activities',upcoming.length+futureEvents.length+dl.length,upcoming.map(t=>row(t,t.due?' · due '+short(t.due):'')).join('')+futureEvents.map(a=>`<div class="pmd-prow" style="--c:${evColor(a)}"><button type="button" class="pmd-chk" data-act="toggle" data-kind="event" data-id="${esc(a.id)}" aria-label="Complete ${esc(a.title||'Appointment')}">${CHECK}</button><button type="button" class="pmd-plink" data-act="completedEdit" data-kind="event" data-id="${esc(a.id)}"><b>${esc(a.title||'Appointment')}</b><small>${short(a.date)} · ${a.allDay?'All day':fmt12(a.time||'00:00')}</small></button></div>`).join('')+(dl.length?`<h4>Deadlines</h4>${dl.map(t=>row(t,` · due ${short(t.due)}${t.due<now().iso?' (passed)':''}`)).join('')}`:'')||'<p class="pmd-note">No upcoming activities or deadlines.</p>',false)
+ +panel('due','Upcoming activities',upcoming.length+futureEvents.length+dl.length,upcoming.map(t=>({d:pos(t).d,m:pos(t).m,title:t.name,html:row(t,t.due?' · due '+short(t.due):'')})).concat(futureEvents.map(a=>({d:a.date,m:a.allDay?null:toMin(a.time||'00:00'),title:a.title,html:`<div class="pmd-prow" style="--c:${evColor(a)}"><button type="button" class="pmd-chk" data-act="toggle" data-kind="event" data-id="${esc(a.id)}" aria-label="Complete ${esc(a.title||'Appointment')}">${CHECK}</button><button type="button" class="pmd-plink" data-act="completedEdit" data-kind="event" data-id="${esc(a.id)}"><b>${esc(a.title||'Appointment')}</b><small>${short(a.date)} · ${a.allDay?'All day':fmt12(a.time||'00:00')}</small></button></div>`}))).sort(activityChronology).map(x=>x.html).join('')+(dl.length?`<h4>Deadlines</h4>${dl.map(t=>row(t,` · due ${short(t.due)}${t.due<now().iso?' (passed)':''}`)).join('')}`:'')||'<p class="pmd-note">No upcoming activities or deadlines.</p>',false)
 
 
 
@@ -9624,7 +9629,7 @@ const ACT={
  dlgtoggle:()=>{const id=F.id;closeDlg();complete('task',id)}
 }
 document.addEventListener('click',e=>{
- const el=e.target.closest('[data-act]');if(!el||!el.closest('.pmd,.pmd-dlg'))return
+ const el=e.target.closest('[data-act]');if(!el||!el.closest('.pmd,.pmd-dlg,.haven-routine-results'))return
  if(el.tagName==='INPUT'&&el.type==='checkbox'&&!['orgtog','cltog','opt','habit'].includes(el.dataset.act))return
  const f=ACT[el.dataset.act];if(!f)return
  if(el.dataset.act!=='opt'&&el.dataset.act!=='habit'&&el.dataset.act!=='orgtog'&&el.dataset.act!=='cltog')e.preventDefault()
@@ -9679,7 +9684,7 @@ function after(k){
  s.scrollTop=Math.max(0,m*px)
  if(view==='week'){const col=s.querySelector('.pmd-col.is-today')||s.querySelector(`.pmd-col[data-iso="${sel()}"]`);if(col&&s.scrollWidth>s.clientWidth)s.scrollLeft=Math.max(0,col.offsetLeft-s.clientWidth/2)}
 }
-return {render,capture,after,open,complete,moveNext,currentRows,cats,cat,catOf,pos,status,itemsFor,weekStats,reflectionProgress(){memo=new Map();return progressSection()},setView(v){view=v},get view(){return view},taskForBrain}
+return {render,capture,after,open,complete,moveNext,currentRows,cats,cat,catOf,pos,status,itemsFor,clarityLists,completedForDay,weekStats,reflectionProgress(){memo=new Map();return progressSection()},setView(v){view=v},get view(){return view},taskForBrain}
 })();
 
 /* ============================= HABITS & CONSISTENCY =============================
@@ -10159,7 +10164,7 @@ const RT=(()=>{
  const DEFAULT=HAVEN_ACTIVITY_TYPES.map(t=>t.label);
  const compactGroup=(g,title='')=>havenTypeLabel(havenActivityType(g,title,'routine'));
  const TYPES=['Habit','Activity','Study session'];
- let expanded=false,reorder=false,preview=null,importDay=null,drag=null,tap=null,reportText='',importDraft='',draftOwner=null;
+ let expanded=false,reorder=false,preview=null,importDay=null,drag=null,tap=null,reportText='',importDraft='',draftOwner=null,routineResultTab='completed';
  const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
  const list=d=>getDayBlocks(dayNumberFor(d));
  const prefs=()=>state.routineSettings??={};
@@ -10201,7 +10206,7 @@ const RT=(()=>{
  function sorted(l){return l.slice().sort((a,b)=>(a.routineRank??99999)-(b.routineRank??99999)||planMinute(a.time||'00:00')-planMinute(b.time||'00:00'))}
  function editable(d,logging=false){if(d<trackStartDate()||logging&&d>now().iso){toast(logging?'Log actual times from the tracking start date up to today.':'Date is before your tracking start date.',true);return false}return true}
  function freeze(l){if(l[0])delete l[0].originalPlan;for(const b of l)delete b.originalPlan}
- function saveRows(d,l){routineInferEnds(d,l);freeze(l);setDayBlocks(dayNumberFor(d),l);save();refreshTrackingExpanded()}
+ function saveRows(d,l,infer=true){if(infer)routineInferEnds(d,l);freeze(l);setDayBlocks(dayNumberFor(d),l);save();refreshTrackingExpanded()}
  function planned(b){return b.time?fmt12(b.time)+(b.dur?' – '+fmt12(toHHMM(toMin(b.time)+Number(b.dur))):''):'No planned time'}
  function actual(b){if(scheduleSleepType(b))return b.actualStart?fmt12(b.actualStart):'Required · not logged';return b.actualStart&&b.actualEnd?fmt12(b.actualStart)+' – '+fmt12(b.actualEnd)+' · '+minutes(b.actualStart,b.actualEnd)+' min':b.actualStart?'Started '+fmt12(b.actualStart):b.done?'Completed · times not logged':'Not logged'}
  function minutes(a,b){return (toMin(b)-toMin(a)+1440)%1440}
@@ -10246,14 +10251,14 @@ const RT=(()=>{
   const h=matchedHabit(b,d);if(h)HB.fromRoutine(h,d,b,done);
   saveRows(d,l);return true;
  }
- function edit(d,id){if(!editable(d))return;const b=list(d).find(x=>x.id===id);if(!b)return;
+ function edit(d,id){if(!editable(d))return;const b=list(d).find(x=>x.id===id);if(!b)return;const fixed=routinePastPlan(d,b);
   showDialog('Edit routine activity',`<form class="pmd-form" data-rtform="edit" data-d="${esc(d)}" data-id="${esc(id)}">
   <label>Activity<input name="title" required maxlength="150" value="${esc(b.title)}" ${scheduleSleepType(b)?'readonly':''}></label>
   <div class="pmd-frow"><label>Group<select name="group">${groupOptions(group(b))}</select></label><label>Type<select name="type">${typeOptions(type(b))}</select></label></div>
-  <div class="pmd-frow"><label>Planned start<input type="time" name="time" required value="${esc(b.time||'')}"></label><label>Planned minutes<input type="number" name="dur" min="0" max="1440" required value="${Number(b.dur)||0}"></label></div>
+  <div class="pmd-frow"><label>Planned start<input type="time" name="time" required value="${esc(b.time||'')}" ${fixed?'readonly':''}></label><label>Planned minutes<input type="number" name="dur" min="0" max="1440" required value="${Number(b.dur)||0}" ${fixed?'readonly':''}></label></div>
   <label>Notes<textarea name="desc" rows="3">${esc(b.desc||'')}</textarea></label>
   <label class="pmd-tog inline"><input type="checkbox" name="locked" ${b.locked?'checked':''}> Lock planned time</label>
-  <div class="pmd-dfoot"><button type="button" class="hb-btn" data-rt="legacy" data-id="${esc(id)}">Advanced edit</button><span class="pmd-sp"></span><button type="button" class="hb-btn" data-rt="close">Cancel</button><button class="pmd-primary">Save</button></div></form>`);
+  <div class="pmd-dfoot"><button type="button" class="hb-btn" data-rt="legacy" data-id="${esc(id)}" ${fixed?'disabled':''}>Advanced edit</button><span class="pmd-sp"></span><button type="button" class="hb-btn" data-rt="close">Cancel</button><button class="pmd-primary">Save</button></div></form>`);
  }
  function add(d){if(!editable(d))return;showDialog('Add routine activity',`<form class="pmd-form" data-rtform="add" data-d="${esc(d)}"><label>Activity<input name="title" maxlength="150" required></label><div class="pmd-frow"><label>Group<select name="group">${groupOptions('Routine')}</select></label><label>Type<select name="type">${typeOptions('Activity')}</select></label></div><div class="pmd-frow"><label>Planned start<input type="time" name="time" required value="09:00"></label><label>Planned minutes<input type="number" name="dur" min="0" max="1440" value="30" required></label></div><label>Notes<textarea name="desc" rows="2"></textarea></label><div class="pmd-dfoot"><button class="pmd-primary">Add activity</button></div></form>`)}
  function omit(d,id,on=true){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===id);if(!b)return;if(scheduleSleepType(b)&&on)return toast('Wake-up and sleep are required daily.',true);
@@ -10289,8 +10294,27 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   ${timeline?`<div class="haven-logged"><small>Logged</small><span>${esc(actual(b))}</span>${havenTypicalDuration(b,d)}</div>`: ''}<div class="rt-row-actions">${expanded&&!timeline?'<button class="hb-btn sm" data-rt="row-up" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity up">↑</button><button class="hb-btn sm" data-rt="row-down" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'" aria-label="Move activity down">↓</button>':''}<button class="hb-btn sm" data-rt="${b.done?'log':'edit'}" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="${b.done?'Edit log':'Edit activity'}">${b.done?'Edit log':'Edit'}</button>${b.done?`<button class="hb-btn sm" data-rt="reopen" data-id="${esc(b.id)}" data-d="${esc(d)}">Undo</button>`:`<button class="hb-btn sm" data-rt="log" data-id="${esc(b.id)}" data-d="${esc(d)}">${scheduleSleepType(b)?'Log time':'Log'}</button>${scheduleSleepType(b)?'':`<button class="hb-btn sm" data-rt="omit" data-id="${esc(b.id)}" data-d="${esc(d)}" aria-label="Remove from this day">Remove</button>`}`}</div></article>`
  }
  let routineTap={id:'',at:0},routineTapTimer=null;
- function routineSkip(d,id,on=true){if(!editable(d,true))return;const l=list(d),b=l.find(x=>x.id===id);if(!b||scheduleSleepType(b)||b.done||b.routineOmitted)return;
-  snapshotForUndo(on?'Routine skipped':'Routine restored');b.skipped=on;clearSkipOwnership(b);b.statusReset=true;saveRows(d,l)
+ function routinePastPlan(d,b,n=now()){return d<n.iso||d===n.iso&&planMinute(b.time||'00:00')<planMinute(n.time)||!!(b.done||b.actualStart||b.actualEnd)}
+ function routineCanShift(d,b,n=now()){return d>=n.iso&&!!b.time&&(d>n.iso||planMinute(b.time)>=planMinute(n.time))&&!b.done&&!b.skipped&&!b.routineOmitted&&!b.unscheduled&&!b.locked&&!b.actualStart&&!b.actualEnd&&!scheduleSleepType(b)}
+ function routineSkipShift(d,l,b,n=now(),external=[]){
+  if(!routineCanShift(d,b,n))return [];
+  const seq=l.filter(x=>!x.routineOmitted&&!x.unscheduled&&!x.skipped&&x.time).slice().sort((a,b)=>planMinute(a.time)-planMinute(b.time)),idx=seq.indexOf(b);
+  if(idx<0)return [];const cut=d===n.iso?planMinute(n.time):0,removed=Math.max(0,Number(b.dur)||0);if(!removed)return [];
+  const busy=external.filter(x=>!x.done&&x.m!=null).map(x=>({start:planMinute(toHHMM(x.m)),end:planMinute(toHHMM(x.m))+(Number(x.len)||0)}));
+  let cursor=Math.max(cut,planMinute(b.time),...seq.slice(0,idx).map(x=>planMinute(x.time)+(Number(x.dur)||0))),shifted=[];
+  for(const x of seq.slice(idx+1)){if(!routineCanShift(d,x,n))break;const original=planMinute(x.time),len=Math.max(0,Number(x.dur)||0);let start=Math.max(cursor,original-removed);
+   for(const q of busy.slice().sort((a,b)=>a.start-b.start)){if(start<q.end&&start+len>q.start)start=q.end}
+   if(start>original){break}if(start<original){const before=x.time,after=toHHMM(start);shifted.push({id:x.id,before,after});x.time=after;x.statusReset=true}cursor=start+len;
+  }return shifted
+ }
+ function routineSkip(d,id,on=true){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===id);if(!b||scheduleSleepType(b)||b.done||b.routineOmitted||!!b.skipped===on)return;
+  snapshotForUndo(on?'Routine skipped':'Routine restored');
+  if(on){b.routineSkipShift=routineSkipShift(d,l,b,now(),PMD.itemsFor(d));b.skipped=true}
+  else {const n=now(),changes=Array.isArray(b.routineSkipShift)?b.routineSkipShift:[];const candidates=changes.map(c=>({c,x:l.find(y=>y.id===c.id)}));const safeRestore=candidates.every(({c,x})=>x&&x.time===c.after&&routineCanShift(d,x,n))&&routineCanShift(d,{...b,skipped:false},n);
+   if(safeRestore){const proposed=new Map(candidates.map(({c,x})=>[x.id,c.before]));const conflict=l.some(x=>{if(x===b||x.skipped||x.routineOmitted||x.unscheduled||!x.time)return false;const a=planMinute(proposed.get(x.id)||x.time),z=a+(Number(x.dur)||0),start=planMinute(b.time),end=start+(Number(b.dur)||0);return a<end&&z>start});if(conflict&&changes.length){toast('Move conflicting activities before restoring this skipped activity.',true);return}for(const {c,x} of candidates){x.time=c.before;x.statusReset=true}}
+   else if(!routinePastPlan(d,b,n)&&changes.length){toast('The routine has changed since skipping. Move it to a free time before restoring.',true);return}
+   delete b.routineSkipShift;b.skipped=false}
+  clearSkipOwnership(b);b.statusReset=true;saveRows(d,l,false)
  }
  function routineCompleteTap(e){
   const d=e.dataset.d,id=e.dataset.id,b=list(d).find(x=>x.id===id);if(!b||!editable(d,true)||b.skipped||scheduleSleepType(b))return;
@@ -10299,7 +10323,7 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   if(b.done)return;
   routineTapTimer=setTimeout(()=>{const cur=list(d).find(x=>x.id===id);if(!cur||cur.done||cur.skipped)return;applyLog(d,id,cur.actualStart||'',cur.actualEnd||'',cur.actualNote||'')},250)
  }
- function routineMove(d,id){const b=list(d).find(x=>x.id===id);if(!b||b.done||scheduleSleepType(b)||!editable(d))return;
+ function routineMove(d,id){const b=list(d).find(x=>x.id===id);if(!b||routinePastPlan(d,b)||scheduleSleepType(b)||!editable(d))return;
   showDialog('Move activity',`<form class="pmd-form" data-rtform="move" data-d="${esc(d)}" data-id="${esc(id)}"><p>${esc(b.title)}</p><label>New planned start<input name="time" type="time" required value="${esc(b.time||'09:00')}"></label><label>Planned duration (minutes)<input name="dur" type="number" min="0" max="1440" value="${Number(b.dur)||0}" required></label><p class="hb-note">Changes the time for the selected day only.</p><div class="pmd-dfoot"><button class="pmd-primary">Move</button></div></form>`)
  }
  function routineSleepForms(d,all){
@@ -10331,7 +10355,7 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
  function routineReorder(d,id,target,after=false){
   if(!editable(d)||id===target)return;
   const l=list(d),seq=l.filter(b=>!b.routineOmitted).slice().sort((a,b)=>planMinute(a.time||'00:00')-planMinute(b.time||'00:00'));
-  const from=seq.findIndex(b=>b.id===id),to=seq.findIndex(b=>b.id===target),movable=b=>b&&!b.done&&!b.skipped&&!b.actualStart&&!b.actualEnd&&!b.locked&&!scheduleSleepType(b);
+  const from=seq.findIndex(b=>b.id===id),to=seq.findIndex(b=>b.id===target),movable=b=>b&&routineCanShift(d,b);
   if(from<0||to<0||!movable(seq[from])||!movable(seq[to]))return;
   const lo=Math.min(from,to),hi=Math.max(from,to),old=seq.slice(lo,hi+1);if(old.some(b=>!movable(b)))return toast('Move within unlogged, flexible activities. Fixed or logged activities stay in place.',true);
   const next=old.slice(),m=next.splice(from-lo,1)[0],j=next.findIndex(b=>b.id===target);next.splice(j+(after?1:0),0,m);
@@ -10339,12 +10363,12 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   const times=old.map(b=>planMinute(b.time||'00:00')),gaps=old.slice(0,-1).map((b,i)=>Math.max(0,times[i+1]-times[i]-(Number(b.dur)||0)));
   let cursor=times[0];const proposed=next.map((b,i)=>{const t=cursor;cursor+=(Number(b.dur)||0)+(gaps[i]||0);return [b,t]});
   if(cursor>2880||seq[hi+1]&&cursor>planMinute(seq[hi+1].time||'00:00'))return toast('Not enough room before the next fixed activity.',true);
-  snapshotForUndo('Routine order changed');proposed.forEach(([b,t])=>{b.time=toHHMM(t);b.statusReset=true});saveRows(d,l);toast('Routine order updated')
+  snapshotForUndo('Routine order changed');proposed.forEach(([b,t])=>{b.time=toHHMM(t);b.statusReset=true});saveRows(d,l,false);toast('Routine order updated')
  }
  function routineShift(d,id,dir){const seq=routineChronological(d),i=seq.findIndex(b=>b.id===id),other=seq[i+dir];if(other)routineReorder(d,id,other.id,dir>0)}
  function routineTick(d,b,can){
   const done=b.done,skip=b.skipped&&!done,a=`data-d="${esc(d)}" data-id="${esc(b.id)}"`;
-  return skip?`<button class="routine-icon routine-complete is-skipped" data-rt="unskip-routine" ${a} ${can?'':'disabled'} title="Skipped · tap to undo" aria-label="Undo skip ${esc(b.title)}">⏭</button>`:`<button class="routine-icon routine-complete ${done?'is-done':''}" data-rt="complete-tap" ${a} ${can?'':'disabled'} title="${done?'Double tap to undo':'Tap to complete'}" aria-label="${done?'Double tap to undo completion of':'Complete'} ${esc(b.title)}">${done?'✓':'○'}</button>`;
+  return skip?`<button class="routine-icon routine-complete is-skipped" data-rt="unskip-routine" ${a} ${d>=trackStartDate()?'':'disabled'} title="Skipped · tap to undo" aria-label="Undo skip ${esc(b.title)}">⏭</button>`:`<button class="routine-icon routine-complete ${done?'is-done':''}" data-rt="complete-tap" ${a} ${can?'':'disabled'} title="${done?'Double tap to undo':'Tap to complete'}" aria-label="${done?'Double tap to undo completion of':'Complete'} ${esc(b.title)}">${done?'✓':'○'}</button>`;
  }
  function routineClock(d,b,can,end=false){
   return `<button class="routine-icon routine-clock" data-rt="${end?'actual-end':'actual-start'}" data-d="${esc(d)}" data-id="${esc(b.id)}" ${can?'':'disabled'} aria-label="${end?'Edit end time for':b.actualStart?'Edit logged time for':'Log actual start for'} ${esc(b.title)}" title="${end?'Log or edit end time':b.actualStart?'Edit logged time':'Log actual start'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>`;
@@ -10355,10 +10379,10 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
  function routineTable(d,items,wide=false){
   const can=d>=trackStartDate()&&d<=now().iso,sorted=items.slice().sort((a,b)=>planMinute(a.time||'00:00')-planMinute(b.time||'00:00')),attr=b=>`data-d="${esc(d)}" data-id="${esc(b.id)}"`;
   return `<div class="routine-table-scroll"><table class="routine-table routine-pending ${wide?'routine-wide':''}"><thead><tr><th scope="col" aria-label="Check in" title="Check in">✓</th><th scope="col">Activity</th><th scope="col" title="Planned start">Start</th><th scope="col">Actual start</th>${wide?'<th scope="col">End</th><th scope="col">Actions</th>':''}<th scope="col">Skip</th></tr></thead><tbody>${sorted.map(b=>{
-   const a=attr(b),passed=can&&(d<now().iso||(d===now().iso&&now().time>=(b.time||'23:59'))),dragOK=wide&&!b.actualStart&&!b.actualEnd&&!b.locked,plan=b.time?fmt12(b.time):'—',act=b.actualStart?fmt12(b.actualStart):'—';
-   const skip=passed?`<button class="routine-icon routine-skip" data-rt="skip-routine" ${a} aria-label="Skip ${esc(b.title)}" title="${b.actualStart?'Skip activity':'Missed · skip activity'}">⏭</button>`:'—';
-   const extra=wide?`<td>${routineEndCell(d,b,can,true)}</td><td><div class="routine-actions"><button class="routine-pill" data-rt="log" ${a} ${can?'':'disabled'}>Log</button><button class="routine-pill" data-rt="move-routine" ${a}>Move</button><button class="routine-pill routine-danger" data-rt="omit" ${a}>Delete</button>${dragOK?`<button class="routine-pill" data-rt="routine-up" ${a} aria-label="Move ${esc(b.title)} earlier">↑</button><button class="routine-pill" data-rt="routine-down" ${a} aria-label="Move ${esc(b.title)} later">↓</button>`:''}</div></td>`:'';
-   return `<tr ${dragOK?`data-routine-drop="${esc(b.id)}" data-rtrow="${esc(b.id)}" data-d="${esc(d)}"`:''}><td class="routine-check-cell">${routineTick(d,b,can)}</td><td><div class="routine-name">${dragOK?`<button class="rt-grip routine-grip" data-rtgrip="routine-time" title="Drag to rearrange" aria-label="Drag ${esc(b.title)}">⠿</button>`:''}<b>${esc(b.title)}</b></div>${b.actualNote?`<small class="routine-log-note">${esc(b.actualNote)}</small>`:''}</td><td>${esc(plan)}</td><td><div class="routine-timecell"><span>${esc(act)}</span>${routineClock(d,b,can)}</div>${!wide&&b.actualEnd?`<small>End ${fmt12(b.actualEnd)}${b.actualMinutes!=null?' · '+b.actualMinutes+'m':''}</small>`:''}</td>${extra}<td class="routine-check-cell">${skip}</td></tr>`
+   const a=attr(b),passed=can&&(d<now().iso||(d===now().iso&&now().time>=(b.time||'23:59'))),dragOK=wide&&routineCanShift(d,b),plan=b.time?fmt12(b.time):'—',act=b.actualStart?fmt12(b.actualStart):'—';
+   const skip=d>=trackStartDate()?`<button class="routine-icon routine-skip" data-rt="skip-routine" ${a} aria-label="Skip ${esc(b.title)}" title="${passed?'Skip activity':'Skip upcoming activity'}">⏭</button>`:'—';
+   const extra=wide?`<td>${routineEndCell(d,b,can,true)}</td><td><div class="routine-actions"><button class="routine-pill" data-rt="log" ${a} ${can?'':'disabled'}>Log</button><button class="routine-pill" data-rt="move-routine" ${a} ${routinePastPlan(d,b)?'disabled':''}>Move</button><button class="routine-pill routine-danger" data-rt="omit" ${a}>Delete</button>${dragOK?`<button class="routine-pill" data-rt="routine-up" ${a} aria-label="Move ${esc(b.title)} earlier">↑</button><button class="routine-pill" data-rt="routine-down" ${a} aria-label="Move ${esc(b.title)} later">↓</button>`:''}</div></td>`:'';
+   return `<tr ${dragOK?`data-routine-drop="${esc(b.id)}" data-rtrow="${esc(b.id)}" data-d="${esc(d)}"`:''}><td class="routine-check-cell">${routineTick(d,b,can)}</td><td><div class="routine-name">${dragOK?`<button class="rt-grip routine-grip" data-rtgrip="routine-time" title="Drag to rearrange" aria-label="Drag ${esc(b.title)}">⠿</button>`:''}<button type="button" class="routine-edit-name" data-rt="edit" ${a} title="Edit activity">${esc(b.title)}</button></div>${b.actualNote?`<small class="routine-log-note">${esc(b.actualNote)}</small>`:''}</td><td>${esc(plan)}</td><td><div class="routine-timecell"><span>${esc(act)}</span>${routineClock(d,b,can)}</div>${!wide&&b.actualEnd?`<small>End ${fmt12(b.actualEnd)}${b.actualMinutes!=null?' · '+b.actualMinutes+'m':''}</small>`:''}</td>${extra}<td class="routine-check-cell">${skip}</td></tr>`
   }).join('')||`<tr><td colspan="${wide?7:5}">No pending activities</td></tr>`}</tbody></table></div>`
  }
  function routineMarkedTime(b,d){
@@ -10366,16 +10390,18 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date),v=Object.fromEntries(parts.map(x=>[x.type,x.value]));
   return `<small>Marked ${v.year+'-'+v.month+'-'+v.day===d?'':v.day+'/'+v.month+' · '}${fmt12(v.hour+':'+v.minute)}</small>`
  }
- function routineCompletedTable(d,items,wide=false){
+ function routineCompletedTable(d,items,wide=false,empty='No completed routine activities'){
   const can=d>=trackStartDate()&&d<=now().iso,sorted=items.slice().sort((a,b)=>planMinute(a.time||'00:00')-planMinute(b.time||'00:00'));
   return `<div class="routine-table-scroll"><table class="routine-table routine-completed-table ${wide?'routine-wide':''}"><thead><tr><th scope="col" aria-label="Check in">✓</th><th scope="col">Activity</th><th scope="col" title="Planned start">Start</th><th scope="col">Actual start</th>${wide?'<th scope="col">End</th><th scope="col">Actions</th>':''}<th scope="col">Skip</th></tr></thead><tbody>${sorted.map(b=>{
    const skipped=b.skipped&&!b.done,a=`data-d="${esc(d)}" data-id="${esc(b.id)}"`;
-   return `<tr class="${skipped?'routine-skipped':'routine-done'}"><td class="routine-check-cell">${routineTick(d,b,can)}</td><td><b>${esc(b.title)}</b>${b.actualNote?`<small class="routine-log-note">${esc(b.actualNote)}</small>`:''}</td><td>${b.time?fmt12(b.time):'—'}</td><td><div class="routine-timecell"><span>${b.actualStart?fmt12(b.actualStart):'—'}</span>${skipped?'':routineClock(d,b,can)}</div>${b.done&&!b.actualStart?routineMarkedTime(b,d):''}${!wide&&b.actualEnd?`<small>End ${fmt12(b.actualEnd)}${b.actualMinutes!=null?' · '+b.actualMinutes+'m':''}</small>`:''}</td>${wide?`<td>${routineEndCell(d,b,can,true)}</td><td>${skipped?'':`<button class="routine-pill" data-rt="log" ${a} ${can?'':'disabled'}>Edit log</button>`}</td>`:''}<td>${skipped?'Skipped':'—'}</td></tr>`
-  }).join('')||`<tr><td colspan="${wide?7:5}">No completed or skipped activities</td></tr>`}</tbody></table></div>`
+   return `<tr class="${skipped?'routine-skipped':'routine-done'}"><td class="routine-check-cell">${routineTick(d,b,can)}</td><td><button type="button" class="routine-edit-name" data-rt="edit" ${a} title="Edit activity">${esc(b.title)}</button>${b.actualNote?`<small class="routine-log-note">${esc(b.actualNote)}</small>`:''}</td><td>${b.time?fmt12(b.time):'—'}</td><td><div class="routine-timecell"><span>${b.actualStart?fmt12(b.actualStart):'—'}</span>${skipped?'':routineClock(d,b,can)}</div>${b.done&&!b.actualStart?routineMarkedTime(b,d):''}${!wide&&b.actualEnd?`<small>End ${fmt12(b.actualEnd)}${b.actualMinutes!=null?' · '+b.actualMinutes+'m':''}</small>`:''}</td>${wide?`<td>${routineEndCell(d,b,can,true)}</td><td>${skipped?'':`<button class="routine-pill" data-rt="log" ${a} ${can?'':'disabled'}>Edit log</button>`}</td>`:''}<td>${skipped?'Skipped':'—'}</td></tr>`
+  }).join('')||`<tr><td colspan="${wide?7:5}">${esc(empty)}</td></tr>`}</tbody></table></div>`
  }
+ function completedActivityTable(items){return `<div class="routine-table-scroll"><table class="routine-table haven-planner-done-table"><thead><tr><th scope="col">✓</th><th scope="col">Activity</th><th scope="col">Start</th><th scope="col">Actions</th></tr></thead><tbody>${items.map(x=>`<tr class="routine-done"><td class="routine-check-cell"><span class="haven-planner-done-mark" aria-label="Completed">✓</span></td><td><button type="button" class="routine-edit-name" data-act="completedEdit" data-kind="${esc(x.kind)}" data-id="${esc(x.id)}" title="Edit activity">${esc(x.title)}</button><small class="routine-log-note">${esc(x.cat?.label||'Activity')}${x.len?' · '+x.len+'m':''}</small></td><td>${x.m==null?'All day':fmt12(toHHMM(x.m))}</td><td><button type="button" class="routine-pill" data-act="toggle" data-kind="${esc(x.kind)}" data-id="${esc(x.id)}">Undo</button></td></tr>`).join('')||'<tr><td colspan="4">No completed planner activities for this day.</td></tr>'}</tbody></table></div>`}
+ function routineResultPanel(d,done,skipped,planner,wide){const tabs=[['completed','Completed',done.length],['skipped','Skipped',skipped.length],['activities','Completed activities',planner.length]];return `<section class="haven-routine-results"><nav class="haven-routine-result-tabs" role="group" aria-label="Routine history">${tabs.map(([key,label,count])=>`<button type="button" data-rt="result-tab" data-v="${key}" aria-pressed="${routineResultTab===key}" class="${routineResultTab===key?'is-active':''}"><span>${label}</span><small>${count}</small></button>`).join('')}</nav><div class="haven-routine-result-body">${routineResultTab==='activities'?completedActivityTable(planner):routineResultTab==='skipped'?routineCompletedTable(d,skipped,wide,'No skipped routine activities'):routineCompletedTable(d,done,wide)}</div></section>`}
  function trackingBody(wide=false){
-  const d=DAY(),all=rows(d),activity=all.filter(b=>!scheduleSleepType(b)),done=activity.filter(b=>b.done),skipped=activity.filter(b=>!b.done&&b.skipped),open=activity.filter(b=>!b.done&&!b.skipped),removed=list(d).filter(b=>b.routineOmitted);
-  return routineSleepForms(d,all)+`<div class="routine-table-top"><small>${wide?'Drag handles to reorder · end times follow the next logged start unless edited':'Tap ○ to complete · double tap ✓ to undo'}</small>${wide?'<button type="button" class="hb-btn" data-rt="close-tracking" aria-label="Collapse routine">⤡ Collapse</button>':'<button type="button" class="hb-btn" data-rt="expand-tracking" aria-label="Expand routine">⤢ Expand</button>'}</div>`+routineTable(d,open,wide)+`<details class="haven-completed" data-haven-section="my-routine-completed${wide?'-wide':''}"><summary>Completed · ${done.length}${skipped.length?' · '+skipped.length+' skipped':''}</summary>${routineCompletedTable(d,[...done,...skipped],wide)}</details>${wide&&removed.length?`<details class="rt-omitted"><summary>Deleted for this day · ${removed.length}</summary>${removed.map(b=>`<div class="rt-restore"><span>${esc(b.title)}</span><button class="hb-btn" data-rt="restore" data-d="${esc(d)}" data-id="${esc(b.id)}">Restore</button></div>`).join('')}</details>`:''}`
+  const d=DAY(),all=rows(d),activity=all.filter(b=>!scheduleSleepType(b)),done=activity.filter(b=>b.done),skipped=activity.filter(b=>!b.done&&b.skipped),open=activity.filter(b=>!b.done&&!b.skipped),removed=list(d).filter(b=>b.routineOmitted),planner=PMD.completedForDay(d);
+  return routineSleepForms(d,all)+`<div class="routine-table-top"><small>${wide?'Drag handles to reorder · end times follow the next logged start unless edited':'Tap ○ to complete · double tap ✓ to undo'}</small>${wide?'<button type="button" class="hb-btn" data-rt="close-tracking" aria-label="Collapse routine">⤡ Collapse</button>':'<button type="button" class="hb-btn" data-rt="expand-tracking" aria-label="Expand routine">⤢ Expand</button>'}</div><div class="haven-routine-pair" data-wide="${wide}"><section class="haven-routine-pending"><h4>Pending · ${open.length}</h4>${routineTable(d,open,wide)}</section>${routineResultPanel(d,done,skipped,planner,wide)}</div>${wide&&removed.length?`<details class="rt-omitted"><summary>Deleted for this day · ${removed.length}</summary>${removed.map(b=>`<div class="rt-restore"><span>${esc(b.title)}</span><button class="hb-btn" data-rt="restore" data-d="${esc(d)}" data-id="${esc(b.id)}">Restore</button></div>`).join('')}</details>`:''}`
  }
  function sidebar(){
   const all=rows(DAY()),done=all.filter(b=>b.done).length;
@@ -10385,7 +10411,7 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   return `<details class="hb-card haven-routine-track" data-haven-section="my-routine" open><summary class="hb-ch"><h3>Routine tracking</h3><span>${done}/${all.length} complete</span></summary>${trackingBody()}<button class="hb-btn" onclick="openRoute('today','routine')">Rhythm</button></details>`
  }
  function showTrackingExpanded(){document.getElementById('rtTrackingDlg')?.remove();const dlg=document.createElement('dialog');dlg.id='rtTrackingDlg';dlg.className='pmd-dlg routine-expanded-dialog';dlg.innerHTML=`<div class="pmd-dhd"><h3>Daily routine · ${esc(niceDate(DAY()))}</h3><button type="button" class="pmd-ibtn" data-rt="close-tracking" aria-label="Collapse expanded routine" title="Collapse routine">⤡</button></div><div class="pmd-dbody" id="routineExpandedBody">${trackingBody(true)}</div>`;document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove());dlg.showModal()}
- function refreshTrackingExpanded(){const el=document.getElementById('routineExpandedBody');if(el){const was=el.querySelector('.haven-completed')?.open;el.innerHTML=trackingBody(true);if(was)el.querySelector('.haven-completed').open=true}}
+ function refreshTrackingExpanded(){const el=document.getElementById('routineExpandedBody');if(el){el.innerHTML=trackingBody(true)}}
 
  function setupRow(b,d){return `<article class="rt-row" data-rtrow="${esc(b.id)}" data-d="${esc(d)}" data-group="${esc(group(b))}"><button class="rt-grip" data-rtgrip="row" aria-label="Drag activity">⠿</button><div class="rt-main"><b>${esc(b.title)}</b><small>${esc(type(b))} · ${esc(planned(b))}${b.locked?' · Locked':''}</small></div><div class="rt-row-actions"><button class="hb-btn sm" data-rt="edit" data-id="${esc(b.id)}" data-d="${esc(d)}">Edit</button>${scheduleSleepType(b)?'':'<button class="hb-btn sm" data-rt="omit" data-id="'+esc(b.id)+'" data-d="'+esc(d)+'">Remove</button>'}</div></article>`}
  function saveTemplate(){const d=DAY(),from=addDaysISO(d<now().iso?now().iso:d,1),blocks=rows(d).map(b=>{const x={...b,id:'rt_'+crypto.randomUUID(),done:false,skipped:false};for(const k of ['actualStart','actualEnd','actualMinutes','actualNote','actualLoggedAt','statusReset','originalPlan','legacyCombinedLog','routineOmitted','routineInferredEnd'])delete x[k];return x});snapshotForUndo('Future routine saved');(state.futureRoutineDefaults??={})[from]={blocks};save();toast('Routine saved for future unscheduled dates')}
@@ -10440,7 +10466,7 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
  }
  function showSummary(){reportText=summary();showDialog('Routine patterns · last 30 days',`<p class="hb-note">Review the report before sharing. It includes activity titles, actual times and your optional routine notes.</p><textarea id="rtReport" rows="14" readonly>${esc(reportText)}</textarea><div class="rt-actions"><button class="pmd-primary" data-rt="copy">Copy for AI</button></div>`)}
  function legacyTools(){showDialog('Advanced schedule tools','<div class="rt-actions"><button class="hb-btn" data-rt="late">Shift routine later</button><button class="hb-btn" data-rt="oldreorder">Rearrange planned times</button><button class="hb-btn" data-rt="pickday">Pick my day</button></div><p class="hb-note">These original tools remain available. Rearranging planned times can move the schedule.</p>')}
- const A={close,template:saveTemplate,"expand-tracking":showTrackingExpanded,"close-tracking":()=>document.getElementById("rtTrackingDlg")?.close(),"complete-tap":routineCompleteTap,"actual-start":e=>routineTimeDialog(e.dataset.d,e.dataset.id),"actual-end":e=>routineTimeDialog(e.dataset.d,e.dataset.id,true),"routine-up":e=>routineShift(e.dataset.d,e.dataset.id,-1),"routine-down":e=>routineShift(e.dataset.d,e.dataset.id,1),"skip-routine":e=>routineSkip(e.dataset.d,e.dataset.id),"unskip-routine":e=>routineSkip(e.dataset.d,e.dataset.id,false),"move-routine":e=>routineMove(e.dataset.d,e.dataset.id),wake:e=>startLateToday(),startquick:e=>{if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);saveStart(e.dataset.d,e.dataset.id,now().time,b?.actualNote||'')},finishquick:e=>{const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);if(b)applyLog(e.dataset.d,b.id,b.actualStart,now().time,b.actualNote||'')},'row-up':e=>shiftRow(e.dataset.d,e.dataset.id,-1),'row-down':e=>shiftRow(e.dataset.d,e.dataset.id,1),log:e=>log(e.dataset.d,e.dataset.id),check:e=>check(e.dataset.d,e.dataset.id,e),edit:e=>edit(e.dataset.d,e.dataset.id),add:()=>add(DAY()),omit:e=>omit(e.dataset.d,e.dataset.id),restore:e=>omit(e.dataset.d,e.dataset.id,false),reopen:e=>{if(applyLog(e.dataset.d,e.dataset.id,'','','',false))close()},now:e=>{e.closest('form').elements[e.dataset.field].value=now().time},savestart:e=>{const f=e.closest('form');if(saveStart(f.dataset.d,f.dataset.id,f.elements.start.value,f.elements.note.value))close()},expand:()=>{expanded=!expanded;render()},groups:groupDialog,'rename-group':e=>renameGroup(e.dataset.group),'group-up':e=>reorderGroup(e.dataset.group,-1),'group-down':e=>reorderGroup(e.dataset.group,1),preview:previewImport,summary:showSummary,addhabit:e=>addHabit(e.dataset.id),copy:async()=>{const t=document.getElementById('rtReport');try{await navigator.clipboard.writeText(t.value);toast('Routine summary copied')}catch{t.select();try{document.execCommand('copy')?toast('Routine summary copied'):toast('Select and copy the report manually',true)}catch{toast('Select and copy the report manually',true)}}},legacy:e=>{close();openSheetFor(e.dataset.id)},'legacy-tools':legacyTools,late:()=>{close();startLateToday()},oldreorder:()=>{close();openRearrangeModal()},pickday:()=>{close();pickDay()}};
+ const A={close,template:saveTemplate,"result-tab":e=>{const tab=e.dataset.v;if(!['completed','skipped','activities'].includes(tab))return;routineResultTab=tab;render();refreshTrackingExpanded()},"expand-tracking":showTrackingExpanded,"close-tracking":()=>document.getElementById("rtTrackingDlg")?.close(),"complete-tap":routineCompleteTap,"actual-start":e=>routineTimeDialog(e.dataset.d,e.dataset.id),"actual-end":e=>routineTimeDialog(e.dataset.d,e.dataset.id,true),"routine-up":e=>routineShift(e.dataset.d,e.dataset.id,-1),"routine-down":e=>routineShift(e.dataset.d,e.dataset.id,1),"skip-routine":e=>routineSkip(e.dataset.d,e.dataset.id),"unskip-routine":e=>routineSkip(e.dataset.d,e.dataset.id,false),"move-routine":e=>routineMove(e.dataset.d,e.dataset.id),wake:e=>startLateToday(),startquick:e=>{if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);saveStart(e.dataset.d,e.dataset.id,now().time,b?.actualNote||'')},finishquick:e=>{const b=list(e.dataset.d).find(x=>x.id===e.dataset.id);if(e.dataset.d!==now().iso)return log(e.dataset.d,e.dataset.id);if(b)applyLog(e.dataset.d,b.id,b.actualStart,now().time,b.actualNote||'')},'row-up':e=>shiftRow(e.dataset.d,e.dataset.id,-1),'row-down':e=>shiftRow(e.dataset.d,e.dataset.id,1),log:e=>log(e.dataset.d,e.dataset.id),check:e=>check(e.dataset.d,e.dataset.id,e),edit:e=>edit(e.dataset.d,e.dataset.id),add:()=>add(DAY()),omit:e=>omit(e.dataset.d,e.dataset.id),restore:e=>omit(e.dataset.d,e.dataset.id,false),reopen:e=>{if(applyLog(e.dataset.d,e.dataset.id,'','','',false))close()},now:e=>{e.closest('form').elements[e.dataset.field].value=now().time},savestart:e=>{const f=e.closest('form');if(saveStart(f.dataset.d,f.dataset.id,f.elements.start.value,f.elements.note.value))close()},expand:()=>{expanded=!expanded;render()},groups:groupDialog,'rename-group':e=>renameGroup(e.dataset.group),'group-up':e=>reorderGroup(e.dataset.group,-1),'group-down':e=>reorderGroup(e.dataset.group,1),preview:previewImport,summary:showSummary,addhabit:e=>addHabit(e.dataset.id),copy:async()=>{const t=document.getElementById('rtReport');try{await navigator.clipboard.writeText(t.value);toast('Routine summary copied')}catch{t.select();try{document.execCommand('copy')?toast('Routine summary copied'):toast('Select and copy the report manually',true)}catch{toast('Select and copy the report manually',true)}}},legacy:e=>{close();openSheetFor(e.dataset.id)},'legacy-tools':legacyTools,late:()=>{close();startLateToday()},oldreorder:()=>{close();openRearrangeModal()},pickday:()=>{close();pickDay()}};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;const f=A[b.dataset.rt];if(f){e.preventDefault();e.stopPropagation();f(b)}});
  document.addEventListener('input',e=>{if(e.target.id==='rtImportText')importDraft=e.target.value});
  document.addEventListener('change',e=>{if(e.target.id==='rtImportFile')upload(e.target.files?.[0])});
@@ -10448,13 +10474,13 @@ function rowHTML(b,d,timeline=false){const g=group(b),h=matchedHabit(b,d);
   if(k==='wake-inline'){havenApplyLateWake(f);return}
   if(k==='bed-inline'){if(!editable(d,true)||!timeOK(x.bed.value))return;const b=list(d).find(x=>scheduleSleepType(x)==='bed');if(b){if(applyLog(d,b.id,x.bed.value,x.bed.value))toast('Sleep time logged')}else{snapshotForUndo('Sleep time logged');(state.scheduleSleep??={})[d]={...scheduleSleepRecord(d),bed:x.bed.value};saveRows(d,list(d));toast('Sleep time logged')}return}
   if(k==='actual-start'||k==='actual-end'){if(routineSaveTime(d,f.dataset.id,x.time.value,k==='actual-end'))close();return}
-  if(k==='move'){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===f.dataset.id);if(!b||b.done||scheduleSleepType(b))return;snapshotForUndo('Routine time moved');b.time=x.time.value;b.dur=+x.dur.value;b.statusReset=true;saveRows(d,l);close();return}
+  if(k==='move'){if(!editable(d))return;const l=list(d),b=l.find(x=>x.id===f.dataset.id);if(!b||routinePastPlan(d,b)||scheduleSleepType(b))return;snapshotForUndo('Routine time moved');b.time=x.time.value;b.dur=+x.dur.value;b.statusReset=true;saveRows(d,l,false);close();return}
   if(k==='log'){if(applyLog(d,f.dataset.id,x.start.value,x.end.value,x.note.value))close();return}
   if(k==='renamegroup'){const old=f.dataset.group,g=x.name.value.trim();if(!g||names().some(n=>key(n)===key(g)&&n!==old))return toast('Choose a new group name.',true);snapshotForUndo('Routine group renamed');const p=prefs();p.customGroups=(p.customGroups||[]).map(n=>n===old?g:n);p.groupOrder=(p.groupOrder||[]).map(n=>n===old?g:n);for(const rows of Object.values(state.days||{}))for(const b of rows)if(b.routineGroup===old)b.routineGroup=g;for(const rule of Object.values(state.futureRoutineDefaults||{}))for(const b of rule.blocks||[])if(b.routineGroup===old)b.routineGroup=g;save();close();groupDialog();return}
   if(k==='group'){const g=x.name.value.trim();if(!g||names().some(n=>key(n)===key(g)))return toast('Choose a new group name.',true);snapshotForUndo('Routine group added');(prefs().customGroups??=[]).push(g);save();close();groupDialog();return}
   if(k==='import'){preview.forEach((b,i)=>{b.routineGroup=x['g'+i].value;b.routineType=x['t'+i].value});if(applyImport(importDay,preview,x.future.checked)){close();preview=null;importDraft='';const box=document.getElementById('rtImportText');if(box)box.value='';toast('Time plan imported')}return}
   if(!editable(d))return;const l=list(d),b=k==='edit'?l.find(x=>x.id===f.dataset.id):{id:'rt_'+crypto.randomUUID(),cat:'TT',done:false,skipped:false};
-  if(!b)return;snapshotForUndo(k==='edit'?'Routine edited':'Routine added');Object.assign(b,{title:x.title.value.trim(),time:x.time.value,dur:+x.dur.value,routineGroup:k==='edit'&&group(b)===x.group.value&&b.routineGroup?b.routineGroup:x.group.value,routineType:x.type.value,desc:x.desc.value,...(x.locked?{locked:x.locked.checked}:{})});if(k==='add')l.push(b);saveRows(d,l);close()
+  if(!b)return;snapshotForUndo(k==='edit'?'Routine edited':'Routine added');Object.assign(b,{title:x.title.value.trim(),...((k==='edit'&&routinePastPlan(d,b))?{}:{time:x.time.value,dur:+x.dur.value}),routineGroup:k==='edit'&&group(b)===x.group.value&&b.routineGroup?b.routineGroup:x.group.value,routineType:x.type.value,desc:x.desc.value,...(x.locked?{locked:x.locked.checked}:{})});if(k==='add')l.push(b);saveRows(d,l,false);close()
  });
  // Pointer handles support touch, pen and mouse without making the entire scroll area draggable.
  document.addEventListener('pointerdown',e=>{const grip=e.target.closest('[data-rtgrip]');if(!grip)return;e.preventDefault();const row=grip.closest('[data-rtrow]'),g=grip.closest('[data-rtgroup]');drag={pid:e.pointerId,kind:grip.dataset.rtgrip,row,g,grip};grip.setPointerCapture?.(e.pointerId);(row||g)?.classList.add('rt-dragging')});
@@ -13337,7 +13363,7 @@ function setBdType(t){ bdDraftType = t; render(); }
 function setBdPriority(p){ bdDraftPriority = p; render(); }
 function renderBdItem(it, scope){
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-return `<div class="bd-item ${it.done?'done':''}" style="--bd-priority:${BD_COLOR[it.priority]||'var(--line)'};border-left:4px solid var(--bd-priority);align-items:flex-start">
+return `<div class="bd-item ${scope==='today'?'planner-task-card haven-clarity-thought-card':''} ${it.done?'done':''}" style="--bd-priority:${BD_COLOR[it.priority]||'var(--line)'};border-left:4px solid var(--bd-priority);align-items:flex-start">
 <input type="checkbox" ${it.done?"checked":""} onchange="toggleBd('${it.id}')" style="margin-top:3px">
 <div class="bd-item-main">
 <span>${esc(it.text)}</span>
@@ -13398,7 +13424,7 @@ ${BD_PRIORITIES.map(([id,l,desc])=>`<button class="pchip ${bdDraftPriority===id?
 ${BD_PRIORITIES.map(([id,l,desc])=>`<button class="pchip ${bdFilter===id?'on':''}" style="--pc:${BD_COLOR[id]}" title="${desc}" onclick="bdFilter='${id}';render()"><span class="dot"></span>${l.replace(/^\S+\s/,'')} (${all.filter(x=>x.priority===id).length})</button>`).join("")}
 </div>
 <div style="margin-top:6px">
-${BD_PRIORITIES.filter(([id])=>bdFilter==='All'||bdFilter===id).map(([pid,plabel])=>{
+${scope==='today'?`<div class="planner-task-cards haven-clarity-thoughts">${items.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).map(it=>renderBdItem(it,scope)).join('')||'<p class="small">Nothing here for this filter.</p>'}</div>`:BD_PRIORITIES.filter(([id])=>bdFilter==='All'||bdFilter===id).map(([pid,plabel])=>{
 const inThisPriority = items.filter(it=>it.priority===pid);
 if(!inThisPriority.length) return "";
 const subcards = BD_TYPES.map(([tid,tlabel])=>{
@@ -15515,7 +15541,7 @@ for(const h of app.querySelectorAll('.nt-heading h2,.lc-header h2,.pmd-htitle h2
 }
 app.insertAdjacentHTML("afterbegin",(noStrip?"":renderDaySelector())+havenMobilePagesHTML());
 restoreExpanded(app,route);
-try{PMD.after(pmdKeep)}catch(e){console.warn(e)}
+try{PMD.after(pmdKeep);RT.refreshTrackingExpanded()}catch(e){console.warn(e)}
 queueMicrotask(plannerReminderTick)
 const weekRow=app.querySelector('.weekDays')
 if(weekFocus&&weekRow){
@@ -19463,4 +19489,30 @@ html body #app#app .lc .lc-course-next-row .lc-next small{font-size:11px!importa
 html body #app#app .lc .lc-course-next-row .lc-module-link{min-height:32px!important;padding:4px 7px!important;width:auto!important;flex:0 1 auto!important;font-size:12px!important}
 html body #app#app .lc .lc-course-grid .lc-add-card{min-height:52px!important;height:auto!important;align-self:start!important;padding:8px!important}
 html body #app#app .lc .lc-course .lc-progress-label{margin:1px 0!important;line-height:1.3!important}
+}</style><style id="haven-chronological-activities">@layer havenElegantRail{
+html body #app#app .haven-routine-pair,html body dialog .haven-routine-pair{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;align-items:start!important;margin-top:8px!important}
+html body #app#app .haven-routine-pair>*,html body dialog .haven-routine-pair>*{min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+html body #app#app .haven-routine-pair h4,html body dialog .haven-routine-pair h4,html body #app#app .haven-routine-pair .haven-completed>summary,html body dialog .haven-routine-pair .haven-completed>summary{display:block!important;margin:0 0 8px!important;font-size:14px!important;font-weight:600!important;color:var(--ink,#d8e6f5)!important;line-height:1.3!important}
+html body #app#app .routine-edit-name,html body dialog .routine-edit-name{border:0!important;background:transparent!important;box-shadow:none!important;font:inherit!important;font-weight:600!important;color:inherit!important;text-align:left!important;padding:0!important;min-height:0!important;white-space:normal!important;overflow-wrap:anywhere!important;cursor:pointer!important}
+html body #app#app .routine-edit-name:hover,html body dialog .routine-edit-name:hover{color:#b9d4f4!important;text-decoration:underline!important}
+html body #app#app .haven-clarity-calendar-cards{margin:0!important;display:grid!important;gap:12px!important}
+html body #app#app .haven-clarity-calendar-cards .planner-task-section{margin:0!important}
+html body #app#app .haven-clarity-scheduled-card{border-left:3px solid var(--c,var(--haven-card-line))!important;gap:6px!important}
+html body #app#app .haven-clarity-thoughts{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr))!important;gap:10px!important;align-items:start!important}
+html body #app#app .haven-clarity-thought-card{width:auto!important;max-width:none!important;min-height:0!important;height:auto!important;box-sizing:border-box!important;align-self:start!important}
+html body #app#app .haven-clarity-thought-card .bd-item-controls{gap:5px!important}
+html body #app#app .haven-clarity-thought-card input[type=checkbox]{appearance:auto!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;max-width:17px!important;max-height:17px!important;accent-color:#6db59c!important;padding:0!important}
+@media(min-width:1100px){html body #app#app .haven-routine-pair,html body dialog .haven-routine-pair{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body dialog.routine-expanded-dialog{width:min(1460px,96vw)!important;max-width:96vw!important}html body #app#app .haven-routine-pair .routine-table{min-width:330px!important}}
+}</style><style id="haven-routine-history-tabs">@layer havenElegantRail{
+html body #app#app .haven-routine-results,html body dialog .haven-routine-results{min-width:0!important}
+html body #app#app .haven-routine-result-tabs,html body dialog .haven-routine-result-tabs{display:grid!important;grid-template-columns:1fr .8fr 1.45fr!important;gap:4px!important;margin:0 0 8px!important;padding:3px!important;border:1px solid rgba(164,199,236,.2)!important;border-radius:10px!important;background:rgba(12,22,38,.35)!important}
+html body #app#app .haven-routine-result-tabs button,html body dialog .haven-routine-result-tabs button{display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;flex-wrap:wrap!important;min-width:0!important;min-height:32px!important;height:auto!important;font:inherit!important;font-size:12px!important;line-height:1.25!important;padding:5px 3px!important;text-align:center!important;white-space:normal!important;border-radius:7px!important;border:1px solid transparent!important;background:transparent!important;color:var(--ink,#d7e5f2)!important;box-shadow:none!important}
+html body #app#app .haven-routine-result-tabs button.is-active,html body dialog .haven-routine-result-tabs button.is-active{background:rgba(115,157,193,.19)!important;border-color:rgba(164,199,236,.55)!important}
+html body #app#app .haven-routine-result-tabs button small,html body dialog .haven-routine-result-tabs button small{font-size:10px!important;opacity:.8!important;line-height:1.15!important}
+html body #app#app .haven-routine-result-body,html body dialog .haven-routine-result-body{min-width:0!important}
+html body #app#app .haven-planner-done-table,html body dialog .haven-planner-done-table{min-width:300px!important}
+html body #app#app .haven-planner-done-table th:nth-child(1),html body dialog .haven-planner-done-table th:nth-child(1){width:28px!important;text-align:center!important}
+html body #app#app .haven-planner-done-table th:nth-child(2),html body dialog .haven-planner-done-table th:nth-child(2){width:45%!important}
+html body #app#app .haven-planner-done-table th:last-child,html body dialog .haven-planner-done-table th:last-child{width:64px!important}
+html body #app#app .haven-planner-done-mark,html body dialog .haven-planner-done-mark{color:#a9e0c7!important;font-size:15px!important;font-weight:600!important}
 }</style></body></html>
